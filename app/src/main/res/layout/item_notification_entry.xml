@@ -2,47 +2,50 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/card_notif_root"
-    style="@style/Widget.Meghdoot.Card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
+    android:layout_marginBottom="8dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardCornerRadius="20dp"
-    app:strokeColor="@color/home_card_stroke"
+    app:cardBackgroundColor="@color/md_surface"
+    app:cardCornerRadius="18dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/admin_divider"
     app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="top"
         android:orientation="horizontal"
         android:padding="14dp">
 
-        <!-- Category Tinted Squircle Icon -->
+        <!-- Soft Minimal Category Squircle -->
         <FrameLayout
             android:id="@+id/frame_notif_icon"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginTop="1dp"
             android:layout_marginEnd="12dp"
             android:background="@drawable/bg_dock_icon_squircle">
 
             <ImageView
                 android:id="@+id/img_notif_icon"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
+                android:layout_width="19dp"
+                android:layout_height="19dp"
                 android:layout_gravity="center"
-                android:contentDescription="@string/notifications_center_title"
+                android:contentDescription="@null"
                 android:src="@drawable/ic_notifications" />
         </FrameLayout>
 
-        <!-- Main Text Content + Exact Arrival Date & Time -->
+        <!-- Airy 3-Line Minimal Content -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <!-- Category Badge + Relative Time + Unread Dot -->
+            <!-- Title + Quiet Relative Time -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -50,83 +53,54 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/tv_notif_category"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tv_notif_title"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_badge_pill"
+                    android:layout_weight="1"
                     android:ellipsize="end"
-                    android:maxLines="1"
-                    android:paddingHorizontal="9dp"
-                    android:paddingVertical="2dp"
-                    android:textSize="10.5sp"
+                    android:maxLines="2"
+                    android:textColor="@color/md_on_surface"
+                    android:textSize="14.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tv_notif_relative_time"
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:gravity="end"
                     android:maxLines="1"
                     android:textColor="@color/md_on_surface_variant"
                     android:textSize="11sp" />
-
-                <View
-                    android:id="@+id/view_notif_unread_dot"
-                    android:layout_width="9dp"
-                    android:layout_height="9dp"
-                    android:layout_marginStart="7dp"
-                    android:background="@drawable/bg_unread_dot"
-                    android:visibility="gone" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tv_notif_title"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:textColor="@color/md_on_surface"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
+            <!-- Clean Minimal Summary -->
             <TextView
                 android:id="@+id/tv_notif_body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="4dp"
                 android:ellipsize="end"
                 android:lineSpacingExtra="2dp"
-                android:maxLines="4"
+                android:maxLines="2"
                 android:textColor="@color/md_on_surface_variant"
                 android:textSize="13sp" />
 
-            <!-- Dedicated Exact Date & Time Footer Strip -->
+            <!-- Quiet Exact Arrival Date & Time + Location -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="9dp"
+                android:layout_marginTop="7dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:contentDescription="@string/notifications_center_title"
-                    android:src="@drawable/ic_clock_blue"
-                    app:tint="@color/home_link_blue" />
 
                 <TextView
                     android:id="@+id/tv_notif_datetime"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/home_link_blue"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
+                    android:textColor="@color/md_on_surface_variant"
+                    android:textSize="11.5sp" />
 
                 <TextView
                     android:id="@+id/tv_notif_location"
@@ -137,8 +111,19 @@
                     android:ellipsize="end"
                     android:gravity="end"
                     android:maxLines="1"
-                    android:textColor="@color/md_on_surface_variant"
-                    android:textSize="11.5sp" />
+                    android:textColor="@color/md_primary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/img_notif_chevron"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginStart="4dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_right"
+                    android:visibility="gone"
+                    app:tint="@color/md_on_surface_variant" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

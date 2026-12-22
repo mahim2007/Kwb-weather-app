@@ -184,9 +184,10 @@ public final class NotificationHelper {
     }
 
     /**
-     * Posts or refreshes a single in-place Google Weather-style hourly quick weather notification
-     * showing live temperature in the status bar, condition icon, high/low, humidity, rain chance,
-     * next 3-hour glance, and 1-tap Refresh & Forecast actions.
+     * Posts or refreshes a single in-place modern minimal weather notification using
+     * DecoratedCustomViewStyle with clean collapsed and expanded RemoteViews layouts
+     * (hero temperature, city & condition, aligned 3-hour forecast + metric column, and
+     * 1-tap Refresh & Forecast actions).
      */
     public static void showHourlyQuickWeatherNotification(@NonNull Context context,
                                                           @Nullable WeatherSnapshot snap) {
@@ -203,41 +204,96 @@ public final class NotificationHelper {
         createChannels(context);
 
         boolean isBn = prefs.isBengali();
-        String tempStr = WeatherFormatter.formatTemp(snap.temperatureC, prefs);
-        String tempNum = WeatherFormatter.formatTempNumber(snap.temperatureC, prefs);
-        String feelsStr = WeatherFormatter.formatTemp(snap.feelsLikeC, prefs);
-        String highNum = WeatherFormatter.formatTempNumber(snap.todayMaxC, prefs);
-        String lowNum = WeatherFormatter.formatTempNumber(snap.todayMinC, prefs);
+        String tempNumRaw = WeatherFormatter.formatTempNumber(snap.temperatureC, prefs);
+        String tempDisplay = formatLocalized(tempNumRaw, isBn);
+        String highDisplay = formatLocalized(WeatherFormatter.formatTempNumber(snap.todayMaxC, prefs), isBn);
+        String lowDisplay = formatLocalized(WeatherFormatter.formatTempNumber(snap.todayMinC, prefs), isBn);
         String desc = WeatherFormatter.weatherDescription(snap.weatherCode, isBn);
-        String windStr = WeatherFormatter.formatWind(snap.windSpeedKmh, prefs);
+        String location = (snap.locationName != null && !snap.locationName.trim().isEmpty())
+                ? snap.locationName.trim() : "Bangladesh";
         int todayRainProb = (snap.daily != null && !snap.daily.isEmpty())
                 ? snap.daily.get(0).rainProbabilityMax : 0;
+        String humPct = formatLocalized(snap.humidity + "%", isBn);
+        String rainPct = formatLocalized(todayRainProb + "%", isBn);
+        String windDisplay = formatLocalized(WeatherFormatter.formatWind(snap.windSpeedKmh, prefs), isBn);
 
-        String title = String.format(Locale.US, "%s • %s — %s", tempStr, desc, snap.locationName);
-        String collapsedLine = isBn
-                ? String.format(Locale.US, "সর্বোচ্চ %s / সর্বনিম্ন %s • বৃষ্টি %d%% • আর্দ্রতা %d%%",
-                highNum, lowNum, todayRainProb, snap.humidity)
-                : String.format(Locale.US, "H %s / L %s • Rain %d%% • Humidity %d%%",
-                highNum, lowNum, todayRainProb, snap.humidity);
+        // Clean concise strings for accessibility, lockscreen fallback, and Notification Center
+        String cleanTitle = location + "  •  " + tempDisplay + " " + desc;
+        String collapsedSubLine = isBn
+                ? ("↑" + highDisplay + "  ↓" + lowDisplay + "  •  "
+                    + (todayRainProb >= 20 ? ("বৃষ্টি " + rainPct) : ("আর্দ্রতা " + humPct)))
+                : ("H " + highDisplay + "  L " + lowDisplay + "  •  "
+                    + (todayRainProb >= 20 ? ("Rain " + rainPct) : ("Humidity " + humPct)));
+        String cleanInboxSummary = isBn
+                ? ("সর্বোচ্চ " + highDisplay + " / সর্বনিম্ন " + lowDisplay
+                    + "  •  আর্দ্রতা " + humPct + "  •  বাতাস " + windDisplay)
+                : ("H " + highDisplay + " / L " + lowDisplay
+                    + "  •  Humidity " + humPct + "  •  Wind " + windDisplay);
 
-        String nextHoursLine = buildNextThreeHoursLine(snap, prefs, isBn);
-        StringBuilder expanded = new StringBuilder();
-        if (isBn) {
-            expanded.append(String.format(Locale.US,
-                    "অনুভূত %s • সর্বোচ্চ %s / সর্বনিম্ন %s • আর্দ্রতা %d%% • বাতাস %s",
-                    feelsStr, highNum, lowNum, snap.humidity, windStr));
+        String updatedTime = formatLocalized(
+                WeatherFormatter.formatShortClock(
+                        snap.fetchedAtMillis > 0 ? snap.fetchedAtMillis : System.currentTimeMillis(), prefs),
+                isBn
+        );
+        String subText = updatedTime;
+
+        // Build clean minimal collapsed RemoteViews
+        android.widget.RemoteViews collapsedRv = new android.widget.RemoteViews(
+                context.getPackageName(), R.layout.notif_weather_collapsed);
+        collapsedRv.setTextViewText(R.id.notif_temp_main, tempDisplay);
+        collapsedRv.setTextViewText(R.id.notif_title_line, location + " · " + desc);
+        collapsedRv.setTextViewText(R.id.notif_sub_line, collapsedSubLine);
+        Bitmap mainWeatherBmp = drawableToBitmap(context, WeatherFormatter.weatherIconRes(snap.weatherCode), 112);
+        if (mainWeatherBmp != null) {
+            collapsedRv.setImageViewBitmap(R.id.notif_weather_icon, mainWeatherBmp);
+        }
+
+        // Build clean minimal expanded RemoteViews
+        android.widget.RemoteViews expandedRv = new android.widget.RemoteViews(
+                context.getPackageName(), R.layout.notif_weather_expanded);
+        expandedRv.setTextViewText(R.id.notif_exp_temp, tempDisplay);
+        expandedRv.setTextViewText(R.id.notif_exp_location, location);
+        expandedRv.setTextViewText(R.id.notif_exp_condition,
+                desc + "  ·  ↑" + highDisplay + " ↓" + lowDisplay);
+        if (mainWeatherBmp != null) {
+            expandedRv.setImageViewBitmap(R.id.notif_exp_icon, mainWeatherBmp);
+        }
+
+        // Populate 3 clean aligned hourly forecast columns
+        java.util.List<WeatherSnapshot.HourlyPoint> nextThree = pickNextThreeHours(snap);
+        int[] timeIds = {R.id.notif_h1_time, R.id.notif_h2_time, R.id.notif_h3_time};
+        int[] iconIds = {R.id.notif_h1_icon, R.id.notif_h2_icon, R.id.notif_h3_icon};
+        int[] tempIds = {R.id.notif_h1_temp, R.id.notif_h2_temp, R.id.notif_h3_temp};
+        int[] colIds = {R.id.notif_col_1, R.id.notif_col_2, R.id.notif_col_3};
+        for (int i = 0; i < 3; i++) {
+            if (i < nextThree.size()) {
+                WeatherSnapshot.HourlyPoint hp = nextThree.get(i);
+                expandedRv.setViewVisibility(colIds[i], android.view.View.VISIBLE);
+                expandedRv.setTextViewText(timeIds[i],
+                        formatLocalized(WeatherFormatter.formatIsoHourShort(hp.isoTime, prefs), isBn));
+                expandedRv.setTextViewText(tempIds[i],
+                        formatLocalized(WeatherFormatter.formatTempNumber(hp.temperatureC, prefs), isBn));
+                Bitmap hBmp = drawableToBitmap(context, WeatherFormatter.weatherIconRes(hp.weatherCode), 64);
+                if (hBmp != null) {
+                    expandedRv.setImageViewBitmap(iconIds[i], hBmp);
+                }
+            } else {
+                expandedRv.setViewVisibility(colIds[i], android.view.View.GONE);
+            }
+        }
+
+        // 4th Column: Rain probability when relevant (>= 20%), otherwise Humidity
+        if (todayRainProb >= 20) {
+            expandedRv.setTextViewText(R.id.notif_metric_label, isBn ? "বৃষ্টি" : "Rain");
+            expandedRv.setTextViewText(R.id.notif_metric_value, rainPct);
+            Bitmap rainBmp = drawableToBitmap(context, R.drawable.ic_metric_rain_cloud, 64);
+            if (rainBmp != null) expandedRv.setImageViewBitmap(R.id.notif_metric_icon, rainBmp);
         } else {
-            expanded.append(String.format(Locale.US,
-                    "Feels %s • H %s / L %s • Humidity %d%% • Wind %s",
-                    feelsStr, highNum, lowNum, snap.humidity, windStr));
+            expandedRv.setTextViewText(R.id.notif_metric_label, isBn ? "আর্দ্রতা" : "Humidity");
+            expandedRv.setTextViewText(R.id.notif_metric_value, humPct);
+            Bitmap humBmp = drawableToBitmap(context, R.drawable.ic_metric_humidity_drop, 64);
+            if (humBmp != null) expandedRv.setImageViewBitmap(R.id.notif_metric_icon, humBmp);
         }
-        if (!nextHoursLine.isEmpty()) {
-            expanded.append("\n").append(nextHoursLine);
-        }
-
-        String updatedTime = WeatherFormatter.formatShortClock(
-                snap.fetchedAtMillis > 0 ? snap.fetchedAtMillis : System.currentTimeMillis(), prefs);
-        String subText = (isBn ? "আপডেট: " : "Updated ") + updatedTime;
 
         // Open Home on notification body tap
         Intent homeIntent = new Intent(context, MainActivity.class);
@@ -265,12 +321,12 @@ public final class NotificationHelper {
         );
 
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_HOURLY_QUICK)
-                .setContentTitle(title)
-                .setContentText(collapsedLine)
+                .setContentTitle(cleanTitle)
+                .setContentText(collapsedSubLine)
                 .setSubText(subText)
-                .setStyle(new NotificationCompat.BigTextStyle()
-                        .setBigContentTitle(title)
-                        .bigText(expanded.toString()))
+                .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(collapsedRv)
+                .setCustomBigContentView(expandedRv)
                 .setContentIntent(homePi)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
@@ -283,35 +339,26 @@ public final class NotificationHelper {
                 .addAction(0, context.getString(R.string.notif_action_refresh), refreshPi)
                 .addAction(0, context.getString(R.string.notif_action_forecast), forecastPi);
 
-        // Use crisp monochrome Kaktarua icon in status bar with brand accent color
-        // (and live temperature badge when supported cleanly)
         builder.setColor(ContextCompat.getColor(context, R.color.md_primary));
-        IconCompat tempIcon = buildTemperatureStatusIcon(tempNum);
+        IconCompat tempIcon = buildTemperatureStatusIcon(tempNumRaw);
         if (tempIcon != null) {
             builder.setSmallIcon(tempIcon);
         } else {
             builder.setSmallIcon(R.drawable.ic_kaktarua_notif);
         }
 
-        // Full-color weather condition icon as LargeIcon
-        Bitmap largeIcon = drawableToBitmap(context, WeatherFormatter.weatherIconRes(snap.weatherCode), 112);
-        if (largeIcon != null) {
-            builder.setLargeIcon(largeIcon);
-        }
-
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_HOURLY_QUICK, builder.build());
 
-        // Record once per hour bucket in the Notification Center with exact arrival date & time
+        // Record once per hour bucket in the Notification Center with clean minimal summary
         String hourBucket = new SimpleDateFormat("yyyyMMddHH", Locale.US).format(new Date());
-        String locKey = snap.locationName != null ? snap.locationName.trim() : "";
         NotificationInboxStore.recordNotification(
                 context,
-                "HOURLY|" + hourBucket + "|" + locKey,
+                "HOURLY|" + hourBucket + "|" + location,
                 NotificationInboxStore.CAT_WEATHER_UPDATE,
                 "INFO",
-                title,
-                expanded.toString(),
-                locKey,
+                cleanTitle,
+                cleanInboxSummary,
+                location,
                 System.currentTimeMillis(),
                 null
         );
@@ -321,10 +368,10 @@ public final class NotificationHelper {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_HOURLY_QUICK);
     }
 
-    private static String buildNextThreeHoursLine(@NonNull WeatherSnapshot snap,
-                                                  @NonNull PreferencesManager prefs,
-                                                  boolean isBn) {
-        if (snap.hourly == null || snap.hourly.isEmpty()) return "";
+    @NonNull
+    private static java.util.List<WeatherSnapshot.HourlyPoint> pickNextThreeHours(@NonNull WeatherSnapshot snap) {
+        java.util.List<WeatherSnapshot.HourlyPoint> out = new java.util.ArrayList<>(3);
+        if (snap.hourly == null || snap.hourly.isEmpty()) return out;
         String nowHourKey = new SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.US).format(new Date());
         int startIdx = 0;
         for (int i = 0; i < snap.hourly.size(); i++) {
@@ -334,22 +381,19 @@ public final class NotificationHelper {
                 break;
             }
         }
-        StringBuilder sb = new StringBuilder();
-        int count = 0;
-        for (int i = startIdx; i < snap.hourly.size() && count < 3; i++) {
+        for (int i = startIdx; i < snap.hourly.size() && out.size() < 3; i++) {
             WeatherSnapshot.HourlyPoint hp = snap.hourly.get(i);
-            if (hp == null || hp.isoTime == null) continue;
-            if (count > 0) sb.append("  •  ");
-            sb.append(WeatherFormatter.formatIsoHourShort(hp.isoTime, prefs))
-                    .append(" ")
-                    .append(WeatherFormatter.formatTempNumber(hp.temperatureC, prefs));
-            if (hp.rainProbability >= 15) {
-                sb.append(" (").append(hp.rainProbability).append("%)");
+            if (hp != null && hp.isoTime != null) {
+                out.add(hp);
             }
-            count++;
         }
-        if (sb.length() == 0) return "";
-        return (isBn ? "আগামী ৩ ঘণ্টা: " : "Next 3h: ") + sb;
+        return out;
+    }
+
+    @NonNull
+    private static String formatLocalized(@NonNull String input, boolean isBn) {
+        if (!isBn) return input;
+        return com.example.domain.CardSummaryGenerator.toBanglaDigits(input);
     }
 
     @Nullable
