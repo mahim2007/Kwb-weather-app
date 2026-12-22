@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_hour_root"
+    style="@style/Widget.Meghdoot.Card"
+    android:layout_width="76dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="10dp"
+    app:cardCornerRadius="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="14dp">
+
+        <TextView
+            android:id="@+id/tv_hour_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="14:00"
+            android:textColor="@color/md_on_surface_variant"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/img_hour_icon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginVertical="8dp"
+            android:contentDescription="@string/hourly_forecast_title"
+            android:src="@drawable/ic_weather_partly_cloudy" />
+
+        <TextView
+            android:id="@+id/tv_hour_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="31°"
+            android:textColor="@color/md_on_surface"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_hour_rain"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="20%"
+            android:textColor="@color/md_primary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

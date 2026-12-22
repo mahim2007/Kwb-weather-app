@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="240dp"
+    android:viewportWidth="360"
+    android:viewportHeight="240">
+
+    <!-- Moonlight Halo -->
+    <path android:pathData="M286,74m-54,0a54,54 0,1 1,108 0a54,54 0,1 1,-108 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="286"
+                android:centerY="74"
+                android:gradientRadius="54"
+                android:type="radial">
+                <item android:color="#60BAE6FD" android:offset="0" />
+                <item android:color="#2238BDF8" android:offset="0.55" />
+                <item android:color="#0038BDF8" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crescent Moon -->
+    <path
+        android:fillColor="#FEF9C3"
+        android:pathData="M291,52c-12.5,0 -22.5,10 -22.5,22.5s10,22.5 22.5,22.5c5.8,0 11.1,-2.2 15.1,-5.8c-1.8,0.4 -3.6,0.7 -5.6,0.7c-11.3,0 -20.5,-9.2 -20.5,-20.5c0,-8.2 4.8,-15.2 11.8,-18.5c-0.3,-0.6 -0.5,-0.9 -0.8,-0.9z" />
+
+    <!-- Subtle Night Stars -->
+    <path
+        android:fillColor="#CCF0F9FF"
+        android:pathData="M214,44a2,2 0 1,0 4,0a2,2 0 1,0 -4,0M246,32a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0M326,46a1.8,1.8 0 1,0 3.6,0a1.8,1.8 0 1,0 -3.6,0M184,66a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0M338,88a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0" />
+
+    <!-- Night Clouds -->
+    <path
+        android:fillColor="#30BAE6FD"
+        android:pathData="M196,154c4,-15 17,-26 33,-26c7,0 14,3 19,7c8,-12 22,-20 38,-20c18,0 34,11 41,26c11,2 21,7 33,13v16H186c2,-7 5,-13 10,-16z" />
+
+    <!-- Dark Heritage Palace Silhouette -->
+    <path
+        android:fillColor="#172A4D"
+        android:pathData="M242,140h100v26h-100zM255,127h74v15h-74zM276,117h32v12h-32z" />
+    <!-- Warm Lit Palace Windows -->
+    <path
+        android:fillColor="#B3FDE68A"
+        android:pathData="M251,148h5v8h-5zM263,148h5v8h-5zM275,148h5v8h-5zM287,146h10v11h-10zM305,148h5v8h-5zM317,148h5v8h-5zM329,148h5v8h-5z" />
+
+    <!-- Calm Night River -->
+    <path android:pathData="M0,165h360v75H0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="180"
+                android:endY="240"
+                android:startX="180"
+                android:startY="165"
+                android:type="linear">
+                <item android:color="#88051330" android:offset="0" />
+                <item android:color="#E6030D24" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#33FDE68A"
+        android:pathData="M256,170h74v2.2h-74zM268,176h50v1.8h-50z" />
+</vector>

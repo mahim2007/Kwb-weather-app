@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kaktarua</string>
+    <string name="brand_title">Kaktarua • কাকতাড়ুয়া</string>
+    <string name="brand_subtitle_en">Friend of Farmers</string>
+    <string name="brand_tagline_bn">কৃষকের বন্ধু</string>
+    <string name="brand_powered_by">Kaktarua WeatherBird</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_forecast">Forecast</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Onboarding & Permissions -->
+    <string name="onboarding_title_1">Welcome to Kaktarua</string>
+    <string name="onboarding_desc_1">Live hyperlocal forecasts for Bangladesh and worldwide by Kaktarua WeatherBird.</string>
+    <string name="onboarding_title_2">Severe Alerts &amp; Community Reports</string>
+    <string name="onboarding_desc_2">Receive timely storm, cyclone, heatwave, and flood alerts alongside verified real-time WeatherBird observations.</string>
+    <string name="onboarding_title_3">Enable Location Access</string>
+    <string name="onboarding_desc_3">Allow GPS location for automatic hyperlocal weather, or choose any Bangladesh division, district, upazila, or global city manually.</string>
+    <string name="choose_language">Choose Language / ভাষা নির্বাচন করুন</string>
+    <string name="lang_english">English</string>
+    <string name="lang_bengali">বাংলা (Bengali)</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_skip">Skip</string>
+    <string name="btn_get_started">Get Started</string>
+    <string name="btn_allow_location">Allow GPS Location</string>
+    <string name="btn_select_manually">Select Location Manually</string>
+
+    <!-- Home Dashboard -->
+    <string name="todays_summary_title">Today\'s Weather Summary</string>
+    <string name="todays_summary_ai_badge">AI Live</string>
+    <string name="daily_briefing_title">Morning &amp; Evening Briefing</string>
+    <string name="hourly_forecast_title">Hourly Forecast</string>
+    <string name="seven_day_forecast_title">7-Day Forecast</string>
+    <string name="see_all">See All</string>
+    <string name="feels_like">Feels like %1$s</string>
+    <string name="high_low">H: %1$s  •  L: %2$s</string>
+    <string name="last_updated">Updated: %1$s</string>
+    <string name="data_source_label">Source: %1$s</string>
+    <string name="automated_forecast_badge">Automated Forecast</string>
+    <string name="meteorologist_forecast_badge">WeatherBird Meteorologist Forecast</string>
+    <string name="override_active_badge">Meteorologist Override Active</string>
+    <string name="offline_mode_banner">Offline Mode — Showing cached data from %1$s</string>
+    <string name="stale_data_banner">Cached data may be outdated (last updated %1$s). Pull to refresh.</string>
+    <string name="weather_unavailable_title">Weather Data Unavailable</string>
+    <string name="weather_unavailable_desc">Unable to reach weather servers and no cached forecast is saved for this location yet.</string>
+    <string name="btn_retry">Retry</string>
+
+    <!-- Metrics -->
+    <string name="metric_humidity">Humidity</string>
+    <string name="metric_wind">Wind</string>
+    <string name="metric_wind_gust">Wind Gust</string>
+    <string name="metric_pressure">Pressure</string>
+    <string name="metric_visibility">Visibility</string>
+    <string name="metric_uv">UV Index</string>
+    <string name="metric_dew_point">Dew Point</string>
+    <string name="metric_cloud_cover">Cloud Cover</string>
+    <string name="metric_precipitation">Precipitation</string>
+    <string name="metric_sunrise">Sunrise</string>
+    <string name="metric_sunset">Sunset</string>
+    <string name="metric_moonrise">Moonrise</string>
+    <string name="metric_moonset">Moonset</string>
+    <string name="metric_aqi">Air Quality</string>
+    <string name="view_all_metrics">Detailed Metrics &amp; Astronomy</string>
+
+    <!-- Quick Hub Features -->
+    <string name="hub_title">WeatherBird Tools</string>
+    <string name="feature_agriculture">Agriculture Mode</string>
+    <string name="feature_agriculture_sub">Crop-based guidance</string>
+    <string name="feature_community">Community Reports</string>
+    <string name="feature_community_sub">Live sky observations</string>
+    <string name="feature_travel">Travel Weather</string>
+    <string name="feature_travel_sub">Route &amp; road risks</string>
+    <string name="feature_railway">Railway Weather</string>
+    <string name="feature_railway_sub">Station conditions</string>
+    <string name="feature_compare">Compare Cities</string>
+    <string name="feature_compare_sub">Side-by-side weather</string>
+    <string name="feature_calendar">Weather Calendar</string>
+    <string name="feature_calendar_sub">Forecast &amp; history</string>
+
+    <!-- Forecast Screen -->
+    <string name="tab_hourly">Hourly (24h)</string>
+    <string name="tab_daily">7–14 Days</string>
+    <string name="tab_history">Historical</string>
+    <string name="tab_outdoor">Outdoor</string>
+    <string name="uncertainty_note">Extended range (Days 8–14): Higher forecast uncertainty</string>
+    <string name="outdoor_planning_title">Outdoor Activity Planner</string>
+
+    <!-- KWB Weather Models Tab -->
+    <string name="kwb_models_title">Weather Maps</string>
+    <string name="kwb_model_radar_1">Radar Link 1</string>
+    <string name="kwb_model_sat_1">Satellite Link 1</string>
+    <string name="kwb_model_sat_2">Live Satellite 2</string>
+    <string name="kwb_model_radar_2">Radar Link 2</string>
+    <string name="kwb_model_wind">Wind Radar</string>
+    <string name="kwb_model_sat_3">Satellite Link 3</string>
+    <string name="kwb_model_xweather">Live XWeather</string>
+    <string name="kwb_models_loading">Loading live weather map...</string>
+    <string name="kwb_models_loading_sub">Fetching live imagery...</string>
+    <string name="kwb_models_error">Unable to load this weather model right now. Check your internet connection or open it in browser.</string>
+    <string name="kwb_models_open_browser">Open in Browser</string>
+    <string name="kwb_models_fullscreen">Toggle Fullscreen</string>
+    <string name="kwb_models_reload">Reload Model</string>
+    <string name="kwb_models_zoom_in">Zoom In</string>
+    <string name="kwb_models_zoom_out">Zoom Out</string>
+    <string name="kwb_models_download">Save Image</string>
+    <string name="kwb_models_download_title">Save Map Image</string>
+    <string name="kwb_models_download_msg_direct">Download the full-resolution live map image to your gallery (Pictures/Kaktarua)?</string>
+    <string name="kwb_models_download_msg_snapshot">Save the current live map view to your gallery (Pictures/Kaktarua)?</string>
+    <string name="kwb_models_download_confirm">Download</string>
+    <string name="kwb_models_downloading">Downloading map image...</string>
+    <string name="kwb_models_download_saved">Map image saved to Gallery (Pictures/Kaktarua)</string>
+    <string name="kwb_models_download_failed">Unable to save map image right now</string>
+    <string name="kwb_models_long_press_hint">Pinch or tap +/− to zoom • Long-press to download</string>
+    <string name="kwb_xweather_card_desc">Live XWeather uses heavy 3D WebGL layers. Open it in Kaktarua\'s smooth hardware-accelerated viewer for lag-free, crash-free 60fps radar &amp; satellite tracking.</string>
+    <string name="kwb_xweather_launch_btn">Open Live XWeather</string>
+
+    <!-- Legacy Map Labels Retained for References -->
+    <string name="map_layer_rain">Rain Radar</string>
+    <string name="map_layer_baf_radar">BAF Radar</string>
+    <string name="map_layer_clouds">Clouds</string>
+    <string name="map_layer_temp">Temperature</string>
+    <string name="map_layer_wind">Wind</string>
+    <string name="map_layer_pressure">Pressure</string>
+    <string name="map_attribution">KWB Weather Models • Kaktarua WeatherBird</string>
+    <string name="baf_radar_title">Bangladesh Air Force Weather Radar</string>
+    <string name="baf_radar_loading">Loading live radar image from met.baf.mil.bd/Radar...</string>
+    <string name="baf_radar_refresh">Refresh</string>
+    <string name="baf_radar_open_portal">Open in Browser</string>
+    <string name="baf_radar_pinch_hint">Pinch to zoom • Double-tap to reset</string>
+    <string name="about_visit_website">Visit kaktarua.org</string>
+    <string name="about_email_us">Email Us</string>
+    <string name="about_call_us">Call Us</string>
+
+    <!-- Alerts -->
+    <string name="alerts_title">Weather Alerts</string>
+    <string name="alert_details_title">Alert Details</string>
+    <string name="no_active_alerts">No severe weather alerts for this area right now.</string>
+    <string name="severity_info">Informational</string>
+    <string name="severity_advisory">Advisory</string>
+    <string name="severity_warning">Warning</string>
+    <string name="severity_emergency">Emergency</string>
+    <string name="expected_impact">Expected Impact</string>
+    <string name="recommended_actions">Recommended Actions</string>
+
+    <!-- Community -->
+    <string name="community_title">WeatherBird Community</string>
+    <string name="submit_report_title">Submit Weather Report</string>
+    <string name="report_details_title">Report Details</string>
+    <string name="btn_submit_report">Submit Report</string>
+    <string name="btn_confirm">Confirm</string>
+    <string name="btn_dispute">Dispute</string>
+    <string name="sign_in_required_community">Sign in with Google to submit or vote on live WeatherBird community reports.</string>
+
+    <!-- Location -->
+    <string name="search_location_title">Search Location</string>
+    <string name="search_location_hint">Search Bangladesh division, district, upazila, or global city...</string>
+    <string name="saved_locations_title">Saved Locations</string>
+    <string name="use_current_gps">Use Current GPS Location</string>
+    <string name="bangladesh_directory">Bangladesh Divisions &amp; Districts</string>
+
+    <!-- Profile, Auth & Settings -->
+    <string name="profile_title">Profile &amp; Settings</string>
+    <string name="profile_subtitle">Kaktarua WeatherBird</string>
+    <string name="profile_section_appearance">Appearance &amp; Language</string>
+    <string name="profile_section_management">Manage &amp; Preferences</string>
+    <string name="profile_saved_locations_sub">Manage pinned cities &amp; GPS location</string>
+    <string name="profile_settings_sub">Units (°C/°F), time format &amp; hourly alerts</string>
+    <string name="profile_widget_title">Home Screen Widget</string>
+    <string name="profile_widget_sub">Add live Kaktarua weather widget to home screen</string>
+    <string name="profile_widget_pin_manual">Long-press your home screen → tap Widgets → select Kaktarua Weather.</string>
+    <string name="profile_widget_pin_sent">Widget request sent — place it on your home screen.</string>
+    <string name="profile_about_sub">About Kaktarua WeatherBird &amp; contact</string>
+    <string name="guest_mode">Guest Mode</string>
+    <string name="guest_mode_desc">Sign in with Google to sync saved locations, submit community reports, and unlock Kaktarua AI.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="settings_title">Settings</string>
+    <string name="theme_title">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="units_title">Measurement Units</string>
+    <string name="notifications_title">Alert Notifications</string>
+    <string name="notif_severe_alerts">Severe Weather &amp; Cyclone Alerts</string>
+    <string name="notif_bulletins">WeatherBird Meteorologist Bulletins</string>
+    <string name="notif_rain_reminders">Rain &amp; Thunderstorm Reminders</string>
+    <string name="notif_community_reports">Nearby Verified Community Reports</string>
+    <string name="notif_sound">Notification Sound</string>
+    <string name="notif_vibration">Vibration</string>
+    <string name="notif_quiet_hours">Quiet Hours (11:00 PM – 6:00 AM)</string>
+    <string name="quiet_hours_note">Emergency alerts are never suppressed during quiet hours.</string>
+    <string name="about_title">About Kaktarua</string>
+
+    <!-- Android Home Screen Widget -->
+    <string name="widget_weather_name">Kaktarua Weather</string>
+    <string name="widget_weather_desc">Live temperature, condition, high/low, humidity, rain, wind &amp; AQI right on your home screen.</string>
+    <string name="widget_refresh_desc">Refresh weather</string>
+    <string name="widget_syncing">Syncing...</string>
+
+    <!-- Admin Panel -->
+    <string name="admin_panel_title">WeatherBird Admin Panel</string>
+    <string name="admin_dashboard_title">Admin Forecast Dashboard</string>
+    <string name="admin_forecast_editor">Create Manual Forecast</string>
+    <string name="admin_forecast_preview">Forecast Preview</string>
+    <string name="admin_forecast_management">Manage Forecasts</string>
+    <string name="admin_alert_management">Manage Alerts</string>
+    <string name="admin_moderation">Community Moderation</string>
+    <string name="admin_users">User Roles</string>
+    <string name="admin_api_config">API Configuration</string>
+    <string name="admin_audit_log">Audit Logs</string>
+    <string name="access_denied">Access denied: Authorized meteorologist or administrator role required.</string>
+
+    <!-- Agriculture & Special -->
+    <string name="agri_title">Agriculture Mode</string>
+    <string name="agri_disclaimer">Weather-based agronomic guidance only. Does not diagnose crop diseases or prescribe chemical dosages.</string>
+    <string name="railway_disclaimer">Station weather conditions by Kaktarua WeatherBird. Live train GPS tracking is not provided.</string>
+    <string name="travel_title">Travel Weather</string>
+    <string name="railway_title">Railway Weather</string>
+    <string name="compare_title">Weather Comparison</string>
+    <string name="calendar_title">Weather Calendar</string>
+
+    <!-- Shareable Social Weather Cards -->
+    <string name="feature_weather_cards">Weather Cards</string>
+    <string name="feature_weather_cards_sub">National extremes, district &amp; division cards • 1-tap Gallery save &amp; share</string>
+    <string name="cards_studio_title">Weather Cards</string>
+    <string name="cards_tab_extremes">Max &amp; Min</string>
+    <string name="cards_tab_district">District Card</string>
+    <string name="cards_tab_division">Division Card</string>
+    <string name="cards_highest_section">National Highest Temperature Card</string>
+    <string name="cards_lowest_section">National Lowest Temperature Card</string>
+    <string name="cards_highest_section_24h">24-Hour Highest Temperature Card</string>
+    <string name="cards_lowest_section_24h">24-Hour Lowest Temperature Card</string>
+    <string name="cards_highest_section_live">Live Highest Temperature Card</string>
+    <string name="cards_lowest_section_live">Live Lowest Temperature Card</string>
+    <string name="cards_filter_24h">24h Min &amp; Max</string>
+    <string name="cards_filter_live">Live Temp</string>
+    <string name="cards_search_district_hint">Search district (e.g. Rangpur, Dhaka, Sylhet...)</string>
+    <string name="cards_search_division_hint">Search or pick division (8 divisions)</string>
+    <string name="cards_btn_save">Save to Gallery</string>
+    <string name="cards_btn_share">Share</string>
+    <string name="cards_btn_refresh">Refresh Live Data</string>
+    <string name="cards_loading_national">Analyzing live temperatures across all 64 districts of Bangladesh...</string>
+    <string name="cards_loading_district">Preparing district weather card...</string>
+    <string name="cards_loading_division">Preparing division temperatures card...</string>
+    <string name="cards_saved_gallery">Saved to Gallery (Pictures/Kaktarua)</string>
+    <string name="cards_save_failed">Unable to save card image</string>
+    <string name="cards_share_failed">Unable to share card image</string>
+
+    <!-- Redesigned Home Screen Labels -->
+    <string name="dock_cards">Cards</string>
+    <string name="dock_agriculture">Agri</string>
+    <string name="dock_community">Reports</string>
+    <string name="dock_travel">Travel</string>
+    <string name="dock_railway">Railway</string>
+    <string name="dock_compare">Compare</string>
+    <string name="dock_calendar">Calendar</string>
+    <string name="dock_radar">Models</string>
+    <string name="home_rain_chance">Rain</string>
+    <string name="home_details_cta">Details ›</string>
+    <string name="home_show_briefing">Morning &amp; Evening Briefing</string>
+    <string name="home_hide_briefing">Hide Briefing</string>
+    <string name="home_atmosphere_title">Atmosphere &amp; Sun</string>
+    <string name="home_now_label">Now</string>
+    <string name="home_today_label">Today</string>
+    <string name="home_tomorrow_label">Tomorrow</string>
+
+    <!-- Kaktarua AI Agent -->
+    <string name="ai_agent_title">Kaktarua AI Agent</string>
+    <string name="ai_agent_home_title">Ask Kaktarua AI Agent</string>
+    <string name="ai_agent_home_sub">Live weather plan, Sky Scan photo check &amp; safety advice</string>
+    <string name="ai_agent_hint">Ask about rain, fog, travel, crops, or districts...</string>
+    <string name="ai_agent_welcome">Assalamu Alaikum! I am Kaktarua AI Agent.\nAsk me about today\'s weather plan, fog or rain timing, travel routes, agriculture, or upload a sky photo for instant Sky Scan cloud analysis.</string>
+    <string name="ai_chip_sky_scan">Sky Scan</string>
+    <string name="ai_chip_today_plan">Today\'s Plan</string>
+    <string name="ai_chip_rain_fog">Rain &amp; Fog</string>
+    <string name="ai_chip_travel">Travel Route</string>
+    <string name="ai_chip_agri">Crop Advice</string>
+    <string name="ai_chip_safety">Storm Safety</string>
+    <string name="ai_radar_analyze_btn">AI Analyze</string>
+    <string name="ai_radar_analyzing">Analyzing live BAF radar echoes with AI...</string>
+    <string name="ai_radar_result_title">Kaktarua AI Radar Analysis</string>
+    <string name="ai_agri_ask_btn">Ask AI Crop Advisor</string>
+    <string name="ai_agri_loading">Preparing tailored agronomic guidance with AI...</string>
+    <string name="ai_agri_card_title">Kaktarua AI Crop Advisor</string>
+    <string name="ai_card_enhance_btn">AI Smart Summary</string>
+    <string name="ai_card_enhancing">Writing smart newsroom summary...</string>
+    <string name="ai_thinking">Kaktarua AI is thinking...</string>
+    <string name="ai_send_desc">Send message</string>
+    <string name="ai_attach_sky_desc">Upload sky photo</string>
+    <string name="ai_quota_shield_desc">Protected by daily account quota</string>
+    <string name="ai_quota_limit_banner">Daily AI limit (20/20) reached. Resets at 12:00 AM Bangladesh time. All live weather features remain available.</string>
+    <string name="ai_cached_card_toast">Loaded recent AI summary from cache (0 daily credit used)</string>
+    <string name="ai_cached_agri_prefix">[Cached • 0 daily credit used]\n\n</string>
+    <string name="ai_new_chat">New Chat</string>
+    <string name="ai_chat_history">Chat History</string>
+    <string name="ai_history_empty">No saved chats yet.\nYour conversations with Kaktarua AI will appear here automatically.</string>
+    <string name="ai_history_delete_one">Delete conversation</string>
+    <string name="ai_history_clear_all">Clear All</string>
+    <string name="ai_history_clear_confirm_title">Clear all chat history?</string>
+    <string name="ai_history_clear_confirm_msg">All saved conversations with Kaktarua AI will be permanently removed from this device.</string>
+    <string name="ai_history_active_tag">Active</string>
+    <string name="ai_new_chat_started">Started a new chat</string>
+    <string name="ai_history_msgs_count">%1$d messages</string>
+    <string name="ai_brand_short">Kaktarua AI</string>
+    <string name="ai_agent_hint_short">Ask Kaktarua AI...</string>
+    <string name="ai_welcome_greeting">Assalamu Alaikum!</string>
+    <string name="ai_welcome_subtitle">Ask about live weather, rain, travel, or crop advice</string>
+    <string name="ai_tile_sky_sub">Analyze clouds from photo</string>
+    <string name="ai_tile_plan_sub">Outfit &amp; umbrella check</string>
+    <string name="ai_tile_rain_sub">Next 24h rain &amp; fog</string>
+    <string name="ai_tile_agri_sub">Irrigation &amp; crop care</string>
+    <string name="ai_signin_gate_title">Sign in for Kaktarua AI</string>
+    <string name="ai_signin_gate_desc">Sign in with Google to get 20 cloud-synced AI requests per day for your account.</string>
+    <string name="ai_signin_gate_btn">Sign in with Google</string>
+    <string name="ai_switch_account">Switch</string>
+    <string name="ai_copy_reply">Copy reply</string>
+    <string name="ai_copied_toast">Copied to clipboard</string>
+    <string name="ai_quota_synced_toast">Quota synced: %1$s remaining today</string>
+    <string name="ai_back_desc">Back</string>
+
+    <!-- WeatherBird Home Redesign -->
+    <string name="wb_brand_name">Kaktarua WeatherBird</string>
+    <string name="wb_brand_tagline">Friend of Farmers</string>
+    <string name="wb_emergency_banner_title">Emergency Alert</string>
+    <string name="wb_emergency_details_cta">Details →</string>
+    <string name="wb_current_weather_pill">Current Weather</string>
+    <string name="wb_updated_short">Updated: %1$s</string>
+    <string name="wb_hourly_section_title">Today\'s Hourly Weather</string>
+    <string name="wb_seven_day_section_title">Next 7-Day Forecast</string>
+    <string name="wb_see_more_arrow">See More →</string>
+    <string name="wb_ai_card_title">Kaktarua AI ✨</string>
+    <string name="wb_ai_card_sub">Ask about weather, crops &amp; alerts</string>
+    <string name="wb_ai_card_cta">Ask AI →</string>
+
+    <!-- International Forecast Tab -->
+    <string name="wb_forecast_tab_overview">Today &amp; 7-Day</string>
+    <string name="wb_forecast_temp_trend">12-Hour Temperature &amp; Rain Trend</string>
+    <string name="wb_forecast_daily_detail_title">7–14 Day Breakdown</string>
+    <string name="wb_forecast_tap_expand">Tap any day for details</string>
+
+    <!-- Calendar AI Advisor -->
+    <string name="wb_cal_ai_section_title">Kaktarua AI Date Advisor</string>
+    <string name="wb_cal_ai_chip_general">Daily Plan</string>
+    <string name="wb_cal_ai_chip_travel">Travel &amp; Outfit</string>
+    <string name="wb_cal_ai_chip_agri">Farming</string>
+    <string name="wb_cal_ai_btn">Get AI Advice for Selected Date</string>
+    <string name="wb_cal_ai_result_title">Kaktarua AI Insight</string>
+
+    <!-- Legacy Map Labels -->
+    <string name="map_mode_radar">Radar (Rain)</string>
+    <string name="map_mode_satellite">Satellite (Clouds)</string>
+    <string name="map_mode_baf">BAF Radar</string>
+    <string name="map_radar_satellite_attribution">KWB Weather Models • Kaktarua WeatherBird</string>
+    <string name="map_radar_loading">Loading live radar...</string>
+    <string name="map_satellite_loading">Loading satellite imagery...</string>
+    <string name="map_himawari_loading">Loading live satellite clouds...</string>
+    <string name="sat_source_himawari">Himawari-9</string>
+    <string name="sat_source_nasa">NASA VIIRS</string>
+    <string name="sat_himawari_title">Himawari-9 IR</string>
+    <string name="sat_nasa_title">NASA VIIRS</string>
+    <string name="map_zoom_in_desc">Zoom in</string>
+    <string name="map_zoom_out_desc">Zoom out</string>
+    <string name="map_play_pause_desc">Play or pause radar animation</string>
+    <string name="map_baf_short_title">BAF Live Radar</string>
+
+    <!-- Time Format & Modern Settings Labels -->
+    <string name="settings_time_format_label">Time Format</string>
+    <string name="settings_time_12h">12-Hour (AM/PM)</string>
+    <string name="settings_time_24h">24-Hour</string>
+    <string name="settings_temp_label">Temperature</string>
+    <string name="settings_wind_label">Wind Speed</string>
+    <string name="settings_pressure_label">Atmospheric Pressure</string>
+    <string name="alerts_filter_all">All</string>
+    <string name="forecast_hourly24_banner">Next 24-Hour Detailed Forecast</string>
+    <string name="forecast_history_banner">Past 7 Days Weather Archive</string>
+    <string name="forecast_outdoor_banner">24-Hour Outdoor Suitability Planner</string>
+
+    <!-- Seed & Nursery Store (WeatherBird Special Service) -->
+    <string name="dock_seed_nursery">Seeds</string>
+    <string name="feature_seed_nursery">Seed &amp; Nursery Store</string>
+    <string name="seed_store_title">Seed &amp; Nursery Store</string>
+    <string name="seed_store_subtitle">Weather-matched seeds, fruit saplings &amp; rooftop plants</string>
+    <string name="seed_search_hint">Search seeds, fruit trees, flowers, or herbs...</string>
+    <string name="seed_filter_all">All</string>
+    <string name="seed_filter_best">Best Now</string>
+    <string name="seed_filter_seeds">Seeds</string>
+    <string name="seed_filter_saplings">Saplings</string>
+    <string name="seed_filter_rooftop">Rooftop &amp; Flowers</string>
+    <string name="seed_ai_btn">AI Planting Guide</string>
+    <string name="seed_ai_title">Kaktarua AI Nursery Advisor</string>
+    <string name="seed_ai_loading">Checking today\'s weather &amp; soil suitability for planting...</string>
+    <string name="seed_add_to_bag">Add</string>
+    <string name="seed_bag_view">View Bag</string>
+    <string name="seed_bag_title">Nursery Bag &amp; Order Slip</string>
+    <string name="seed_bag_empty">Your nursery bag is empty. Add seeds or saplings to create a planting list or order inquiry.</string>
+    <string name="seed_bag_copy">Copy List</string>
+    <string name="seed_bag_share">Share Order</string>
+    <string name="seed_bag_call">Call Nursery</string>
+    <string name="seed_bag_clear">Clear</string>
+    <string name="seed_copied_toast">Nursery order list copied</string>
+    <string name="seed_badge_ideal">Ideal Today</string>
+    <string name="seed_badge_good">Good Season</string>
+    <string name="seed_badge_care">Needs Shade/Care</string>
+    <string name="seed_weather_loading">Checking local planting weather...</string>
+
+    <!-- Hourly Quick Weather Notification (Google Weather style) -->
+    <string name="notif_hourly_quick_title">Hourly Quick Weather Updates</string>
+    <string name="notif_hourly_quick_desc">Google Weather-style live temperature &amp; next 3-hour glance updated every hour</string>
+    <string name="notif_hourly_quick_channel">Hourly Quick Weather</string>
+    <string name="notif_hourly_quick_channel_desc">Silent hourly quick weather updates with live temperature and upcoming hours</string>
+    <string name="notif_action_refresh">Refresh</string>
+    <string name="notif_action_forecast">Forecast</string>
+    <string name="notif_hourly_quick_enabled_toast">Hourly quick weather notifications enabled</string>
+    <string name="notif_hourly_quick_disabled_toast">Hourly quick weather notifications turned off</string>
+
+    <!-- Beta Locked Features & Short Single-Line Button Labels -->
+    <string name="feature_locked_desc">Locked feature</string>
+    <string name="feature_coming_soon_msg">This feature is currently under development and will launch soon.</string>
+    <string name="btn_got_it">Got It</string>
+    <string name="search_global_btn">Global Search</string>
+    <string name="search_gps_btn">GPS Location</string>
+    <string name="agri_save_profile_btn">Save Profile</string>
+
+    <!-- Alerts Unread vs Read Sections -->
+    <string name="alerts_section_unread">Unread Alerts</string>
+    <string name="alerts_section_read">Read Alerts</string>
+    <string name="alerts_mark_all_read">Mark all read</string>
+    <string name="alert_status_unread">Unread</string>
+    <string name="alert_status_read">Read</string>
+
+    <!-- Minimal 4-Step Onboarding (Language, Google Sign-In, Occupation & Mandatory SIM, Mandatory GPS) -->
+    <string name="onboarding_lang_subtitle">Choose your language to begin</string>
+    <string name="onboarding_google_title">Sign in with Google</string>
+    <string name="onboarding_google_desc">Continue in 1 tap with your Google account.</string>
+    <string name="onboarding_google_signing_in">Signing in...</string>
+    <string name="onboarding_google_verified_badge">Connected</string>
+    <string name="onboarding_google_required_toast">Please sign in with Google to continue.</string>
+    <string name="onboarding_step2_title">Quick Setup</string>
+    <string name="onboarding_step2_desc">Pick your role and select your SIM number in 1 tap.</string>
+    <string name="onboarding_occupation_label">Role</string>
+    <string name="occupation_farmer">Farmer</string>
+    <string name="occupation_general">General</string>
+    <string name="occupation_business">Business</string>
+    <string name="occupation_unspecified">Unspecified</string>
+    <string name="onboarding_phone_label">Mobile Number</string>
+    <string name="btn_pick_sim_number">Select SIM Number</string>
+    <string name="btn_change_sim_number">Change</string>
+    <string name="phone_verified_sim_badge">Verified SIM</string>
+    <string name="phone_no_sim_device_note">SIM number could not be auto-detected on this phone. Enter your mobile number below or retry SIM picker.</string>
+    <string name="phone_fallback_input_hint">Mobile Number (e.g. 017XXXXXXXX)</string>
+    <string name="phone_fallback_invalid_error">Enter a valid 11-digit mobile number (e.g. 017XXXXXXXX)</string>
+    <string name="phone_hint_required_toast">Please select your phone number from the popup to continue.</string>
+    <string name="phone_hint_dismissed_inline">A phone number is required. Please select your number from the popup.</string>
+    <string name="occupation_required_toast">Please select Farmer, General, or Business.</string>
+    <string name="onboarding_step3_title">Enable Location</string>
+    <string name="onboarding_step3_desc">Allow GPS access for accurate local weather in your area.</string>
+    <string name="onboarding_gps_detecting">Detecting location...</string>
+    <string name="onboarding_gps_required_note">Location permission is required to continue.</string>
+    <string name="btn_open_app_settings">Open Settings</string>
+
+    <!-- Admin User Directory & CSV Export -->
+    <string name="profile_phone_not_set">No phone number</string>
+    <string name="admin_user_directory_btn">User Database &amp; CSV Export</string>
+    <string name="admin_directory_title">User Database (CRM)</string>
+    <string name="admin_directory_search_hint">Search name, phone, email, or district...</string>
+    <string name="admin_directory_filter_all_districts">All Districts</string>
+    <string name="admin_directory_filter_all">All</string>
+    <string name="admin_directory_only_phone">Phone Only</string>
+    <string name="admin_directory_export_csv">Export CSV</string>
+    <string name="admin_directory_call">Call</string>
+    <string name="admin_directory_whatsapp">WhatsApp</string>
+    <string name="admin_directory_sms">SMS</string>
+    <string name="admin_directory_empty">No users match the selected filters.</string>
+    <string name="admin_directory_loading">Loading registered users...</string>
+    <string name="admin_directory_export_success">CSV exported (%1$d users)</string>
+    <string name="admin_directory_export_empty">No users to export with current filter.</string>
+    <string name="admin_directory_super_admin_only">Super Admin access is required to view the full user database.</string>
+    <string name="admin_directory_consent_yes">Advice Consent: Yes</string>
+    <string name="admin_directory_consent_no">Advice Consent: Off</string>
+
+    <!-- Dedicated Header Notification Center -->
+    <string name="notifications_center_title">Notifications</string>
+    <string name="notifications_center_subtitle_empty">All caught up</string>
+    <string name="notifications_mark_all_read">Mark all read</string>
+    <string name="notifications_clear_all">Clear</string>
+    <string name="notifications_clear_dialog_title">Clear all notifications?</string>
+    <string name="notifications_clear_dialog_msg">All saved notification history will be removed from this device.</string>
+    <string name="notifications_filter_all">All</string>
+    <string name="notifications_filter_unread">Unread</string>
+    <string name="notifications_filter_alerts">Alerts</string>
+    <string name="notifications_filter_updates">Updates</string>
+    <string name="notifications_empty_title">No notifications yet</string>
+    <string name="notifications_empty_desc">Weather updates, bulletins, and alert notifications will appear here with exact arrival date and time.</string>
+    <string name="notifications_empty_unread_desc">You have read all your notifications.</string>
+    <string name="notif_cat_alert">Weather Alert</string>
+    <string name="notif_cat_bulletin">Bulletin</string>
+    <string name="notif_cat_weather_update">Weather Update</string>
+    <string name="notif_cat_rain">Rain Update</string>
+    <string name="notif_cat_community">Community</string>
+    <string name="notif_cat_general">Notification</string>
+
+    <!-- Modernized Weather Alerts Tab -->
+    <string name="alerts_filter_official">Meteorologist</string>
+    <string name="alerts_section_official">Official Weather Bulletins</string>
+    <string name="alerts_section_local">Local Weather Hazards &amp; Advisories</string>
+    <string name="alerts_all_clear_title">All Clear &amp; Safe</string>
+    <string name="alerts_all_clear_desc">No severe weather hazards are currently active for your selected location. Live risk monitoring remains active.</string>
+    <string name="alerts_filter_empty_title">No matching advisories</string>
+    <string name="alerts_filter_empty_desc">There are currently no active weather advisories in this category.</string>
+    <string name="alerts_refresh_desc">Refresh weather alerts</string>
+    <string name="alerts_quick_tip_label">Quick Safety Action</string>
+
+    <!-- Modern Enterprise Admin Command Center -->
+    <string name="admin_command_title">Command Center</string>
+    <string name="admin_command_subtitle">Kaktarua WeatherBird Operations</string>
+    <string name="admin_refresh_desc">Refresh dashboard</string>
+    <string name="admin_live_system">LIVE TELEMETRY</string>
+    <string name="admin_verifying_access">Verifying admin authorization...</string>
+    <string name="admin_quick_new_forecast">New Forecast</string>
+    <string name="admin_quick_issue_alert">Issue Alert</string>
+    <string name="admin_kpi_section_title">Live Operations Overview</string>
+    <string name="admin_kpi_bulletins_label">Published Bulletins</string>
+    <string name="admin_kpi_alerts_label">Active Alerts</string>
+    <string name="admin_kpi_pending_label">Pending Review</string>
+    <string name="admin_kpi_users_label">Registered Users</string>
+    <string name="admin_kpi_stations_label">Station Network</string>
+    <string name="admin_kpi_all_clear">All Clear</string>
+    <string name="admin_kpi_needs_action">Needs Action</string>
+    <string name="admin_kpi_live">Live</string>
+    <string name="admin_health_title">Infrastructure &amp; Telemetry</string>
+    <string name="admin_health_stations">Station Network</string>
+    <string name="admin_health_ai_edge">AI Edge Engine</string>
+    <string name="admin_health_cloud">Cloud Sync</string>
+    <string name="admin_health_online">Online</string>
+    <string name="admin_health_syncing">Syncing…</string>
+    <string name="admin_section_operations">Forecast &amp; Alert Operations</string>
+    <string name="admin_section_governance">CRM, Access &amp; Governance</string>
+    <string name="admin_section_activity">Recent Admin Activity</string>
+    <string name="admin_view_all">View All</string>
+    <string name="admin_mod_create_sub">Draft &amp; publish official bulletins</string>
+    <string name="admin_mod_manage_sub">Edit, archive &amp; override forecasts</string>
+    <string name="admin_mod_alerts_sub">Broadcast emergency warnings</string>
+    <string name="admin_mod_moderation_sub">Verify community weather reports</string>
+    <string name="admin_mod_crm_sub">Search users, district filters &amp; CSV export</string>
+    <string name="admin_mod_roles_sub">Assign Super Admin, Admin &amp; Meteorologists</string>
+    <string name="admin_mod_api_sub">Live weather, radar &amp; telemetry diagnostics</string>
+    <string name="admin_mod_audit_sub">Complete immutable security &amp; action trail</string>
+    <string name="admin_activity_empty">No recent administrative actions recorded yet.</string>
+    <string name="admin_role_super_admin">SUPER ADMIN</string>
+    <string name="admin_role_admin">ADMIN</string>
+    <string name="admin_role_meteorologist">METEOROLOGIST</string>
+    <string name="cd_back">Navigate back</string>
+</resources>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Meghdoot Light Palette: Sky Blue, Cloud White, Soft Cyan, Deep Navy -->
+    <color name="md_primary">#0284C7</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#E0F2FE</color>
+    <color name="md_on_primary_container">#082F49</color>
+
+    <color name="md_secondary">#0891B2</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#CFFAFE</color>
+    <color name="md_on_secondary_container">#083344</color>
+
+    <color name="md_tertiary">#0EA5E9</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+
+    <color name="md_background">#F4F8FC</color>
+    <color name="md_on_background">#0F172A</color>
+    <color name="md_surface">#FFFFFF</color>
+    <color name="md_on_surface">#0F172A</color>
+    <color name="md_surface_variant">#EAF3FA</color>
+    <color name="md_on_surface_variant">#475569</color>
+    <color name="md_outline">#CBD5E1</color>
+    <color name="md_outline_variant">#E2E8F0</color>
+
+    <!-- Brand & Hero Gradient Colors -->
+    <color name="sky_hero_start">#0369A1</color>
+    <color name="sky_hero_end">#38BDF8</color>
+    <color name="sky_rain_start">#1E3A5F</color>
+    <color name="sky_rain_end">#475569</color>
+    <color name="sky_night_start">#0A1931</color>
+    <color name="sky_night_end">#1E3A8A</color>
+    <color name="brand_navy">#0A2C5C</color>
+    <color name="brand_cyan">#38BDF8</color>
+    <color name="cloud_white">#F8FAFC</color>
+
+    <!-- Alert Severity Tokens -->
+    <color name="severity_info_bg">#DCFCE7</color>
+    <color name="severity_info_text">#166534</color>
+    <color name="severity_advisory_bg">#FEF9C3</color>
+    <color name="severity_advisory_text">#854D0E</color>
+    <color name="severity_warning_bg">#FFEDD5</color>
+    <color name="severity_warning_text">#9A3412</color>
+    <color name="severity_emergency_bg">#FEE2E2</color>
+    <color name="severity_emergency_text">#991B1B</color>
+
+    <!-- Agriculture & Status Tokens -->
+    <color name="agri_green">#15803D</color>
+    <color name="agri_green_container">#DCFCE7</color>
+    <color name="offline_banner_bg">#FEF3C7</color>
+    <color name="offline_banner_text">#92400E</color>
+    <color name="meteorologist_badge_bg">#DBEAFE</color>
+    <color name="meteorologist_badge_text">#1E40AF</color>
+
+    <!-- WeatherBird Quick Dock Tints (Light) -->
+    <color name="dock_cards_bg">#E0F2FE</color>
+    <color name="dock_cards_fg">#0284C7</color>
+    <color name="dock_agri_bg">#DCFCE7</color>
+    <color name="dock_agri_fg">#15803D</color>
+    <color name="dock_community_bg">#E0E7FF</color>
+    <color name="dock_community_fg">#4338CA</color>
+    <color name="dock_travel_bg">#CCFBF1</color>
+    <color name="dock_travel_fg">#0F766E</color>
+    <color name="dock_rail_bg">#EDE9FE</color>
+    <color name="dock_rail_fg">#6D28D9</color>
+    <color name="dock_nursery_bg">#D1FAE5</color>
+    <color name="dock_nursery_fg">#047857</color>
+    <color name="dock_compare_bg">#FEF3C7</color>
+    <color name="dock_compare_fg">#B45309</color>
+    <color name="dock_calendar_bg">#FCE7F3</color>
+    <color name="dock_calendar_fg">#BE185D</color>
+    <color name="dock_radar_bg">#CFFAFE</color>
+    <color name="dock_radar_fg">#0E7490</color>
+
+    <!-- WeatherBird Redesign Home Tokens (Light) -->
+    <color name="home_canvas_top">#C7E4FE</color>
+    <color name="home_canvas_mid">#E6F2FD</color>
+    <color name="home_canvas_bottom">#F3F8FE</color>
+    <color name="home_brand_title">#0E2A5C</color>
+    <color name="home_circle_btn_bg">#EBF5FF</color>
+    <color name="home_circle_btn_stroke">#FFFFFF</color>
+    <color name="home_card_stroke">#DCEAF8</color>
+    <color name="home_vertical_divider">#E2EEFA</color>
+    <color name="home_link_blue">#0B63CE</color>
+    <color name="home_day_active_pill_bg">#D4ECFF</color>
+    <color name="home_day_active_pill_text">#0B2B5C</color>
+    <color name="emergency_banner_start">#FDE4E6</color>
+    <color name="emergency_banner_mid">#FCEFEF</color>
+    <color name="emergency_banner_end">#FCDDE0</color>
+    <color name="emergency_banner_stroke">#F5B9BE</color>
+    <color name="emergency_title_red">#C81E1E</color>
+    <color name="emergency_body_text">#2B191B</color>
+    <color name="emergency_divider">#EFA6AC</color>
+    <color name="nav_active_pill">#CDEEFF</color>
+    <color name="nav_active_blue">#0B63F6</color>
+    <color name="nav_inactive_slate">#4A5D7A</color>
+
+    <!-- Map Glassmorphism Controls (Light) -->
+    <color name="map_glass_bg">#E6F8FCFF</color>
+    <color name="map_glass_stroke">#CCFFFFFF</color>
+
+    <!-- Modern WeatherBird Tool Tiles (Light) -->
+    <color name="tool_tile_start">#FFFFFF</color>
+    <color name="tool_tile_end">#EFF6FD</color>
+    <color name="tool_tile_stroke">#D8E8F8</color>
+    <color name="wb_pill_bg">#E6F3FF</color>
+    <color name="wb_pill_stroke">#BEDFFF</color>
+
+    <!-- Alert Read vs Unread Distinction (Light: Unread = bright light, Read = darker shaded) -->
+    <color name="alert_unread_card_bg">#FFFFFF</color>
+    <color name="alert_unread_card_stroke">#B4D6FA</color>
+    <color name="alert_unread_badge_bg">#E0F2FE</color>
+    <color name="alert_unread_badge_text">#0369A1</color>
+    <color name="alert_read_card_bg">#D8E2EE</color>
+    <color name="alert_read_card_stroke">#B9C8D9</color>
+    <color name="alert_read_badge_bg">#C3D1E0</color>
+    <color name="alert_read_badge_text">#334155</color>
+
+    <!-- Enterprise Admin Command Center Tokens (Light) -->
+    <color name="admin_hero_start">#071B3E</color>
+    <color name="admin_hero_mid">#0D3368</color>
+    <color name="admin_hero_end">#0369A1</color>
+    <color name="admin_hero_stroke">#3360A5FA</color>
+    <color name="admin_kpi_pill_bg">#EEF6FF</color>
+    <color name="admin_kpi_pill_text">#0369A1</color>
+    <color name="admin_kpi_alert_bg">#FEE2E2</color>
+    <color name="admin_kpi_alert_text">#B91C1C</color>
+    <color name="admin_kpi_warn_bg">#FEF3C7</color>
+    <color name="admin_kpi_warn_text">#B45309</color>
+    <color name="admin_kpi_ok_bg">#DCFCE7</color>
+    <color name="admin_kpi_ok_text">#15803D</color>
+    <color name="admin_surface_subtle">#F8FBFF</color>
+    <color name="admin_divider">#E6EEF8</color>
+</resources>

@@ -1,0 +1,409 @@
+package com.example.notifications;
+
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.IconCompat;
+
+import com.example.R;
+import com.example.data.model.WeatherSnapshot;
+import com.example.data.prefs.PreferencesManager;
+import com.example.domain.WeatherFormatter;
+import com.example.ui.main.MainActivity;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+
+/**
+ * Manages MEGHDOOT notification channels, Google Weather-style hourly quick weather updates,
+ * severity filtering, and quiet hours.
+ * CRITICAL RULE: EMERGENCY alerts are NEVER suppressed by quiet hours.
+ */
+public final class NotificationHelper {
+
+    public static final String CHANNEL_EMERGENCY = "meghdoot_emergency_alerts";
+    public static final String CHANNEL_WARNINGS = "meghdoot_weather_warnings";
+    public static final String CHANNEL_BULLETINS = "meghdoot_meteorologist_bulletins";
+    public static final String CHANNEL_RAIN = "meghdoot_rain_briefings";
+    public static final String CHANNEL_COMMUNITY = "meghdoot_community_updates";
+    public static final String CHANNEL_HOURLY_QUICK = "meghdoot_hourly_quick_updates";
+
+    public static final int NOTIFICATION_ID_HOURLY_QUICK = 4001;
+
+    private NotificationHelper() {}
+
+    public static void createChannels(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager nm = context.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+
+        NotificationChannel emergency = new NotificationChannel(
+                CHANNEL_EMERGENCY, "Emergency Weather Alerts", NotificationManager.IMPORTANCE_HIGH);
+        emergency.setDescription("Critical cyclones, flash floods, and severe storm emergencies.");
+        emergency.enableVibration(true);
+        emergency.setBypassDnd(true);
+
+        NotificationChannel warnings = new NotificationChannel(
+                CHANNEL_WARNINGS, "Weather Warnings & Advisories", NotificationManager.IMPORTANCE_DEFAULT);
+        warnings.setDescription("Thunderstorm, heatwave, cold wave, heavy rain, and fog warnings.");
+
+        NotificationChannel bulletins = new NotificationChannel(
+                CHANNEL_BULLETINS, "WeatherBird Meteorologist Bulletins", NotificationManager.IMPORTANCE_DEFAULT);
+        bulletins.setDescription("Human-authored meteorologist forecasts and official bulletins.");
+
+        NotificationChannel rain = new NotificationChannel(
+                CHANNEL_RAIN, "Rain & Daily Briefings", NotificationManager.IMPORTANCE_LOW);
+        rain.setDescription("Morning/evening weather summaries and rain reminders.");
+
+        NotificationChannel community = new NotificationChannel(
+                CHANNEL_COMMUNITY, "Community Weather Reports", NotificationManager.IMPORTANCE_LOW);
+        community.setDescription("Optional verified WeatherBird community observations.");
+
+        NotificationChannel hourlyQuick = new NotificationChannel(
+                CHANNEL_HOURLY_QUICK,
+                context.getString(R.string.notif_hourly_quick_channel),
+                NotificationManager.IMPORTANCE_LOW);
+        hourlyQuick.setDescription(context.getString(R.string.notif_hourly_quick_channel_desc));
+        hourlyQuick.setShowBadge(false);
+        hourlyQuick.enableVibration(false);
+        hourlyQuick.setSound(null, null);
+
+        nm.createNotificationChannel(emergency);
+        nm.createNotificationChannel(warnings);
+        nm.createNotificationChannel(bulletins);
+        nm.createNotificationChannel(rain);
+        nm.createNotificationChannel(community);
+        nm.createNotificationChannel(hourlyQuick);
+    }
+
+    public static boolean isInQuietHours(PreferencesManager prefs) {
+        if (!prefs.isQuietHoursEnabled()) return false;
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        int start = prefs.getQuietStartHour();
+        int end = prefs.getQuietEndHour();
+        if (start <= end) {
+            return hour >= start && hour < end;
+        }
+        return hour >= start || hour < end;
+    }
+
+    public static boolean hasNotificationPermission(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true;
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static boolean showWeatherNotification(Context context, String channelId, String severity,
+                                                  String title, String body, int notificationId) {
+        return showWeatherNotification(context, channelId, severity, title, body, notificationId,
+                null, null, null);
+    }
+
+    public static boolean showWeatherNotification(Context context, String channelId, String severity,
+                                                  String title, String body, int notificationId,
+                                                  @Nullable String dedupId,
+                                                  @Nullable String location,
+                                                  @Nullable com.example.data.model.CloudModels.WeatherAlertItem linkedAlert) {
+        PreferencesManager prefs = new PreferencesManager(context);
+        boolean isEmergency = "EMERGENCY".equalsIgnoreCase(severity);
+
+        long now = System.currentTimeMillis();
+        String safeDedup = (dedupId != null && !dedupId.trim().isEmpty())
+                ? dedupId.trim()
+                : ("NOTIF|" + channelId + "|" + notificationId + "|" + (title != null ? title.trim() : ""));
+        NotificationInboxStore.recordNotification(
+                context,
+                safeDedup,
+                NotificationInboxStore.categoryForChannel(channelId),
+                severity != null ? severity : "INFO",
+                title != null ? title : "",
+                body != null ? body : "",
+                location != null ? location : prefs.getActiveLocationName(),
+                now,
+                linkedAlert
+        );
+
+        // Quiet hours never suppress EMERGENCY alerts
+        if (!isEmergency && isInQuietHours(prefs)) {
+            return false;
+        }
+
+        if (!hasNotificationPermission(context)) {
+            return false;
+        }
+
+        Intent notifIntent = new Intent(context, com.example.ui.notifications.NotificationsActivity.class);
+        Intent parentIntent = new Intent(context, MainActivity.class);
+        parentIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent pi = androidx.core.app.TaskStackBuilder.create(context)
+                .addNextIntent(parentIntent)
+                .addNextIntent(notifIntent)
+                .getPendingIntent(notificationId, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Bitmap brandLargeIcon = buildCircularAppIconBitmap(context, R.drawable.img_meghdoot_icon_fg, 128);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.drawable.ic_kaktarua_notif)
+                .setColor(ContextCompat.getColor(context, R.color.md_primary))
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(pi)
+                .setPriority(isEmergency ? NotificationCompat.PRIORITY_MAX : NotificationCompat.PRIORITY_DEFAULT);
+
+        if (brandLargeIcon != null) {
+            builder.setLargeIcon(brandLargeIcon);
+        }
+
+        if (!prefs.isNotifSoundEnabled() && !isEmergency) {
+            builder.setSilent(true);
+        }
+
+        NotificationManagerCompat.from(context).notify(notificationId, builder.build());
+        return true;
+    }
+
+    /**
+     * Posts or refreshes a single in-place Google Weather-style hourly quick weather notification
+     * showing live temperature in the status bar, condition icon, high/low, humidity, rain chance,
+     * next 3-hour glance, and 1-tap Refresh & Forecast actions.
+     */
+    public static void showHourlyQuickWeatherNotification(@NonNull Context context,
+                                                          @Nullable WeatherSnapshot snap) {
+        if (snap == null) return;
+        PreferencesManager prefs = new PreferencesManager(context);
+        if (!prefs.isNotifHourlyQuickEnabled()) {
+            cancelHourlyQuickWeatherNotification(context);
+            return;
+        }
+        if (isInQuietHours(prefs) || !hasNotificationPermission(context)) {
+            return;
+        }
+
+        createChannels(context);
+
+        boolean isBn = prefs.isBengali();
+        String tempStr = WeatherFormatter.formatTemp(snap.temperatureC, prefs);
+        String tempNum = WeatherFormatter.formatTempNumber(snap.temperatureC, prefs);
+        String feelsStr = WeatherFormatter.formatTemp(snap.feelsLikeC, prefs);
+        String highNum = WeatherFormatter.formatTempNumber(snap.todayMaxC, prefs);
+        String lowNum = WeatherFormatter.formatTempNumber(snap.todayMinC, prefs);
+        String desc = WeatherFormatter.weatherDescription(snap.weatherCode, isBn);
+        String windStr = WeatherFormatter.formatWind(snap.windSpeedKmh, prefs);
+        int todayRainProb = (snap.daily != null && !snap.daily.isEmpty())
+                ? snap.daily.get(0).rainProbabilityMax : 0;
+
+        String title = String.format(Locale.US, "%s • %s — %s", tempStr, desc, snap.locationName);
+        String collapsedLine = isBn
+                ? String.format(Locale.US, "সর্বোচ্চ %s / সর্বনিম্ন %s • বৃষ্টি %d%% • আর্দ্রতা %d%%",
+                highNum, lowNum, todayRainProb, snap.humidity)
+                : String.format(Locale.US, "H %s / L %s • Rain %d%% • Humidity %d%%",
+                highNum, lowNum, todayRainProb, snap.humidity);
+
+        String nextHoursLine = buildNextThreeHoursLine(snap, prefs, isBn);
+        StringBuilder expanded = new StringBuilder();
+        if (isBn) {
+            expanded.append(String.format(Locale.US,
+                    "অনুভূত %s • সর্বোচ্চ %s / সর্বনিম্ন %s • আর্দ্রতা %d%% • বাতাস %s",
+                    feelsStr, highNum, lowNum, snap.humidity, windStr));
+        } else {
+            expanded.append(String.format(Locale.US,
+                    "Feels %s • H %s / L %s • Humidity %d%% • Wind %s",
+                    feelsStr, highNum, lowNum, snap.humidity, windStr));
+        }
+        if (!nextHoursLine.isEmpty()) {
+            expanded.append("\n").append(nextHoursLine);
+        }
+
+        String updatedTime = WeatherFormatter.formatShortClock(
+                snap.fetchedAtMillis > 0 ? snap.fetchedAtMillis : System.currentTimeMillis(), prefs);
+        String subText = (isBn ? "আপডেট: " : "Updated ") + updatedTime;
+
+        // Open Home on notification body tap
+        Intent homeIntent = new Intent(context, MainActivity.class);
+        homeIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent homePi = PendingIntent.getActivity(
+                context, NOTIFICATION_ID_HOURLY_QUICK, homeIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Action 1: Immediate background Refresh right from the notification shade
+        Intent refreshIntent = new Intent(context, QuickWeatherRefreshReceiver.class);
+        refreshIntent.setAction(QuickWeatherRefreshReceiver.ACTION_REFRESH_QUICK_WEATHER);
+        PendingIntent refreshPi = PendingIntent.getBroadcast(
+                context, NOTIFICATION_ID_HOURLY_QUICK + 1, refreshIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Action 2: Jump directly to Forecast tab
+        Intent forecastIntent = new Intent(context, MainActivity.class);
+        forecastIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        forecastIntent.putExtra(MainActivity.EXTRA_OPEN_TAB, R.id.nav_forecast);
+        PendingIntent forecastPi = PendingIntent.getActivity(
+                context, NOTIFICATION_ID_HOURLY_QUICK + 2, forecastIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_HOURLY_QUICK)
+                .setContentTitle(title)
+                .setContentText(collapsedLine)
+                .setSubText(subText)
+                .setStyle(new NotificationCompat.BigTextStyle()
+                        .setBigContentTitle(title)
+                        .bigText(expanded.toString()))
+                .setContentIntent(homePi)
+                .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setAutoCancel(false)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setWhen(System.currentTimeMillis())
+                .setShowWhen(false)
+                .addAction(0, context.getString(R.string.notif_action_refresh), refreshPi)
+                .addAction(0, context.getString(R.string.notif_action_forecast), forecastPi);
+
+        // Use crisp monochrome Kaktarua icon in status bar with brand accent color
+        // (and live temperature badge when supported cleanly)
+        builder.setColor(ContextCompat.getColor(context, R.color.md_primary));
+        IconCompat tempIcon = buildTemperatureStatusIcon(tempNum);
+        if (tempIcon != null) {
+            builder.setSmallIcon(tempIcon);
+        } else {
+            builder.setSmallIcon(R.drawable.ic_kaktarua_notif);
+        }
+
+        // Full-color weather condition icon as LargeIcon
+        Bitmap largeIcon = drawableToBitmap(context, WeatherFormatter.weatherIconRes(snap.weatherCode), 112);
+        if (largeIcon != null) {
+            builder.setLargeIcon(largeIcon);
+        }
+
+        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_HOURLY_QUICK, builder.build());
+
+        // Record once per hour bucket in the Notification Center with exact arrival date & time
+        String hourBucket = new SimpleDateFormat("yyyyMMddHH", Locale.US).format(new Date());
+        String locKey = snap.locationName != null ? snap.locationName.trim() : "";
+        NotificationInboxStore.recordNotification(
+                context,
+                "HOURLY|" + hourBucket + "|" + locKey,
+                NotificationInboxStore.CAT_WEATHER_UPDATE,
+                "INFO",
+                title,
+                expanded.toString(),
+                locKey,
+                System.currentTimeMillis(),
+                null
+        );
+    }
+
+    public static void cancelHourlyQuickWeatherNotification(@NonNull Context context) {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_HOURLY_QUICK);
+    }
+
+    private static String buildNextThreeHoursLine(@NonNull WeatherSnapshot snap,
+                                                  @NonNull PreferencesManager prefs,
+                                                  boolean isBn) {
+        if (snap.hourly == null || snap.hourly.isEmpty()) return "";
+        String nowHourKey = new SimpleDateFormat("yyyy-MM-dd'T'HH", Locale.US).format(new Date());
+        int startIdx = 0;
+        for (int i = 0; i < snap.hourly.size(); i++) {
+            String iso = snap.hourly.get(i).isoTime;
+            if (iso != null && iso.compareTo(nowHourKey) > 0) {
+                startIdx = i;
+                break;
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        for (int i = startIdx; i < snap.hourly.size() && count < 3; i++) {
+            WeatherSnapshot.HourlyPoint hp = snap.hourly.get(i);
+            if (hp == null || hp.isoTime == null) continue;
+            if (count > 0) sb.append("  •  ");
+            sb.append(WeatherFormatter.formatIsoHourShort(hp.isoTime, prefs))
+                    .append(" ")
+                    .append(WeatherFormatter.formatTempNumber(hp.temperatureC, prefs));
+            if (hp.rainProbability >= 15) {
+                sb.append(" (").append(hp.rainProbability).append("%)");
+            }
+            count++;
+        }
+        if (sb.length() == 0) return "";
+        return (isBn ? "আগামী ৩ ঘণ্টা: " : "Next 3h: ") + sb;
+    }
+
+    @Nullable
+    private static IconCompat buildTemperatureStatusIcon(@NonNull String tempText) {
+        try {
+            int size = 96;
+            Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColor(Color.WHITE);
+            paint.setTypeface(Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD));
+            paint.setTextAlign(Paint.Align.CENTER);
+            float textSize = tempText.length() >= 4 ? 50f : 62f;
+            paint.setTextSize(textSize);
+            Paint.FontMetrics fm = paint.getFontMetrics();
+            float y = (size / 2f) - ((fm.ascent + fm.descent) / 2f);
+            canvas.drawText(tempText, size / 2f, y, paint);
+            return IconCompat.createWithBitmap(bmp);
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static Bitmap drawableToBitmap(@NonNull Context context, int resId, int sizePx) {
+        try {
+            Drawable drawable = ContextCompat.getDrawable(context, resId);
+            if (drawable == null) return null;
+            Bitmap bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            drawable.setBounds(0, 0, sizePx, sizePx);
+            drawable.draw(canvas);
+            return bmp;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static Bitmap buildCircularAppIconBitmap(@NonNull Context context, int resId, int sizePx) {
+        try {
+            Bitmap src = drawableToBitmap(context, resId, sizePx);
+            if (src == null) return null;
+            Bitmap out = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(out);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            android.graphics.Path clip = new android.graphics.Path();
+            clip.addCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, android.graphics.Path.Direction.CW);
+            canvas.clipPath(clip);
+            canvas.drawBitmap(src, 0, 0, paint);
+            src.recycle();
+            return out;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+}

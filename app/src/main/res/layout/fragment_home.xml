@@ -1,0 +1,1654 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.swiperefreshlayout.widget.SwipeRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/swipe_refresh"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_home_canvas">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="28dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="15dp"
+            android:paddingTop="8dp">
+
+            <!-- =============================================================== -->
+            <!-- 1. MODERN WEATHERBIRD BRAND HEADER + FROSTED LOCATION PILL      -->
+            <!-- =============================================================== -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingVertical="2dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    app:cardBackgroundColor="@color/brand_navy"
+                    app:cardCornerRadius="13dp"
+                    app:cardElevation="3dp"
+                    app:strokeColor="@color/home_circle_btn_stroke"
+                    app:strokeWidth="1.5dp">
+
+                    <ImageView
+                        android:id="@+id/img_brand_logo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="@string/app_name"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/img_meghdoot_icon_fg" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/tv_brand_title"
+                    android:layout_width="0dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center_vertical"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:gravity="start|center_vertical"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.02"
+                    android:maxLines="1"
+                    android:text="@string/brand_title"
+                    android:textColor="@color/home_brand_title"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    app:autoSizeMaxTextSize="20sp"
+                    app:autoSizeMinTextSize="13sp"
+                    app:autoSizeStepGranularity="0.5sp"
+                    app:autoSizeTextType="uniform" />
+
+                <!-- Search Circle Button -->
+                <ImageButton
+                    android:id="@+id/btn_search"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_header_circle_btn"
+                    android:contentDescription="@string/search_location_title"
+                    android:elevation="2dp"
+                    android:foreground="?attr/selectableItemBackgroundBorderless"
+                    android:padding="9dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_search"
+                    app:tint="@color/home_brand_title" />
+
+                <!-- Notification Bell Circle Button with Unread Badge -->
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="42dp">
+
+                    <ImageButton
+                        android:id="@+id/btn_notifications"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_header_circle_btn"
+                        android:contentDescription="@string/notifications_center_title"
+                        android:elevation="2dp"
+                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                        android:padding="9dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_notifications"
+                        app:tint="@color/home_brand_title" />
+
+                    <TextView
+                        android:id="@+id/tv_notif_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_red_badge_circle"
+                        android:elevation="4dp"
+                        android:gravity="center"
+                        android:minWidth="18dp"
+                        android:paddingHorizontal="4dp"
+                        android:text="1"
+                        android:textColor="@android:color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- Modern Frosted Location Selector Pill (Tap to manage Pin Locations & GPS) -->
+            <LinearLayout
+                android:id="@+id/btn_location_selector"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_home_location_pill"
+                android:clickable="true"
+                android:elevation="1dp"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:gravity="center_vertical"
+                android:minHeight="36dp"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="6dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@string/saved_locations_title"
+                    android:src="@drawable/ic_location_pin"
+                    app:tint="@color/home_link_blue" />
+
+                <TextView
+                    android:id="@+id/tv_top_location"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="Dhaka, Bangladesh"
+                    android:textColor="@color/home_brand_title"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:layout_marginStart="3dp"
+                    android:contentDescription="@string/saved_locations_title"
+                    android:src="@drawable/ic_chevron_down"
+                    app:tint="@color/home_brand_title" />
+            </LinearLayout>
+
+            <!-- Offline / Stale Cache Notice -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_offline_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/offline_banner_bg"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp">
+
+                <TextView
+                    android:id="@+id/tv_offline_banner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="9dp"
+                    android:textColor="@color/offline_banner_text"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- =============================================================== -->
+            <!-- 2. UNIVERSAL EMERGENCY ALERT BANNER                             -->
+            <!-- =============================================================== -->
+            <LinearLayout
+                android:id="@+id/card_home_alert"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_emergency_banner"
+                android:clickable="true"
+                android:elevation="2dp"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="11dp"
+                android:visibility="gone">
+
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:contentDescription="@string/wb_emergency_banner_title"
+                    android:src="@drawable/ic_alert_triangle_red" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_home_alert_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/wb_emergency_banner_title"
+                        android:textColor="@color/emergency_title_red"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_home_alert_desc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:lineSpacingExtra="1.5dp"
+                        android:maxLines="2"
+                        android:textColor="@color/emergency_body_text"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@color/emergency_divider" />
+
+                <TextView
+                    android:id="@+id/btn_home_alert_details"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_emergency_cta_pill"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:minHeight="34dp"
+                    android:paddingHorizontal="13dp"
+                    android:paddingVertical="7dp"
+                    android:text="@string/wb_emergency_details_cta"
+                    android:textColor="@android:color/white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Error / Data Unavailable State -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_error_state"
+                style="@style/Widget.Meghdoot.Card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="24dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weather_unavailable_title"
+                        android:textColor="@color/md_on_surface"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_error_desc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:text="@string/weather_unavailable_desc"
+                        android:textColor="@color/md_on_surface_variant"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_retry_weather"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/btn_retry" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- =============================================================== -->
+            <!-- MAIN REAL-TIME WEATHER CONTENT                                  -->
+            <!-- =============================================================== -->
+            <LinearLayout
+                android:id="@+id/layout_weather_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- =========================================================== -->
+                <!-- 3. PREMIUM ATMOSPHERIC HERO WEATHER CARD                    -->
+                <!-- =========================================================== -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_hero_weather"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="@android:color/transparent"
+                    app:cardCornerRadius="26dp"
+                    app:cardElevation="5dp"
+                    app:strokeWidth="0dp">
+
+                    <FrameLayout
+                        android:id="@+id/layout_hero_bg"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_weather_hero_day">
+
+                        <!-- Layered Atmospheric Scenic Sun, Clouds & Heritage Backdrop -->
+                        <ImageView
+                            android:id="@+id/img_hero_scenic"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/wb_current_weather_pill"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/bg_hero_scenic_overlay" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="16dp"
+                            android:paddingTop="14dp"
+                            android:paddingBottom="14dp">
+
+                            <!-- Top Row: "বর্তমান আবহাওয়া" Pill + "আপডেট: 01:41 AM" Refresh Pill -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_hero_pill"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="11dp"
+                                    android:paddingVertical="5dp">
+
+                                    <ImageView
+                                        android:id="@+id/img_hero_pill_icon"
+                                        android:layout_width="16dp"
+                                        android:layout_height="16dp"
+                                        android:contentDescription="@string/wb_current_weather_pill"
+                                        android:src="@drawable/ic_weather_sun" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
+                                        android:text="@string/wb_current_weather_pill"
+                                        android:textColor="@android:color/white"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="8dp"
+                                    android:layout_height="1dp"
+                                    android:layout_weight="1" />
+
+                                <LinearLayout
+                                    android:id="@+id/btn_hero_refresh"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_hero_pill"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_vertical"
+                                    android:minHeight="30dp"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="5dp">
+
+                                    <ImageView
+                                        android:layout_width="14dp"
+                                        android:layout_height="14dp"
+                                        android:contentDescription="@string/btn_retry"
+                                        android:src="@drawable/ic_refresh_small" />
+
+                                    <TextView
+                                        android:id="@+id/tv_last_updated"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="5dp"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
+                                        android:text="--:--"
+                                        android:textColor="@android:color/white"
+                                        android:textSize="11.5sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <!-- Main Expressive Temperature + Condition + High/Low -->
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tv_current_temp"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:includeFontPadding="false"
+                                    android:letterSpacing="-0.03"
+                                    android:shadowColor="#4000183D"
+                                    android:shadowDx="0"
+                                    android:shadowDy="3"
+                                    android:shadowRadius="8"
+                                    android:text="--"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="66sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tv_current_temp_unit"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="3dp"
+                                    android:layout_marginTop="10dp"
+                                    android:includeFontPadding="false"
+                                    android:shadowColor="#4000183D"
+                                    android:shadowDx="0"
+                                    android:shadowDy="2"
+                                    android:shadowRadius="6"
+                                    android:text="°C"
+                                    android:textColor="@android:color/white"
+                                    android:textSize="28sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_current_condition"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:shadowColor="#5500183D"
+                                android:shadowDx="0"
+                                android:shadowDy="1"
+                                android:shadowRadius="5"
+                                android:text="--"
+                                android:textColor="@android:color/white"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_feels_and_hi_lo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:shadowColor="#5500183D"
+                                android:shadowDx="0"
+                                android:shadowDy="1"
+                                android:shadowRadius="4"
+                                android:text="--"
+                                android:textColor="#EBF6FF"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <!-- Frosted Translucent 3-Column Metrics Strip (Humidity | Wind | Rain) -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="16dp"
+                                android:background="@drawable/bg_hero_glass_strip"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="11dp">
+
+                                <!-- Humidity -->
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="horizontal">
+
+                                    <ImageView
+                                        android:layout_width="24dp"
+                                        android:layout_height="24dp"
+                                        android:contentDescription="@string/metric_humidity"
+                                        android:src="@drawable/ic_metric_humidity_drop" />
+
+                                    <LinearLayout
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="7dp"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/metric_humidity"
+                                            android:textColor="#D9E8FA"
+                                            android:textSize="11sp" />
+
+                                        <TextView
+                                            android:id="@+id/tv_hero_humidity"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="--%"
+                                            android:textColor="@android:color/white"
+                                            android:textSize="15.5sp"
+                                            android:textStyle="bold" />
+                                    </LinearLayout>
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="28dp"
+                                    android:background="#33FFFFFF" />
+
+                                <!-- Wind -->
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:orientation="horizontal">
+
+                                    <ImageView
+                                        android:layout_width="24dp"
+                                        android:layout_height="24dp"
+                                        android:contentDescription="@string/metric_wind"
+                                        android:src="@drawable/ic_metric_wind_swirl" />
+
+                                    <LinearLayout
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="7dp"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/metric_wind"
+                                            android:textColor="#D9E8FA"
+                                            android:textSize="11sp" />
+
+                                        <TextView
+                                            android:id="@+id/tv_hero_wind"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:maxLines="1"
+                                            android:text="--"
+                                            android:textColor="@android:color/white"
+                                            android:textSize="14.5sp"
+                                            android:textStyle="bold" />
+                                    </LinearLayout>
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="1dp"
+                                    android:layout_height="28dp"
+                                    android:background="#33FFFFFF" />
+
+                                <!-- Rain Chance -->
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1.15"
+                                    android:gravity="center"
+                                    android:orientation="horizontal">
+
+                                    <ImageView
+                                        android:layout_width="24dp"
+                                        android:layout_height="24dp"
+                                        android:contentDescription="@string/home_rain_chance"
+                                        android:src="@drawable/ic_metric_rain_cloud" />
+
+                                    <LinearLayout
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="6dp"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:maxLines="1"
+                                            android:text="@string/home_rain_chance"
+                                            android:textColor="#D9E8FA"
+                                            android:textSize="10.5sp" />
+
+                                        <TextView
+                                            android:id="@+id/tv_hero_rain"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="--%"
+                                            android:textColor="@android:color/white"
+                                            android:textSize="15.5sp"
+                                            android:textStyle="bold" />
+                                    </LinearLayout>
+                                </LinearLayout>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Hourly & 7-Day Forecasts now live in the dedicated Forecast tab -->
+
+                <!-- =========================================================== -->
+                <!-- 4. WEATHERBIRD AI ASSISTANT BANNER CARD                     -->
+                <!-- =========================================================== -->
+                <LinearLayout
+                    android:id="@+id/card_home_ai_agent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_weatherbird_ai_card"
+                    android:clickable="true"
+                    android:elevation="4dp"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:minHeight="84dp"
+                    android:orientation="horizontal"
+                    android:paddingStart="8dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="10dp">
+
+                    <ImageView
+                        android:layout_width="54dp"
+                        android:layout_height="54dp"
+                        android:contentDescription="@string/wb_ai_card_title"
+                        android:src="@drawable/ic_weatherbird_ai_mascot" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/wb_ai_card_title"
+                            android:textColor="@android:color/white"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:lineSpacingExtra="1.5dp"
+                            android:maxLines="3"
+                            android:text="@string/wb_ai_card_sub"
+                            android:textColor="#E6F5FF"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_white_pill_btn"
+                        android:elevation="2dp"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:minHeight="36dp"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
+                        android:text="@string/wb_ai_card_cta"
+                        android:textColor="#0B2B5C"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- =========================================================== -->
+                <!-- 7. METEOROLOGIST BULLETIN (ONLY WHEN PUBLISHED IN CLOUD)    -->
+                <!-- =========================================================== -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_meteorologist_bulletin"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/meteorologist_badge_bg"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="1dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="15dp">
+
+                        <TextView
+                            android:id="@+id/tv_meteo_badge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/meteorologist_forecast_badge"
+                            android:textColor="@color/meteorologist_badge_text"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_meteo_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="@color/md_on_surface"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_meteo_body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textColor="@color/md_on_surface"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tv_meteo_meta"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:textColor="@color/md_on_surface_variant"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- =========================================================== -->
+                <!-- 8. WEATHERBIRD SPECIAL SERVICES QUICK DOCK                  -->
+                <!-- =========================================================== -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/md_surface"
+                    app:cardCornerRadius="26dp"
+                    app:cardElevation="3dp"
+                    app:strokeColor="@color/home_card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="10dp"
+                        android:paddingTop="15dp"
+                        android:paddingBottom="13dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="6dp"
+                            android:paddingBottom="12dp">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/hub_title"
+                                android:textColor="@color/home_brand_title"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_wb_brand_pill"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="3dp"
+                                android:text="@string/wb_brand_name"
+                                android:textColor="@color/home_link_blue"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Row 1: Cards | Agriculture | Community | Travel -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:id="@+id/card_hub_weather_cards"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4.5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_tool_tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="84dp"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="11dp">
+
+                                <FrameLayout
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
+                                    android:background="@drawable/bg_dock_icon_squircle"
+                                    android:backgroundTint="@color/dock_cards_bg"
+                                    android:elevation="2dp">
+
+                                    <ImageView
+                                        android:layout_width="23dp"
+                                        android:layout_height="23dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/feature_weather_cards"
+                                        android:src="@drawable/ic_share_card"
+                                        app:tint="@color/dock_cards_fg" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:letterSpacing="-0.01"
+                                    android:maxLines="1"
+                                    android:text="@string/dock_cards"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/card_hub_agriculture"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4.5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_tool_tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="84dp"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="11dp">
+
+                                <FrameLayout
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
+                                    android:background="@drawable/bg_dock_icon_squircle"
+                                    android:backgroundTint="@color/dock_agri_bg"
+                                    android:elevation="2dp">
+
+                                    <ImageView
+                                        android:layout_width="23dp"
+                                        android:layout_height="23dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/feature_agriculture"
+                                        android:src="@drawable/ic_agriculture"
+                                        app:tint="@color/dock_agri_fg" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:letterSpacing="-0.01"
+                                    android:maxLines="1"
+                                    android:text="@string/dock_agriculture"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/card_hub_community"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4.5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_tool_tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="84dp"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="11dp">
+
+                                <FrameLayout
+                                    android:layout_width="52dp"
+                                    android:layout_height="52dp"
+                                    android:clipChildren="false"
+                                    android:clipToPadding="false">
+
+                                    <FrameLayout
+                                        android:layout_width="48dp"
+                                        android:layout_height="48dp"
+                                        android:layout_gravity="center"
+                                        android:alpha="0.72"
+                                        android:background="@drawable/bg_dock_icon_squircle"
+                                        android:backgroundTint="@color/dock_community_bg"
+                                        android:elevation="2dp">
+
+                                        <ImageView
+                                            android:layout_width="23dp"
+                                            android:layout_height="23dp"
+                                            android:layout_gravity="center"
+                                            android:contentDescription="@string/feature_community"
+                                            android:src="@drawable/ic_community"
+                                            app:tint="@color/dock_community_fg" />
+                                    </FrameLayout>
+
+                                    <FrameLayout
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="top|end"
+                                        android:background="@drawable/bg_lock_badge"
+                                        android:elevation="4dp">
+
+                                        <ImageView
+                                            android:layout_width="11dp"
+                                            android:layout_height="11dp"
+                                            android:layout_gravity="center"
+                                            android:contentDescription="@string/feature_locked_desc"
+                                            android:src="@drawable/ic_lock_small"
+                                            app:tint="@color/md_on_surface_variant" />
+                                    </FrameLayout>
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:letterSpacing="-0.01"
+                                    android:maxLines="1"
+                                    android:text="@string/dock_community"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/card_hub_travel"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4.5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_tool_tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="84dp"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="11dp">
+
+                                <FrameLayout
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
+                                    android:background="@drawable/bg_dock_icon_squircle"
+                                    android:backgroundTint="@color/dock_travel_bg"
+                                    android:elevation="2dp">
+
+                                    <ImageView
+                                        android:layout_width="23dp"
+                                        android:layout_height="23dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/feature_travel"
+                                        android:src="@drawable/ic_travel"
+                                        app:tint="@color/dock_travel_fg" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:letterSpacing="-0.01"
+                                    android:maxLines="1"
+                                    android:text="@string/dock_travel"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- Row 2: Seed & Nursery | Compare | Calendar | Radar -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:id="@+id/card_hub_seed_nursery"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4.5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_tool_tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="84dp"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="11dp">
+
+                                <FrameLayout
+                                    android:layout_width="52dp"
+                                    android:layout_height="52dp"
+                                    android:clipChildren="false"
+                                    android:clipToPadding="false">
+
+                                    <FrameLayout
+                                        android:layout_width="48dp"
+                                        android:layout_height="48dp"
+                                        android:layout_gravity="center"
+                                        android:alpha="0.72"
+                                        android:background="@drawable/bg_dock_icon_squircle"
+                                        android:backgroundTint="@color/dock_nursery_bg"
+                                        android:elevation="2dp">
+
+                                        <ImageView
+                                            android:layout_width="23dp"
+                                            android:layout_height="23dp"
+                                            android:layout_gravity="center"
+                                            android:contentDescription="@string/feature_seed_nursery"
+                                            android:src="@drawable/ic_seedling"
+                                            app:tint="@color/dock_nursery_fg" />
+                                    </FrameLayout>
+
+                                    <FrameLayout
+                                        android:layout_width="19dp"
+                                        android:layout_height="19dp"
+                                        android:layout_gravity="top|end"
+                                        android:background="@drawable/bg_lock_badge"
+                                        android:elevation="4dp">
+
+                                        <ImageView
+                                            android:layout_width="11dp"
+                                            android:layout_height="11dp"
+                                            android:layout_gravity="center"
+                                            android:contentDescription="@string/feature_locked_desc"
+                                            android:src="@drawable/ic_lock_small"
+                                            app:tint="@color/md_on_surface_variant" />
+                                    </FrameLayout>
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:letterSpacing="-0.01"
+                                    android:maxLines="1"
+                                    android:text="@string/dock_seed_nursery"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/card_hub_compare"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4.5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_tool_tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="84dp"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="11dp">
+
+                                <FrameLayout
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
+                                    android:background="@drawable/bg_dock_icon_squircle"
+                                    android:backgroundTint="@color/dock_compare_bg"
+                                    android:elevation="2dp">
+
+                                    <ImageView
+                                        android:layout_width="23dp"
+                                        android:layout_height="23dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/feature_compare"
+                                        android:src="@drawable/ic_compare"
+                                        app:tint="@color/dock_compare_fg" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:letterSpacing="-0.01"
+                                    android:maxLines="1"
+                                    android:text="@string/dock_compare"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/card_hub_calendar"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4.5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_tool_tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="84dp"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="11dp">
+
+                                <FrameLayout
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
+                                    android:background="@drawable/bg_dock_icon_squircle"
+                                    android:backgroundTint="@color/dock_calendar_bg"
+                                    android:elevation="2dp">
+
+                                    <ImageView
+                                        android:layout_width="23dp"
+                                        android:layout_height="23dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/feature_calendar"
+                                        android:src="@drawable/ic_calendar"
+                                        app:tint="@color/dock_calendar_fg" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:letterSpacing="-0.01"
+                                    android:maxLines="1"
+                                    android:text="@string/dock_calendar"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/card_hub_radar"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_margin="4.5dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_tool_tile"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:minHeight="84dp"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="11dp">
+
+                                <FrameLayout
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
+                                    android:background="@drawable/bg_dock_icon_squircle"
+                                    android:backgroundTint="@color/dock_radar_bg"
+                                    android:elevation="2dp">
+
+                                    <ImageView
+                                        android:layout_width="23dp"
+                                        android:layout_height="23dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/map_layer_baf_radar"
+                                        android:src="@drawable/ic_nav_map"
+                                        app:tint="@color/dock_radar_fg" />
+                                </FrameLayout>
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="7dp"
+                                    android:ellipsize="end"
+                                    android:gravity="center"
+                                    android:letterSpacing="-0.01"
+                                    android:maxLines="1"
+                                    android:text="@string/dock_radar"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- =========================================================== -->
+                <!-- 9. EDITORIAL SUMMARY & COLLAPSIBLE BRIEFING                 -->
+                <!-- =========================================================== -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/md_surface"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/home_card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="15dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <View
+                                android:layout_width="4dp"
+                                android:layout_height="match_parent"
+                                android:layout_marginEnd="11dp"
+                                android:background="@color/home_link_blue" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:text="@string/todays_summary_title"
+                                        android:textColor="@color/home_link_blue"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+
+                                    <ProgressBar
+                                        android:id="@+id/progress_today_summary"
+                                        style="?android:attr/progressBarStyleSmall"
+                                        android:layout_width="14dp"
+                                        android:layout_height="14dp"
+                                        android:layout_marginEnd="6dp"
+                                        android:indeterminate="true"
+                                        android:visibility="gone" />
+
+                                    <TextView
+                                        android:id="@+id/tv_summary_ai_badge"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:background="@drawable/bg_ai_summary_badge"
+                                        android:paddingHorizontal="8dp"
+                                        android:paddingVertical="2dp"
+                                        android:text="@string/todays_summary_ai_badge"
+                                        android:textColor="@color/home_link_blue"
+                                        android:textSize="10.5sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tv_today_summary"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="5dp"
+                                    android:lineSpacingExtra="3dp"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="13.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btn_toggle_briefing"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="36dp"
+                            android:orientation="horizontal"
+                            android:paddingTop="4dp">
+
+                            <TextView
+                                android:id="@+id/tv_toggle_briefing_label"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/home_show_briefing"
+                                android:textColor="@color/home_link_blue"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+
+                            <ImageView
+                                android:id="@+id/img_briefing_chevron"
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@string/daily_briefing_title"
+                                android:src="@drawable/ic_chevron_down"
+                                app:tint="@color/home_link_blue" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layout_daily_briefing_expand"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingTop="6dp"
+                            android:visibility="gone">
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginBottom="8dp"
+                                android:background="@color/home_vertical_divider" />
+
+                            <TextView
+                                android:id="@+id/tv_daily_briefing"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:lineSpacingExtra="3dp"
+                                android:textColor="@color/md_on_surface_variant"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- =========================================================== -->
+                <!-- 10. ATMOSPHERE & ASTRONOMY BENTO STRIP                      -->
+                <!-- =========================================================== -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    app:cardBackgroundColor="@color/md_surface"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/home_card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="15dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingBottom="10dp">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/home_atmosphere_title"
+                                android:textColor="@color/home_brand_title"
+                                android:textSize="14.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/btn_detailed_metrics"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:paddingHorizontal="4dp"
+                                android:paddingVertical="4dp"
+                                android:text="@string/wb_see_more_arrow"
+                                android:textColor="@color/home_link_blue"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/metric_aqi"
+                                    android:textColor="@color/md_on_surface_variant"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_m_aqi"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="--"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="1dp"
+                                android:layout_height="32dp"
+                                android:layout_marginHorizontal="10dp"
+                                android:background="@color/home_vertical_divider" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/metric_uv"
+                                    android:textColor="@color/md_on_surface_variant"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_m_uv"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="--"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginVertical="10dp"
+                            android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/metric_pressure"
+                                    android:textColor="@color/md_on_surface_variant"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_m_pressure"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="--"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="1dp"
+                                android:layout_height="32dp"
+                                android:layout_marginHorizontal="10dp"
+                                android:background="@color/home_vertical_divider" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/metric_visibility"
+                                    android:textColor="@color/md_on_surface_variant"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_m_visibility"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="--"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginVertical="10dp"
+                            android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/metric_sunrise"
+                                    android:textColor="@color/md_on_surface_variant"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_m_sunrise"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="--:--"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="1dp"
+                                android:layout_height="32dp"
+                                android:layout_marginHorizontal="10dp"
+                                android:background="@color/home_vertical_divider" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/metric_sunset"
+                                    android:textColor="@color/md_on_surface_variant"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_m_sunset"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="--:--"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/tv_data_source"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="@string/brand_powered_by"
+                    android:textColor="@color/md_on_surface_variant"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

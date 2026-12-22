@@ -1,0 +1,453 @@
+package com.example.data.ai;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Base64;
+import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.BuildConfig;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+
+/**
+ * Streaming SSE client for Kaktarua's Cloudflare Worker AI Proxy (cloudflare-worker/worker.js).
+ * - GEMINI_API_KEY stays 100% server-side in Cloudflare Secrets (never bundled in the APK).
+ * - Automatically negotiates worker capabilities via cached GET / discovery:
+ *     * Worker v2+: uses latest flagship gemini-4-hydrogen (ThinkingLevel.LOW) with automatic
+ *       client-side & server-side failover to gemini-3.5-flash-lite (ThinkingLevel.MINIMAL).
+ *     * Legacy v1 worker (pre-redeploy): automatically selects gemini-3.5-flash-lite so chat
+ *       continues streaming in ~1s without timeouts until worker.js is redeployed.
+ * - Configured via AI Studio Secrets panel: MEGHDOOT_PROXY_URL and optional MEGHDOOT_PROXY_TOKEN.
+ */
+public final class CloudflareProxyAiClient {
+
+    private static final String TAG = "CloudflareProxyAI";
+    private static final String PLACEHOLDER_URL = "YOUR_CLOUDFLARE_WORKER_URL";
+    private static final String PLACEHOLDER_TOKEN = "YOUR_APP_PROXY_TOKEN";
+
+    private static final String MODEL_LATEST_PRIMARY = "gemini-4-hydrogen";
+    private static final String MODEL_FAST_FALLBACK = "gemini-3.5-flash-lite";
+    private static final MediaType JSON_MEDIA = MediaType.get("application/json; charset=utf-8");
+
+    private static final long CAPABILITY_TTL_MS = 15 * 60 * 1000L;
+    private static volatile long capabilityCheckedAt = 0L;
+    private static volatile boolean workerSupportsGemini4 = false;
+    private static volatile boolean workerSupportsSynopEdge = false;
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final OkHttpClient HTTP_CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(18, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(35, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build();
+
+    private static final OkHttpClient DISCOVERY_CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .build();
+
+    private CloudflareProxyAiClient() {}
+
+    public static boolean isConfigured() {
+        String url = getNormalizedStreamEndpoint();
+        return url != null && !url.isEmpty();
+    }
+
+    @Nullable
+    public static String getProxyBaseUrl() {
+        String raw = safeBuildConfigString(BuildConfig.MEGHDOOT_PROXY_URL);
+        if (raw.isEmpty() || PLACEHOLDER_URL.equalsIgnoreCase(raw)) {
+            return null;
+        }
+        if (!raw.startsWith("https://") && !raw.startsWith("http://")) {
+            return null;
+        }
+        String trimmed = raw.endsWith("/") ? raw.substring(0, raw.length() - 1) : raw;
+        if (trimmed.endsWith("/v1/stream")) {
+            trimmed = trimmed.substring(0, trimmed.length() - "/v1/stream".length());
+        }
+        return trimmed;
+    }
+
+    @Nullable
+    public static String getNormalizedStreamEndpoint() {
+        String base = getProxyBaseUrl();
+        return base != null ? (base + "/v1/stream") : null;
+    }
+
+    @Nullable
+    public static String getSynopEdgeEndpointIfSupported() {
+        String base = getProxyBaseUrl();
+        if (base == null) return null;
+        ensureCapabilitiesDiscovered(base);
+        return workerSupportsSynopEdge ? (base + "/v1/synop") : null;
+    }
+
+    @NonNull
+    public static String getProxyTokenForEdge() {
+        return getProxyToken();
+    }
+
+    @NonNull
+    private static String getProxyToken() {
+        String raw = safeBuildConfigString(BuildConfig.MEGHDOOT_PROXY_TOKEN);
+        if (raw.isEmpty() || PLACEHOLDER_TOKEN.equalsIgnoreCase(raw)) {
+            return "";
+        }
+        return raw;
+    }
+
+    @NonNull
+    private static String safeBuildConfigString(@Nullable String value) {
+        if (value == null) return "";
+        String s = value.trim();
+        if (s.startsWith("\"") && s.endsWith("\"") && s.length() >= 2) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+        return s;
+    }
+
+    private static void ensureCapabilitiesDiscovered(@NonNull String baseUrl) {
+        long now = System.currentTimeMillis();
+        if (capabilityCheckedAt > 0L && (now - capabilityCheckedAt) < CAPABILITY_TTL_MS) {
+            return;
+        }
+        try {
+            Request req = new Request.Builder()
+                    .url(baseUrl + "/")
+                    .get()
+                    .build();
+            try (Response resp = DISCOVERY_CLIENT.newCall(req).execute()) {
+                if (resp.isSuccessful() && resp.body() != null) {
+                    String json = resp.body().string();
+                    JSONObject obj = new JSONObject(json);
+                    int version = obj.optInt("version", 1);
+                    boolean hasHydrogen = false;
+                    JSONArray models = obj.optJSONArray("models");
+                    if (models != null) {
+                        for (int i = 0; i < models.length(); i++) {
+                            if (MODEL_LATEST_PRIMARY.equals(models.optString(i))) {
+                                hasHydrogen = true;
+                                break;
+                            }
+                        }
+                    }
+                    workerSupportsGemini4 = (version >= 2) && hasHydrogen;
+                    workerSupportsSynopEdge = obj.optBoolean("synopEdge", false);
+                    capabilityCheckedAt = now;
+                }
+            }
+        } catch (Exception ignored) {
+            // Keep safe defaults until next check
+        }
+    }
+
+    /**
+     * Executes a streaming Gemini request through the Cloudflare Worker proxy on the caller's
+     * background thread and posts UI callbacks onto the main thread.
+     */
+    public static void streamRequest(@NonNull Context appCtx,
+                                     @NonNull String systemPrompt,
+                                     @Nullable List<MeghdootAiClient.ChatTurn> priorTurns,
+                                     @NonNull String userText,
+                                     @Nullable Bitmap userImage,
+                                     boolean preferFastModel,
+                                     boolean refundOnFailure,
+                                     boolean isBn,
+                                     @NonNull MeghdootAiClient.StreamCallback callback) {
+        String baseUrl = getProxyBaseUrl();
+        String endpoint = getNormalizedStreamEndpoint();
+        if (baseUrl == null || endpoint == null) {
+            if (refundOnFailure) AiQuotaManager.refundCredit(appCtx);
+            String msg = isBn
+                    ? "Proxy সার্ভার URL সেট করা নেই। AI Studio Secrets-এ MEGHDOOT_PROXY_URL যোগ করুন।"
+                    : "Proxy server URL is not configured. Please add MEGHDOOT_PROXY_URL in AI Studio Secrets.";
+            MAIN_HANDLER.post(() -> callback.onError(msg));
+            return;
+        }
+
+        ensureCapabilitiesDiscovered(baseUrl);
+
+        String targetModel = (!preferFastModel && workerSupportsGemini4)
+                ? MODEL_LATEST_PRIMARY
+                : MODEL_FAST_FALLBACK;
+
+        boolean ok = executeSingleStreamAttempt(
+                endpoint, targetModel, systemPrompt, priorTurns, userText, userImage,
+                isBn, callback, !MODEL_FAST_FALLBACK.equals(targetModel));
+
+        if (!ok && !MODEL_FAST_FALLBACK.equals(targetModel)) {
+            Log.w(TAG, "Primary model " + targetModel + " failed transiently; falling back to " + MODEL_FAST_FALLBACK);
+            boolean fallbackOk = executeSingleStreamAttempt(
+                    endpoint, MODEL_FAST_FALLBACK, systemPrompt, priorTurns, userText, userImage,
+                    isBn, callback, false);
+            if (!fallbackOk && refundOnFailure) {
+                AiQuotaManager.refundCredit(appCtx);
+            }
+        } else if (!ok && refundOnFailure) {
+            AiQuotaManager.refundCredit(appCtx);
+        }
+    }
+
+    /**
+     * Returns true if streaming completed successfully, false if an error occurred.
+     * When silentTransientFailure is true and a transient failure happens before any text chunk,
+     * suppresses callback.onError so the caller can seamlessly retry with the fast fallback model.
+     */
+    private static boolean executeSingleStreamAttempt(@NonNull String endpoint,
+                                                      @NonNull String modelName,
+                                                      @NonNull String systemPrompt,
+                                                      @Nullable List<MeghdootAiClient.ChatTurn> priorTurns,
+                                                      @NonNull String userText,
+                                                      @Nullable Bitmap userImage,
+                                                      boolean isBn,
+                                                      @NonNull MeghdootAiClient.StreamCallback callback,
+                                                      boolean silentTransientFailure) {
+        boolean receivedAnyChunk = false;
+        try {
+            JSONObject payload = buildRequestPayload(
+                    modelName, systemPrompt, priorTurns, userText, userImage);
+
+            Request.Builder reqBuilder = new Request.Builder()
+                    .url(endpoint)
+                    .post(RequestBody.create(payload.toString(), JSON_MEDIA))
+                    .header("Content-Type", "application/json; charset=utf-8")
+                    .header("Accept", "text/event-stream")
+                    .header("X-Meghdoot-App", BuildConfig.APPLICATION_ID);
+
+            String token = getProxyToken();
+            if (!token.isEmpty()) {
+                reqBuilder.header("X-Meghdoot-Token", token);
+            }
+
+            try (Response response = HTTP_CLIENT.newCall(reqBuilder.build()).execute()) {
+                int code = response.code();
+                ResponseBody body = response.body();
+
+                if (!response.isSuccessful() || body == null) {
+                    String errBody = body != null ? body.string() : "";
+                    Log.e(TAG, "Proxy HTTP " + code + " (" + modelName + "): " + errBody);
+                    if (silentTransientFailure && isTransientStatus(code)) {
+                        return false;
+                    }
+                    String userMsg = formatHttpError(code, errBody, isBn);
+                    MAIN_HANDLER.post(() -> callback.onError(userMsg));
+                    return false;
+                }
+
+                StringBuilder fullText = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(body.byteStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        String trimmed = line.trim();
+                        if (trimmed.isEmpty() || !trimmed.startsWith("data:")) {
+                            continue;
+                        }
+                        String data = trimmed.substring(5).trim();
+                        if (data.isEmpty() || "[DONE]".equals(data)) {
+                            continue;
+                        }
+                        String delta = extractTextFromSseJson(data);
+                        if (delta != null && !delta.isEmpty()) {
+                            receivedAnyChunk = true;
+                            fullText.append(delta);
+                            String snapshot = fullText.toString();
+                            MAIN_HANDLER.post(() -> callback.onChunk(snapshot));
+                        }
+                    }
+                }
+
+                String finalResult = fullText.toString().trim();
+                if (finalResult.isEmpty()) {
+                    if (silentTransientFailure) {
+                        return false;
+                    }
+                    String emptyMsg = isBn
+                            ? "AI থেকে কোনো উত্তর পাওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
+                            : "AI returned an empty response. Please try again.";
+                    MAIN_HANDLER.post(() -> callback.onError(emptyMsg));
+                    return false;
+                }
+                MAIN_HANDLER.post(() -> callback.onComplete(finalResult));
+                return true;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Cloudflare Proxy AI request failed (" + modelName + ")", e);
+            if (silentTransientFailure && !receivedAnyChunk) {
+                return false;
+            }
+            String errMsg = formatNetworkError(e, isBn);
+            MAIN_HANDLER.post(() -> callback.onError(errMsg));
+            return false;
+        }
+    }
+
+    private static boolean isTransientStatus(int code) {
+        return code == 400 || code == 404 || code == 429 || code == 500 || code == 502 || code == 503 || code == 504;
+    }
+
+    private static JSONObject buildRequestPayload(@NonNull String modelName,
+                                                  @NonNull String systemPrompt,
+                                                  @Nullable List<MeghdootAiClient.ChatTurn> priorTurns,
+                                                  @NonNull String userText,
+                                                  @Nullable Bitmap userImage) throws Exception {
+        JSONObject root = new JSONObject();
+        root.put("model", modelName);
+
+        if (!systemPrompt.trim().isEmpty()) {
+            JSONObject sysPart = new JSONObject().put("text", systemPrompt);
+            JSONObject sysObj = new JSONObject().put("parts", new JSONArray().put(sysPart));
+            root.put("systemInstruction", sysObj);
+        }
+
+        JSONArray contents = new JSONArray();
+        if (priorTurns != null) {
+            int startIdx = Math.max(0, priorTurns.size() - 8);
+            for (int i = startIdx; i < priorTurns.size(); i++) {
+                MeghdootAiClient.ChatTurn turn = priorTurns.get(i);
+                if (turn.text == null || turn.text.trim().isEmpty()) continue;
+                JSONArray parts = new JSONArray().put(new JSONObject().put("text", turn.text));
+                contents.put(new JSONObject()
+                        .put("role", "model".equals(turn.role) ? "model" : "user")
+                        .put("parts", parts));
+            }
+        }
+
+        JSONArray latestParts = new JSONArray();
+        if (userImage != null) {
+            Bitmap prepared = MeghdootAiClient.prepareBitmap(userImage);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            prepared.compress(Bitmap.CompressFormat.JPEG, 80, baos);
+            String base64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+            JSONObject inlineData = new JSONObject()
+                    .put("mimeType", "image/jpeg")
+                    .put("data", base64);
+            latestParts.put(new JSONObject().put("inlineData", inlineData));
+        }
+        latestParts.put(new JSONObject().put("text", userText));
+
+        contents.put(new JSONObject()
+                .put("role", "user")
+                .put("parts", latestParts));
+
+        root.put("contents", contents);
+
+        JSONObject genConfig = new JSONObject();
+        genConfig.put("maxOutputTokens", 2048);
+        genConfig.put("temperature", 0.25);
+        String thinkingLevel = MODEL_FAST_FALLBACK.equals(modelName) ? "MINIMAL" : "LOW";
+        genConfig.put("thinkingConfig", new JSONObject().put("thinkingLevel", thinkingLevel));
+        root.put("generationConfig", genConfig);
+
+        return root;
+    }
+
+    @Nullable
+    private static String extractTextFromSseJson(@NonNull String jsonStr) {
+        try {
+            JSONObject obj = new JSONObject(jsonStr);
+            JSONArray candidates = obj.optJSONArray("candidates");
+            if (candidates == null || candidates.length() == 0) return null;
+            JSONObject first = candidates.optJSONObject(0);
+            if (first == null) return null;
+            JSONObject content = first.optJSONObject("content");
+            if (content == null) return null;
+            JSONArray parts = content.optJSONArray("parts");
+            if (parts == null) return null;
+
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < parts.length(); i++) {
+                JSONObject part = parts.optJSONObject(i);
+                if (part == null) continue;
+                if (part.optBoolean("thought", false)) continue;
+                String text = part.optString("text", "");
+                if (!text.isEmpty()) {
+                    sb.append(text);
+                }
+            }
+            return sb.length() > 0 ? sb.toString() : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String formatHttpError(int statusCode, @Nullable String rawBody, boolean isBn) {
+        String serverMsg = extractServerErrorMessage(rawBody);
+        if (statusCode == 401) {
+            return isBn
+                    ? "Proxy সার্ভার অথেনটিকেশন মেলেনি (401)। Cloudflare Worker-এর APP_PROXY_TOKEN ও AI Studio Secrets-এর MEGHDOOT_PROXY_TOKEN একই আছে কিনা পরীক্ষা করুন।"
+                    : "Proxy authentication mismatch (401). Please ensure APP_PROXY_TOKEN in Cloudflare Worker matches MEGHDOOT_PROXY_TOKEN in AI Studio Secrets.";
+        }
+        if (statusCode == 403) {
+            return isBn
+                    ? "Proxy সার্ভারে অ্যাক্সেস অনুমোদিত নয় (403)।" + (serverMsg.isEmpty() ? "" : " (" + serverMsg + ")")
+                    : "Proxy access denied (403)." + (serverMsg.isEmpty() ? "" : " (" + serverMsg + ")");
+        }
+        if (statusCode == 429) {
+            return isBn
+                    ? "এই মুহূর্তে অনেক বেশি অনুরোধ চলছে (429)। কয়েক সেকেন্ড পর আবার চেষ্টা করুন।"
+                    : "Too many requests right now (429). Please try again in a few seconds.";
+        }
+        if (statusCode == 503) {
+            return isBn
+                    ? "AI সার্ভার সাময়িকভাবে ব্যস্ত বা কনফিগার অসম্পূর্ণ (503)।" + (serverMsg.isEmpty() ? "" : " (" + serverMsg + ")")
+                    : "AI proxy temporarily unavailable (503)." + (serverMsg.isEmpty() ? "" : " (" + serverMsg + ")");
+        }
+        String suffix = serverMsg.isEmpty() ? ("HTTP " + statusCode) : ("HTTP " + statusCode + ": " + serverMsg);
+        return (isBn ? "AI Proxy সংযোগ সমস্যা: " : "AI Proxy error: ") + suffix;
+    }
+
+    private static String formatNetworkError(@NonNull Exception e, boolean isBn) {
+        String raw = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+        String lower = raw.toLowerCase(Locale.ROOT);
+        if (lower.contains("timeout") || lower.contains("timed out")) {
+            return isBn
+                    ? "AI সার্ভার থেকে উত্তর আসতে সময় বেশি লাগছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+                    : "AI response timed out. Please try again.";
+        }
+        if (lower.contains("unable to resolve host") || lower.contains("failed to connect") || lower.contains("network")) {
+            return isBn
+                    ? "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
+                    : "No internet connection. Please check your network and try again.";
+        }
+        return (isBn ? "AI সংযোগ সমস্যা: " : "AI connection error: ") + raw;
+    }
+
+    private static String extractServerErrorMessage(@Nullable String rawBody) {
+        if (rawBody == null || rawBody.trim().isEmpty()) return "";
+        try {
+            JSONObject obj = new JSONObject(rawBody);
+            String err = obj.optString("error", "");
+            if (!err.isEmpty()) return err;
+            JSONObject nested = obj.optJSONObject("error");
+            if (nested != null) {
+                return nested.optString("message", "");
+            }
+        } catch (Exception ignored) {}
+        String cleaned = rawBody.trim();
+        return cleaned.length() > 140 ? cleaned.substring(0, 140) + "..." : cleaned;
+    }
+}

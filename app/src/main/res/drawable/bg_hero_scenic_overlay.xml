@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="360dp"
+    android:height="240dp"
+    android:viewportWidth="360"
+    android:viewportHeight="240">
+
+    <!-- Radiant Warm Sun Outer Glow -->
+    <path android:pathData="M282,78m-66,0a66,66 0,1 1,132 0a66,66 0,1 1,-132 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="282"
+                android:centerY="78"
+                android:gradientRadius="66"
+                android:type="radial">
+                <item android:color="#88FFE484" android:offset="0" />
+                <item android:color="#40FFD24C" android:offset="0.48" />
+                <item android:color="#00FFD24C" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Glowing Golden Sun Orb -->
+    <path android:pathData="M282,78m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="276"
+                android:centerY="70"
+                android:gradientRadius="32"
+                android:type="radial">
+                <item android:color="#FFFBEB" android:offset="0" />
+                <item android:color="#FDE047" android:offset="0.42" />
+                <item android:color="#F59E0B" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Soft Layered Atmospheric Clouds (Right Side) -->
+    <path
+        android:fillColor="#48FFFFFF"
+        android:pathData="M188,152c3,-18 18,-31 36,-31c8,0 16,3 22,8c8,-15 24,-25 42,-25c22,0 41,14 47,34c9,2 17,8 25,14v22H172c2,-11 8,-19 16,-22z" />
+    <path
+        android:fillColor="#8CEBF7FF"
+        android:pathData="M196,158c4,-14 16,-24 31,-24c7,0 13,2 18,6c8,-12 22,-20 38,-20c18,0 34,10 41,25c12,1 23,7 36,13v16H186c2,-8 5,-13 10,-16z" />
+
+    <!-- Distant Lush Riverbank Trees -->
+    <path
+        android:fillColor="#1C4E6F"
+        android:pathData="M180,164c12,-9 25,-8 36,-2c10,-10 24,-10 35,-3c14,-11 33,-10 46,-2c15,-12 36,-12 63,-4v22H165c4,-5 9,-8 15,-11z" />
+
+    <!-- Terracotta Bangladesh Heritage Rajbari Palace Silhouette -->
+    <path
+        android:fillColor="#B86245"
+        android:pathData="M242,140h100v26h-100z" />
+    <path
+        android:fillColor="#CC7353"
+        android:pathData="M255,127h74v15h-74z" />
+    <path
+        android:fillColor="#DC8461"
+        android:pathData="M276,117h32v12h-32z" />
+    <!-- Palace Crown Finials & Turrets -->
+    <path
+        android:fillColor="#E99875"
+        android:pathData="M286,109l6,-5l6,5v8h-12zM261,120l4,-4l4,4v7h-8zM315,120l4,-4l4,4v7h-8zM245,134l4,-3l4,3v6h-8zM331,134l4,-3l4,3v6h-8z" />
+    <!-- Dark Arched Windows -->
+    <path
+        android:fillColor="#4E261C"
+        android:pathData="M250,147h6v10h-6zM262,147h6v10h-6zM274,147h6v10h-6zM286,145h12v14h-12zM304,147h6v10h-6zM316,147h6v10h-6zM328,147h6v10h-6zM265,132h5v7h-5zM276,132h5v7h-5zM289,131h6v8h-6zM302,132h5v7h-5zM313,132h5v7h-5z" />
+    <!-- Foreground Green Foliage Framing Palace -->
+    <path
+        android:fillColor="#165047"
+        android:pathData="M206,166c6,-10 17,-14 27,-9c5,-8 15,-10 22,-4c4,3 7,8 8,13zM322,166c5,-9 15,-12 24,-8c5,-6 10,-7 14,-5v13z" />
+
+    <!-- Calm Reflective River Water & Deep Bottom Vignette -->
+    <path android:pathData="M0,165h360v75H0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="180"
+                android:endY="240"
+                android:startX="180"
+                android:startY="165"
+                android:type="linear">
+                <item android:color="#8809326E" android:offset="0" />
+                <item android:color="#D9052457" android:offset="0.55" />
+                <item android:color="#F0041C47" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Warm Shimmer Reflection of Palace on Water -->
+    <path
+        android:fillColor="#2CE99875"
+        android:pathData="M246,168h92v3h-92zM254,174h78v2.5h-78zM264,180h60v2h-60z" />
+    <path
+        android:fillColor="#38FFFFFF"
+        android:pathData="M198,171h38v1.5h-38zM212,177h24v1.5h-24z" />
+</vector>

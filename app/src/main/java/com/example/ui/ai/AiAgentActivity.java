@@ -1,0 +1,757 @@
+package com.example.ui.ai;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.ImageDecoder;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.widget.ImageButton;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.EdgeToEdge;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.R;
+import com.example.data.ai.AiChatHistoryRepository;
+import com.example.data.ai.AiQuotaManager;
+import com.example.data.ai.AppCheckHelper;
+import com.example.data.ai.MeghdootAiClient;
+import com.example.data.firebase.GoogleAuthHelper;
+import com.example.data.model.BangladeshDirectory;
+import com.example.data.model.WeatherSnapshot;
+import com.example.data.prefs.PreferencesManager;
+import com.example.data.repository.WeatherRepository;
+import com.example.databinding.ActivityAiAgentBinding;
+import com.example.domain.MarkdownFormatter;
+import com.example.domain.WeatherFormatter;
+import com.google.android.material.button.MaterialButton;
+import com.google.firebase.auth.FirebaseUser;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Minimal, Modern Meghdoot AI Agent Screen:
+ * - Grounded in real-time Open-Meteo weather data for the active location + any asked district
+ * - Multi-turn streaming bilingual (Bangla & English) conversation with 1-tap copy
+ * - Sky Scan multimodal vision using zero-permission Android Photo Picker
+ * - Cloud Firestore account-bound daily quota (20/day per Google account, resistant to Clear Data)
+ */
+public class AiAgentActivity extends AppCompatActivity {
+
+    public static final String EXTRA_INITIAL_PROMPT = "initial_prompt";
+
+    private ActivityAiAgentBinding binding;
+    private PreferencesManager prefs;
+    private WeatherRepository repository;
+    private AiChatHistoryRepository historyRepo;
+    private WeatherSnapshot activeSnapshot;
+    private Bitmap pendingSkyBitmap;
+    private boolean requestInFlight = false;
+    private boolean authInProgress = false;
+    private long activeSessionId = -1L;
+
+    private final List<ChatUiMessage> messages = new ArrayList<>();
+    private ChatAdapter chatAdapter;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> skyPhotoPicker =
+            registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null) {
+                    loadBitmapFromUri(uri);
+                }
+            });
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        AppCheckHelper.ensureInitialized(this);
+        EdgeToEdge.enable(this);
+        binding = ActivityAiAgentBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout, (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+            v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
+            return insets;
+        });
+
+        prefs = new PreferencesManager(this);
+        repository = WeatherRepository.getInstance(this);
+        historyRepo = new AiChatHistoryRepository(this);
+
+        setupHeaderActions();
+
+        chatAdapter = new ChatAdapter(messages, this::retryLastPrompt, this::copyReplyToClipboard);
+        LinearLayoutManager lm = new LinearLayoutManager(this);
+        lm.setStackFromEnd(false);
+        binding.rvChat.setLayoutManager(lm);
+        binding.rvChat.setAdapter(chatAdapter);
+
+        // Always start cleanly with a fresh New Chat (Gemini / ChatGPT style);
+        // past conversations remain saved and can be resumed anytime from Chat History.
+        startNewChat(false);
+
+        setupInputs();
+        refreshQuotaUi();
+        syncCloudQuota(false);
+        syncCloudChatHistory();
+        loadActiveWeatherContext();
+    }
+
+    private void setupHeaderActions() {
+        binding.btnBack.setOnClickListener(v -> finish());
+        binding.btnNewChat.setOnClickListener(v -> startNewChat(true));
+        binding.btnChatHistory.setOnClickListener(v -> openChatHistorySheet());
+
+        binding.layoutQuotaPill.setOnClickListener(v -> {
+            if (!AiQuotaManager.isSignedIn()) {
+                triggerGoogleSignIn(false);
+            } else {
+                syncCloudQuota(true);
+            }
+        });
+
+        binding.btnAiGoogleSignin.setOnClickListener(v -> triggerGoogleSignIn(false));
+        binding.btnSwitchAccount.setOnClickListener(v -> triggerGoogleSignIn(true));
+    }
+
+    private void syncCloudQuota(boolean showToast) {
+        AiQuotaManager.syncFromCloud(this, (signedIn, remaining) -> {
+            if (isFinishing() || isDestroyed()) return;
+            refreshQuotaUi();
+            if (showToast && signedIn) {
+                String badge = AiQuotaManager.formatCompactQuotaBadge(this, prefs.isBengali());
+                Toast.makeText(this, getString(R.string.ai_quota_synced_toast, badge), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void triggerGoogleSignIn(boolean switchAccount) {
+        if (authInProgress) return;
+        authInProgress = true;
+        binding.btnAiGoogleSignin.setEnabled(false);
+        binding.btnSwitchAccount.setEnabled(false);
+
+        Runnable launchPicker = () -> GoogleAuthHelper.signInInteractive(this, new GoogleAuthHelper.AuthCallback() {
+            @Override
+            public void onSuccess(FirebaseUser user) {
+                if (isFinishing() || isDestroyed()) return;
+                authInProgress = false;
+                binding.btnAiGoogleSignin.setEnabled(true);
+                binding.btnSwitchAccount.setEnabled(true);
+                refreshQuotaUi();
+                syncCloudQuota(true);
+                syncCloudChatHistory();
+            }
+
+            @Override
+            public void onCancelled() {
+                if (isFinishing() || isDestroyed()) return;
+                authInProgress = false;
+                binding.btnAiGoogleSignin.setEnabled(true);
+                binding.btnSwitchAccount.setEnabled(true);
+                refreshQuotaUi();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                authInProgress = false;
+                binding.btnAiGoogleSignin.setEnabled(true);
+                binding.btnSwitchAccount.setEnabled(true);
+                refreshQuotaUi();
+                Toast.makeText(AiAgentActivity.this, message, Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        if (switchAccount && AiQuotaManager.isSignedIn()) {
+            GoogleAuthHelper.signOut(this, () -> {
+                if (isFinishing() || isDestroyed()) return;
+                refreshQuotaUi();
+                launchPicker.run();
+            });
+        } else {
+            launchPicker.run();
+        }
+    }
+
+    private void syncCloudChatHistory() {
+        historyRepo.syncFromCloudAsync(changed -> {
+            // Silently keeps cloud history synced in local Room DB for AiHistoryBottomSheet
+            // without hijacking the user's fresh New Chat screen.
+        });
+    }
+
+    private void startNewChat(boolean showToast) {
+        if (requestInFlight) {
+            Toast.makeText(this, R.string.ai_thinking, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        activeSessionId = -1L;
+        clearPendingImage();
+        resetToWelcomeHero();
+        if (showToast) {
+            Toast.makeText(this, R.string.ai_new_chat_started, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void resetToWelcomeHero() {
+        messages.clear();
+        chatAdapter.notifyDataSetChanged();
+        updateEmptyVsChatState();
+    }
+
+    private void updateEmptyVsChatState() {
+        if (binding == null) return;
+        boolean empty = messages.isEmpty();
+        binding.layoutAiWelcomeHero.setVisibility(empty ? View.VISIBLE : View.GONE);
+        binding.rvChat.setVisibility(empty ? View.GONE : View.VISIBLE);
+    }
+
+    private void applyLoadedSession(@NonNull AiChatHistoryRepository.LoadedSession loaded) {
+        messages.clear();
+        if (loaded.session != null) {
+            activeSessionId = loaded.session.id;
+            for (AiChatHistoryRepository.LoadedMessage lm : loaded.messages) {
+                messages.add(new ChatUiMessage(lm.fromUser, lm.text, lm.image));
+            }
+        } else {
+            activeSessionId = -1L;
+        }
+        chatAdapter.notifyDataSetChanged();
+        updateEmptyVsChatState();
+        if (!messages.isEmpty()) {
+            binding.rvChat.scrollToPosition(messages.size() - 1);
+        }
+    }
+
+    private void openChatHistorySheet() {
+        AiHistoryBottomSheet.show(this, historyRepo, activeSessionId, prefs.isBengali(),
+                new AiHistoryBottomSheet.Listener() {
+                    @Override
+                    public void onSessionSelected(long sessionId) {
+                        if (requestInFlight) {
+                            Toast.makeText(AiAgentActivity.this, R.string.ai_thinking, Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        historyRepo.loadSessionById(sessionId, loaded -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            applyLoadedSession(loaded);
+                        });
+                    }
+
+                    @Override
+                    public void onNewChatRequested() {
+                        startNewChat(true);
+                    }
+
+                    @Override
+                    public void onSessionDeleted(long sessionId) {
+                        if (sessionId == activeSessionId) {
+                            activeSessionId = -1L;
+                            resetToWelcomeHero();
+                        }
+                    }
+
+                    @Override
+                    public void onAllCleared() {
+                        activeSessionId = -1L;
+                        resetToWelcomeHero();
+                    }
+                });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshQuotaUi();
+        syncCloudQuota(false);
+    }
+
+    private void refreshQuotaUi() {
+        if (binding == null) return;
+        boolean isBn = prefs.isBengali();
+        boolean signedIn = AiQuotaManager.isSignedIn();
+        boolean low = AiQuotaManager.isLowQuota(this);
+        boolean exhausted = AiQuotaManager.isQuotaExhausted(this);
+
+        binding.tvQuotaPill.setText(AiQuotaManager.formatCompactQuotaBadge(this, isBn));
+        int tintColor = ContextCompat.getColor(
+                this,
+                (!signedIn || low) ? R.color.offline_banner_text : R.color.md_primary
+        );
+        int textColor = ContextCompat.getColor(
+                this,
+                (!signedIn || low) ? R.color.offline_banner_text : R.color.md_on_surface
+        );
+        binding.imgQuotaShield.setColorFilter(tintColor);
+        binding.tvQuotaPill.setTextColor(textColor);
+
+        binding.layoutSigninGate.setVisibility(signedIn ? View.GONE : View.VISIBLE);
+        binding.layoutQuotaBanner.setVisibility((signedIn && exhausted) ? View.VISIBLE : View.GONE);
+        updateSendButtonState();
+    }
+
+    private void setupInputs() {
+        boolean isBn = prefs.isBengali();
+
+        binding.btnAttachSky.setOnClickListener(v -> launchSkyScanPicker());
+        binding.chipSkyScan.setOnClickListener(v -> launchSkyScanPicker());
+
+        binding.btnRemoveImage.setOnClickListener(v -> clearPendingImage());
+
+        binding.chipTodayPlan.setOnClickListener(v -> sendPrompt(isBn
+                ? "আজকের আবহাওয়া অনুযায়ী আমার পোশাক, বাইরে যাওয়া ও ছাতা নেওয়া উচিত কিনা সংক্ষেপে বলুন।"
+                : "Based on today's live weather, what should I wear and should I carry an umbrella or adjust plans?"));
+
+        binding.chipRainFog.setOnClickListener(v -> sendPrompt(isBn
+                ? "আজকে কখন বৃষ্টি বা কুয়াশা থাকতে পারে এবং আকাশ কেমন থাকবে?"
+                : "When is rain or fog likely today, and how will sky conditions change over the next 24 hours?"));
+
+        binding.chipTravel.setOnClickListener(v -> sendPrompt(isBn
+                ? "আজ ভ্রমণ বা হাইওয়ে যাত্রার জন্য আবহাওয়া ও দৃষ্টিসীমা কেমন থাকবে? কোনো ঝুঁকি আছে কি?"
+                : "How are visibility, wind, and rain conditions for road or highway travel today?"));
+
+        binding.chipAgri.setOnClickListener(v -> sendPrompt(isBn
+                ? "আগামী কয়েক দিনের আবহাওয়া বিবেচনায় কৃষকদের সেচ, স্প্রে ও ফসল সুরক্ষায় কী করণীয়?"
+                : "Based on the upcoming forecast, what should local farmers do regarding irrigation, spraying, and crop care?"));
+
+        binding.chipSafety.setOnClickListener(v -> sendPrompt(isBn
+                ? "আজ কোনো কালবৈশাখী, বজ্রপাত, তাপপ্রবাহ বা দমকা হাওয়ার ঝুঁকি আছে কি? থাকলে কী সতর্কতা নেব?"
+                : "Is there any storm, lightning, heat, or high-wind risk right now, and what safety precautions should be taken?"));
+
+        binding.btnSend.setOnClickListener(v -> submitTypedPrompt());
+        binding.etPrompt.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEND) {
+                submitTypedPrompt();
+                return true;
+            }
+            return false;
+        });
+
+        binding.etPrompt.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                updateSendButtonState();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        updateSendButtonState();
+    }
+
+    private void updateSendButtonState() {
+        if (binding == null) return;
+        String text = binding.etPrompt.getText() != null ? binding.etPrompt.getText().toString().trim() : "";
+        boolean hasInput = !text.isEmpty() || pendingSkyBitmap != null;
+        boolean ready = !requestInFlight && hasInput;
+        binding.btnSend.setEnabled(!requestInFlight);
+        binding.btnSend.setAlpha(ready ? 1f : 0.45f);
+    }
+
+    private void launchSkyScanPicker() {
+        skyPhotoPicker.launch(new PickVisualMediaRequest.Builder()
+                .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                .build());
+    }
+
+    private void loadBitmapFromUri(Uri uri) {
+        try {
+            Bitmap bmp;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                ImageDecoder.Source src = ImageDecoder.createSource(getContentResolver(), uri);
+                bmp = ImageDecoder.decodeBitmap(src, (decoder, info, source) -> decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE));
+            } else {
+                bmp = MediaStore.Images.Media.getBitmap(getContentResolver(), uri);
+            }
+            if (bmp != null) {
+                pendingSkyBitmap = bmp;
+                binding.imgPendingSky.setImageBitmap(bmp);
+                binding.layoutImagePreview.setVisibility(View.VISIBLE);
+                if (binding.etPrompt.getText() == null || binding.etPrompt.getText().toString().trim().isEmpty()) {
+                    binding.etPrompt.setText(prefs.isBengali()
+                            ? "এই আকাশের ছবিটি বিশ্লেষণ করে মেঘের ধরন ও বৃষ্টি বা ঝড়ের ঝুঁকি বলুন।"
+                            : "Analyze this sky photo for cloud types and immediate rain or storm risk.");
+                }
+                updateSendButtonState();
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not load selected image.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void clearPendingImage() {
+        pendingSkyBitmap = null;
+        binding.imgPendingSky.setImageDrawable(null);
+        binding.layoutImagePreview.setVisibility(View.GONE);
+        updateSendButtonState();
+    }
+
+    private void loadActiveWeatherContext() {
+        String loc = prefs.getActiveLocationName();
+        binding.tvLiveContext.setText(loc + " • " + (prefs.isBengali() ? "লাইভ আবহাওয়া লোড হচ্ছে..." : "Loading live weather..."));
+
+        repository.loadWeather(
+                loc,
+                prefs.getActiveLocationAdmin(),
+                prefs.getActiveLocationCountry(),
+                prefs.getActiveLat(),
+                prefs.getActiveLon(),
+                new WeatherRepository.ResultCallback<WeatherSnapshot>() {
+                    @Override
+                    public void onSuccess(WeatherSnapshot data) {
+                        if (isFinishing() || isDestroyed()) return;
+                        activeSnapshot = data;
+                        updateContextStrip();
+
+                        String extraPrompt = getIntent() != null ? getIntent().getStringExtra(EXTRA_INITIAL_PROMPT) : null;
+                        if (extraPrompt != null && !extraPrompt.trim().isEmpty()) {
+                            getIntent().removeExtra(EXTRA_INITIAL_PROMPT);
+                            sendPrompt(extraPrompt);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || isDestroyed()) return;
+                        binding.tvLiveContext.setText(loc + " • " + message);
+                    }
+                }
+        );
+    }
+
+    private void updateContextStrip() {
+        if (activeSnapshot == null) return;
+        boolean isBn = prefs.isBengali();
+        int rainProb = (activeSnapshot.daily != null && !activeSnapshot.daily.isEmpty())
+                ? activeSnapshot.daily.get(0).rainProbabilityMax : 0;
+        String txt = activeSnapshot.locationName + " • "
+                + WeatherFormatter.formatTemp(activeSnapshot.temperatureC, prefs) + " • "
+                + WeatherFormatter.weatherDescription(activeSnapshot.weatherCode, isBn) + " • "
+                + (isBn ? "বৃষ্টি " : "Rain ") + rainProb + "%";
+        binding.tvLiveContext.setText(txt);
+    }
+
+    private void submitTypedPrompt() {
+        String raw = binding.etPrompt.getText() != null ? binding.etPrompt.getText().toString().trim() : "";
+        if (raw.isEmpty() && pendingSkyBitmap == null) return;
+        if (!AiQuotaManager.isSignedIn()) {
+            refreshQuotaUi();
+            Toast.makeText(this, R.string.ai_signin_gate_title, Toast.LENGTH_SHORT).show();
+            triggerGoogleSignIn(false);
+            return;
+        }
+        binding.etPrompt.setText("");
+        sendPrompt(raw);
+    }
+
+    private void sendPrompt(String promptText) {
+        if (requestInFlight) {
+            Toast.makeText(this, R.string.ai_thinking, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!AiQuotaManager.isSignedIn()) {
+            refreshQuotaUi();
+            Toast.makeText(this, R.string.ai_signin_gate_title, Toast.LENGTH_SHORT).show();
+            triggerGoogleSignIn(false);
+            return;
+        }
+        boolean isBn = prefs.isBengali();
+        if (AiQuotaManager.isQuotaExhausted(this)) {
+            refreshQuotaUi();
+            Toast.makeText(this, R.string.ai_quota_limit_banner, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Bitmap attachedImage = pendingSkyBitmap;
+        clearPendingImage();
+
+        String sanitized = AiQuotaManager.sanitizePrompt(promptText);
+        String displayPrompt = sanitized.isEmpty()
+                ? (isBn ? "আকাশের ছবি বিশ্লেষণ করুন (Sky Scan)" : "Analyze sky photo (Sky Scan)")
+                : sanitized;
+
+        // Snapshot prior chat turns BEFORE appending this new turn
+        List<MeghdootAiClient.ChatTurn> priorHistory = buildHistoryTurns();
+
+        // Append User bubble
+        ChatUiMessage userMsg = new ChatUiMessage(true, displayPrompt, attachedImage);
+        messages.add(userMsg);
+        chatAdapter.notifyItemInserted(messages.size() - 1);
+
+        // Append Placeholder AI streaming bubble
+        ChatUiMessage aiMsg = new ChatUiMessage(false, getString(R.string.ai_thinking), null);
+        aiMsg.streaming = true;
+        int aiIndex = messages.size();
+        messages.add(aiMsg);
+        chatAdapter.notifyItemInserted(aiIndex);
+        updateEmptyVsChatState();
+        binding.rvChat.scrollToPosition(aiIndex);
+
+        setBusyState(true);
+
+        // If prompt names another Bangladesh district, fetch its live Open-Meteo forecast first
+        BangladeshDirectory.Place mentionedPlace = findMentionedBangladeshDistrict(displayPrompt);
+        if (mentionedPlace != null
+                && activeSnapshot != null
+                && !mentionedPlace.nameEn.equalsIgnoreCase(activeSnapshot.locationName)) {
+            repository.loadWeather(
+                    mentionedPlace.getDisplayName(isBn),
+                    mentionedPlace.divisionEn + " Division",
+                    "Bangladesh",
+                    mentionedPlace.lat,
+                    mentionedPlace.lon,
+                    new WeatherRepository.ResultCallback<WeatherSnapshot>() {
+                        @Override
+                        public void onSuccess(WeatherSnapshot extraSnap) {
+                            dispatchToAi(priorHistory, displayPrompt, attachedImage, extraSnap, aiMsg, aiIndex, isBn);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            dispatchToAi(priorHistory, displayPrompt, attachedImage, null, aiMsg, aiIndex, isBn);
+                        }
+                    }
+            );
+        } else {
+            dispatchToAi(priorHistory, displayPrompt, attachedImage, null, aiMsg, aiIndex, isBn);
+        }
+    }
+
+    private void dispatchToAi(List<MeghdootAiClient.ChatTurn> priorHistory,
+                              String prompt,
+                              @Nullable Bitmap image,
+                              @Nullable WeatherSnapshot extraPlaceSnapshot,
+                              ChatUiMessage aiBubble,
+                              int aiIndex,
+                              boolean isBn) {
+        MeghdootAiClient.streamChat(
+                this,
+                priorHistory,
+                prompt,
+                image,
+                activeSnapshot,
+                extraPlaceSnapshot,
+                isBn,
+                new MeghdootAiClient.StreamCallback() {
+                    @Override
+                    public void onChunk(String partialFullText) {
+                        if (isFinishing() || isDestroyed()) return;
+                        aiBubble.text = partialFullText;
+                        aiBubble.streaming = true;
+                        aiBubble.error = false;
+                        chatAdapter.notifyItemChanged(aiIndex);
+                        binding.rvChat.scrollToPosition(aiIndex);
+                    }
+
+                    @Override
+                    public void onComplete(String fullText) {
+                        if (isFinishing() || isDestroyed()) return;
+                        aiBubble.text = fullText;
+                        aiBubble.streaming = false;
+                        aiBubble.error = false;
+                        chatAdapter.notifyItemChanged(aiIndex);
+                        binding.rvChat.scrollToPosition(aiIndex);
+                        setBusyState(false);
+                        refreshQuotaUi();
+
+                        String locName = activeSnapshot != null
+                                ? activeSnapshot.locationName
+                                : prefs.getActiveLocationName();
+                        historyRepo.saveExchange(activeSessionId, locName, prompt, image, fullText, savedId -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                activeSessionId = savedId;
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(String userMessage) {
+                        if (isFinishing() || isDestroyed()) return;
+                        aiBubble.text = userMessage;
+                        aiBubble.streaming = false;
+                        aiBubble.error = true;
+                        chatAdapter.notifyItemChanged(aiIndex);
+                        binding.rvChat.scrollToPosition(aiIndex);
+                        setBusyState(false);
+                        refreshQuotaUi();
+                    }
+                }
+        );
+        refreshQuotaUi();
+    }
+
+    private void retryLastPrompt() {
+        if (requestInFlight || messages.size() < 2) return;
+        int lastAiIdx = messages.size() - 1;
+        ChatUiMessage lastAi = messages.get(lastAiIdx);
+        ChatUiMessage lastUser = messages.get(lastAiIdx - 1);
+        if (!lastUser.fromUser || !lastAi.error) return;
+
+        messages.remove(lastAiIdx);
+        messages.remove(lastAiIdx - 1);
+        chatAdapter.notifyDataSetChanged();
+        updateEmptyVsChatState();
+        pendingSkyBitmap = lastUser.image;
+        sendPrompt(lastUser.text);
+    }
+
+    private void copyReplyToClipboard(@NonNull String replyText) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            CharSequence plain = MarkdownFormatter.format(replyText);
+            cm.setPrimaryClip(ClipData.newPlainText("Kaktarua AI", plain));
+            Toast.makeText(this, R.string.ai_copied_toast, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private List<MeghdootAiClient.ChatTurn> buildHistoryTurns() {
+        List<MeghdootAiClient.ChatTurn> list = new ArrayList<>();
+        for (int i = 0; i < messages.size(); i++) {
+            ChatUiMessage m = messages.get(i);
+            if (m.error || m.streaming) continue;
+            list.add(new MeghdootAiClient.ChatTurn(m.fromUser ? "user" : "model", m.text, m.image));
+        }
+        return list;
+    }
+
+    @Nullable
+    private BangladeshDirectory.Place findMentionedBangladeshDistrict(String text) {
+        if (text == null) return null;
+        String lower = text.toLowerCase(Locale.ROOT);
+        for (BangladeshDirectory.Place p : BangladeshDirectory.getAllDistricts()) {
+            if (lower.contains(p.nameEn.toLowerCase(Locale.ROOT)) || text.contains(p.nameBn)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private void setBusyState(boolean busy) {
+        requestInFlight = busy;
+        updateSendButtonState();
+    }
+
+    // =========================================================================
+    // CHAT ADAPTER & MODEL
+    // =========================================================================
+
+    private static class ChatUiMessage {
+        final boolean fromUser;
+        String text;
+        @Nullable final Bitmap image;
+        boolean streaming;
+        boolean error;
+
+        ChatUiMessage(boolean fromUser, String text, @Nullable Bitmap image) {
+            this.fromUser = fromUser;
+            this.text = text;
+            this.image = image;
+        }
+    }
+
+    private interface CopyListener {
+        void onCopy(@NonNull String text);
+    }
+
+    private static class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
+        private final List<ChatUiMessage> items;
+        private final Runnable onRetry;
+        private final CopyListener onCopy;
+
+        ChatAdapter(List<ChatUiMessage> items, Runnable onRetry, CopyListener onCopy) {
+            this.items = items;
+            this.onRetry = onRetry;
+            this.onCopy = onCopy;
+        }
+
+        @NonNull
+        @Override
+        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_ai_message, parent, false);
+            return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position) {
+            ChatUiMessage m = items.get(position);
+            if (m.fromUser) {
+                h.userLayout.setVisibility(View.VISIBLE);
+                h.aiLayout.setVisibility(View.GONE);
+                h.tvUser.setText(MarkdownFormatter.format(m.text));
+                if (m.image != null) {
+                    h.cardUserAttachment.setVisibility(View.VISIBLE);
+                    h.imgUser.setImageBitmap(m.image);
+                } else {
+                    h.cardUserAttachment.setVisibility(View.GONE);
+                    h.imgUser.setImageDrawable(null);
+                }
+            } else {
+                h.userLayout.setVisibility(View.GONE);
+                h.aiLayout.setVisibility(View.VISIBLE);
+                h.tvAi.setText(MarkdownFormatter.format(m.text));
+                h.progress.setVisibility(m.streaming ? View.VISIBLE : View.GONE);
+
+                boolean showActions = !m.streaming && m.text != null && !m.text.trim().isEmpty();
+                h.layoutActions.setVisibility(showActions ? View.VISIBLE : View.GONE);
+                h.btnCopy.setVisibility(!m.error ? View.VISIBLE : View.GONE);
+                h.btnCopy.setOnClickListener(v -> onCopy.onCopy(m.text));
+
+                boolean canRetry = m.error && position == items.size() - 1;
+                h.btnRetry.setVisibility(canRetry ? View.VISIBLE : View.GONE);
+                h.btnRetry.setOnClickListener(v -> onRetry.run());
+            }
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        static class VH extends RecyclerView.ViewHolder {
+            final View userLayout, aiLayout, cardUserAttachment, layoutActions;
+            final TextView tvUser, tvAi;
+            final ImageView imgUser;
+            final ProgressBar progress;
+            final ImageButton btnCopy;
+            final MaterialButton btnRetry;
+
+            VH(@NonNull View itemView) {
+                super(itemView);
+                userLayout = itemView.findViewById(R.id.layout_user_bubble);
+                aiLayout = itemView.findViewById(R.id.layout_ai_bubble);
+                cardUserAttachment = itemView.findViewById(R.id.card_user_attachment);
+                layoutActions = itemView.findViewById(R.id.layout_ai_actions);
+                tvUser = itemView.findViewById(R.id.tv_user_message);
+                tvAi = itemView.findViewById(R.id.tv_ai_message);
+                imgUser = itemView.findViewById(R.id.img_user_attachment);
+                progress = itemView.findViewById(R.id.progress_ai_streaming);
+                btnCopy = itemView.findViewById(R.id.btn_ai_copy);
+                btnRetry = itemView.findViewById(R.id.btn_ai_retry);
+            }
+        }
+    }
+}

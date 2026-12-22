@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+    <application
+        android:name=".MeghdootApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:largeHeap="true"
+        android:localeConfig="@xml/locales_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Meghdoot">
+
+        <activity
+            android:name=".ui.splash.SplashActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Meghdoot.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".ui.onboarding.OnboardingActivity" android:exported="false" />
+        <activity android:name=".ui.main.MainActivity" android:exported="false" />
+        <activity android:name=".ui.location.LocationSearchActivity" android:exported="false" />
+        <activity android:name=".ui.location.SavedLocationsActivity" android:exported="false" />
+        <activity android:name=".ui.weather.CurrentWeatherDetailActivity" android:exported="false" />
+        <activity android:name=".ui.alerts.AlertDetailActivity" android:exported="false" />
+        <activity android:name=".ui.notifications.NotificationsActivity" android:exported="false" />
+        <activity android:name=".ui.agriculture.AgricultureActivity" android:exported="false" />
+        <activity android:name=".ui.community.CommunityReportsActivity" android:exported="false" />
+        <activity android:name=".ui.community.SubmitReportActivity" android:exported="false" />
+        <activity android:name=".ui.community.ReportDetailActivity" android:exported="false" />
+        <activity android:name=".ui.special.WeatherComparisonActivity" android:exported="false" />
+        <activity android:name=".ui.special.TravelWeatherActivity" android:exported="false" />
+        <activity android:name=".ui.special.SeedNurseryActivity" android:exported="false" />
+        <activity android:name=".ui.special.WeatherCalendarActivity" android:exported="false" />
+        <activity android:name=".ui.cards.WeatherCardStudioActivity" android:exported="false" />
+        <activity
+            android:name=".ui.ai.AiAgentActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.settings.SettingsActivity" android:exported="false" />
+        <activity android:name=".ui.settings.AboutActivity" android:exported="false" />
+        <activity android:name=".ui.admin.AdminDashboardActivity" android:exported="false" />
+        <activity android:name=".ui.admin.AdminForecastEditorActivity" android:exported="false" />
+        <activity android:name=".ui.admin.ForecastPreviewActivity" android:exported="false" />
+        <activity android:name=".ui.admin.ForecastManagementActivity" android:exported="false" />
+        <activity android:name=".ui.admin.AlertManagementActivity" android:exported="false" />
+        <activity android:name=".ui.admin.CommunityModerationActivity" android:exported="false" />
+        <activity android:name=".ui.admin.UserManagementActivity" android:exported="false" />
+        <activity android:name=".ui.admin.AdminUserDirectoryActivity" android:exported="false" />
+        <activity android:name=".ui.admin.ApiConfigActivity" android:exported="false" />
+        <activity android:name=".ui.admin.AuditLogActivity" android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_kaktarua_notif" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/md_primary" />
+
+        <service
+            android:name=".notifications.MeghdootFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+
+        <receiver
+            android:name=".notifications.QuickWeatherRefreshReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".widget.KaktaruaWeatherWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_weather_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.aistudio.meghdoot.ACTION_WIDGET_REFRESH" />
+                <action android:name="com.aistudio.meghdoot.ACTION_WIDGET_ALARM_SYNC" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/kaktarua_weather_widget_info" />
+        </receiver>
+
+    </application>
+</manifest>

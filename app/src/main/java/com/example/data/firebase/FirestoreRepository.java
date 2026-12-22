@@ -1,0 +1,793 @@
+package com.example.data.firebase;
+
+import android.content.Context;
+
+import com.example.BuildConfig;
+import com.example.R;
+import com.example.data.model.CloudModels;
+import com.example.data.prefs.PreferencesManager;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
+import com.google.firebase.firestore.SetOptions;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Auth-gated Cloud Firestore repository for MEGHDOOT.
+ * ALWAYS initializes Firestore using R.string.firestore_database_id (never parameterless getInstance()).
+ * Never executes queries when unauthenticated; logs every failure via FirestoreErrorHandler.
+ */
+public class FirestoreRepository {
+
+    public static final String BOOTSTRAPPED_SUPER_ADMIN_EMAIL = "mohammadmahim2007@gmail.com";
+
+    public interface Callback<T> {
+        void onSuccess(T data);
+        void onError(String message);
+    }
+
+    private final FirebaseFirestore db;
+    private final FirebaseAuth auth;
+
+    public FirestoreRepository(Context context) {
+        String dbId = context.getApplicationContext().getString(R.string.firestore_database_id);
+        this.db = FirebaseFirestore.getInstance(dbId);
+        this.auth = FirebaseAuth.getInstance();
+    }
+
+    public boolean isSignedIn() {
+        FirebaseUser u = auth.getCurrentUser();
+        return u != null && u.getUid() != null && !u.getUid().trim().isEmpty();
+    }
+
+    private String requireUserId() {
+        FirebaseUser u = auth.getCurrentUser();
+        if (u == null || u.getUid() == null || u.getUid().trim().isEmpty()) {
+            throw new IllegalStateException("Google Sign-In is required to access cloud features.");
+        }
+        return u.getUid();
+    }
+
+    // --- USER PROFILE & RBAC ROLE ---
+
+    public void syncUserProfile(String language, String themeMode, String tempUnit, String windUnit, String pressureUnit) {
+        syncUserProfileFull(language, themeMode, tempUnit, windUnit, pressureUnit,
+                null, null, null, null, null, null, null, null, null, null);
+    }
+
+    public void syncUserProfile(PreferencesManager prefs) {
+        if (prefs == null) return;
+        syncUserProfileFull(
+                prefs.getLanguage(),
+                prefs.getThemeMode(),
+                prefs.getTempUnit(),
+                prefs.getWindUnit(),
+                prefs.getPressureUnit(),
+                prefs.getUserPhoneNumber(),
+                prefs.getUserPhoneSource(),
+                prefs.getUserOccupation(),
+                prefs.isOutreachConsentGranted(),
+                prefs.getActiveLocationName(),
+                prefs.getActiveLocationAdmin(),
+                prefs.getActiveLocationCountry(),
+                prefs.getActiveLat(),
+                prefs.getActiveLon(),
+                prefs
+        );
+    }
+
+    private void syncUserProfileFull(
+            String language,
+            String themeMode,
+            String tempUnit,
+            String windUnit,
+            String pressureUnit,
+            String localPhone,
+            String localPhoneSource,
+            String localOccupation,
+            Boolean localConsent,
+            String locationName,
+            String adminArea,
+            String country,
+            Double latitude,
+            Double longitude,
+            PreferencesManager hydratePrefs
+    ) {
+        if (!isSignedIn()) return;
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = u.getUid();
+        String path = "users/" + uid;
+
+        DocumentReference docRef = db.collection("users").document(uid);
+        docRef.get().addOnSuccessListener(snapshot -> {
+            String safeLang = "en".equals(language) ? "en" : "bn";
+            String safeTheme = ("light".equals(themeMode) || "dark".equals(themeMode)) ? themeMode : "system";
+            String safeTemp = "F".equals(tempUnit) ? "F" : "C";
+            String safeWind = ("ms".equals(windUnit) || "mph".equals(windUnit)) ? windUnit : "kmh";
+            String safePressure = "mmHg".equals(pressureUnit) ? "mmHg" : "hPa";
+
+            // Preserve previously synced cloud phone/occupation on reinstall if local is blank
+            String effectivePhone = localPhone != null ? trimMax(localPhone, 24) : "";
+            String effectivePhoneSource = "NONE";
+            if (!effectivePhone.isEmpty()) {
+                if ("GOOGLE_HINT".equals(localPhoneSource) || "MANUAL_FALLBACK".equals(localPhoneSource)) {
+                    effectivePhoneSource = localPhoneSource;
+                }
+            }
+            String effectiveOccupation = normalizeOccupation(localOccupation);
+
+            if (snapshot.exists()) {
+                String cloudPhone = snapshot.getString("phoneNumber");
+                if (effectivePhone.isEmpty() && cloudPhone != null && !cloudPhone.trim().isEmpty()) {
+                    effectivePhone = trimMax(cloudPhone, 24);
+                    String cloudSrc = snapshot.getString("phoneSource");
+                    effectivePhoneSource = ("GOOGLE_HINT".equals(cloudSrc) || "MANUAL_FALLBACK".equals(cloudSrc))
+                            ? cloudSrc : "NONE";
+                    if (hydratePrefs != null) {
+                        hydratePrefs.setUserPhoneNumber(effectivePhone, effectivePhoneSource);
+                    }
+                }
+                String cloudOcc = snapshot.getString("occupation");
+                if ("UNSPECIFIED".equals(effectiveOccupation) && cloudOcc != null && !cloudOcc.trim().isEmpty()) {
+                    String normalizedCloudOcc = normalizeOccupation(cloudOcc);
+                    if (!"UNSPECIFIED".equals(normalizedCloudOcc)) {
+                        effectiveOccupation = normalizedCloudOcc;
+                        if (hydratePrefs != null) {
+                            hydratePrefs.setUserOccupation(effectiveOccupation);
+                        }
+                    }
+                }
+            }
+
+            Map<String, Object> map = new HashMap<>();
+            map.put("userId", uid);
+            String rawName = u.getDisplayName() != null && !u.getDisplayName().trim().isEmpty()
+                    ? u.getDisplayName() : "Kaktarua Member";
+            map.put("displayName", trimMax(rawName, 100));
+            if (u.getEmail() != null && !u.getEmail().trim().isEmpty()) {
+                map.put("email", trimMax(u.getEmail(), 200));
+            }
+            if (u.getPhotoUrl() != null && !u.getPhotoUrl().toString().trim().isEmpty()) {
+                map.put("photoUrl", trimMax(u.getPhotoUrl().toString(), 600));
+            }
+            if (!effectivePhone.isEmpty()) {
+                map.put("phoneNumber", effectivePhone);
+            }
+            map.put("phoneSource", effectivePhoneSource);
+            map.put("occupation", effectiveOccupation);
+            if (localConsent != null) {
+                map.put("outreachConsent", localConsent);
+            }
+            if (locationName != null && !locationName.trim().isEmpty()) {
+                map.put("locationName", trimMax(locationName, 120));
+            }
+            if (adminArea != null && !adminArea.trim().isEmpty()) {
+                map.put("adminArea", trimMax(adminArea, 120));
+            }
+            if (country != null && !country.trim().isEmpty()) {
+                map.put("country", trimMax(country, 80));
+            }
+            if (latitude != null && !Double.isNaN(latitude) && latitude >= -90.0 && latitude <= 90.0) {
+                map.put("latitude", latitude);
+            }
+            if (longitude != null && !Double.isNaN(longitude) && longitude >= -180.0 && longitude <= 180.0) {
+                map.put("longitude", longitude);
+            }
+            map.put("appVersion", trimMax(BuildConfig.VERSION_NAME != null ? BuildConfig.VERSION_NAME : "1.0", 32));
+            map.put("language", safeLang);
+            map.put("themeMode", safeTheme);
+            map.put("tempUnit", safeTemp);
+            map.put("windUnit", safeWind);
+            map.put("pressureUnit", safePressure);
+            map.put("updatedAt", FieldValue.serverTimestamp());
+
+            if (!snapshot.exists()) {
+                map.put("createdAt", FieldValue.serverTimestamp());
+                docRef.set(map).addOnFailureListener(e ->
+                        FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path));
+            } else {
+                map.remove("userId");
+                docRef.update(map).addOnFailureListener(e ->
+                        FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path));
+            }
+        }).addOnFailureListener(e ->
+                FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path));
+    }
+
+    private String normalizeOccupation(String raw) {
+        if ("FARMER".equals(raw) || "GENERAL".equals(raw) || "BUSINESS".equals(raw)) {
+            return raw;
+        }
+        return "UNSPECIFIED";
+    }
+
+    /**
+     * Super Admin CRM directory fetch: retrieves all registered user profiles from /users.
+     * Protected by Firestore zero-trust rule (isBootstrappedSuperAdmin()).
+     */
+    public void fetchAllUsersForAdmin(Callback<List<CloudModels.UserProfileRecord>> callback) {
+        if (!isSignedIn()) {
+            callback.onError("Sign in required.");
+            return;
+        }
+        String path = "users";
+        db.collection(path)
+                .limit(500)
+                .get()
+                .addOnSuccessListener(snaps -> {
+                    List<CloudModels.UserProfileRecord> list = new ArrayList<>();
+                    for (DocumentSnapshot d : snaps.getDocuments()) {
+                        CloudModels.UserProfileRecord rec = d.toObject(CloudModels.UserProfileRecord.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                        if (rec != null) {
+                            list.add(rec);
+                        }
+                    }
+                    // Sort newest updated first in-memory (no composite index required)
+                    list.sort((a, b) -> {
+                        long ta = a.updatedAt != null ? a.updatedAt.toDate().getTime() : 0L;
+                        long tb = b.updatedAt != null ? b.updatedAt.toDate().getTime() : 0L;
+                        return Long.compare(tb, ta);
+                    });
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+                    callback.onError("Unable to load user directory (Super Admin access required).");
+                });
+    }
+
+    public void fetchUserRole(Callback<String> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess("USER");
+            return;
+        }
+        FirebaseUser u = auth.getCurrentUser();
+        if (BOOTSTRAPPED_SUPER_ADMIN_EMAIL.equalsIgnoreCase(u.getEmail()) && u.isEmailVerified()) {
+            callback.onSuccess("SUPER_ADMIN");
+            return;
+        }
+        String uid = u.getUid();
+        String path = "admin_roles/" + uid;
+        db.collection("admin_roles").document(uid).get()
+                .addOnSuccessListener(snap -> {
+                    if (snap.exists() && snap.getString("role") != null) {
+                        callback.onSuccess(snap.getString("role"));
+                    } else {
+                        callback.onSuccess("USER");
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
+                    callback.onSuccess("USER");
+                });
+    }
+
+    public static boolean canAccessAdminPanel(String role) {
+        return "SUPER_ADMIN".equals(role) || "ADMIN".equals(role) || "METEOROLOGIST".equals(role);
+    }
+
+    // --- SAVED LOCATIONS CLOUD SYNC ---
+
+    public void saveCloudLocation(String docId, String name, String customLabel, String adminArea,
+                                  String country, double lat, double lon, boolean alertsEnabled, boolean primaryLocation) {
+        if (!isSignedIn()) return;
+        String uid = requireUserId();
+        String safeId = (docId != null && !docId.isEmpty()) ? docId : ("loc_" + Math.abs((name + lat + lon).hashCode()));
+        String path = "users/" + uid + "/saved_locations/" + safeId;
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("name", trimMax(name, 120));
+        if (customLabel != null && !customLabel.trim().isEmpty()) {
+            data.put("customLabel", trimMax(customLabel, 80));
+        }
+        data.put("country", trimMax(country != null && !country.isEmpty() ? country : "Bangladesh", 80));
+        if (adminArea != null && !adminArea.trim().isEmpty()) {
+            data.put("adminArea", trimMax(adminArea, 120));
+        }
+        data.put("latitude", lat);
+        data.put("longitude", lon);
+        data.put("alertsEnabled", alertsEnabled);
+        data.put("primaryLocation", primaryLocation);
+        data.put("createdAt", FieldValue.serverTimestamp());
+        data.put("updatedAt", FieldValue.serverTimestamp());
+
+        db.collection("users").document(uid).collection("saved_locations").document(safeId)
+                .set(data, SetOptions.merge())
+                .addOnFailureListener(e ->
+                        FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.WRITE, path));
+    }
+
+    // --- AGRICULTURE PROFILES CLOUD SYNC ---
+
+    public void saveCloudAgricultureProfile(String cropType, String plantingDate, String growthStage,
+                                            String locationName, double lat, double lon, String notes) {
+        if (!isSignedIn()) return;
+        String uid = requireUserId();
+        DocumentReference ref = db.collection("users").document(uid).collection("agriculture_profiles").document();
+        String path = ref.getPath();
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("cropType", trimMax(cropType, 60));
+        data.put("plantingDate", trimMax(plantingDate, 30));
+        data.put("growthStage", trimMax(growthStage, 60));
+        data.put("locationName", trimMax(locationName, 120));
+        data.put("latitude", lat);
+        data.put("longitude", lon);
+        if (notes != null && !notes.trim().isEmpty()) {
+            data.put("notes", trimMax(notes, 500));
+        }
+        data.put("createdAt", FieldValue.serverTimestamp());
+        data.put("updatedAt", FieldValue.serverTimestamp());
+
+        ref.set(data).addOnFailureListener(e ->
+                FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path));
+    }
+
+    // --- MANUAL METEOROLOGIST FORECASTS ---
+
+    public void fetchPublishedForecasts(Callback<List<CloudModels.ManualForecast>> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        String path = "forecasts";
+        db.collection(path)
+                .whereEqualTo("status", "PUBLISHED")
+                .limit(20)
+                .get()
+                .addOnSuccessListener(snaps -> {
+                    List<CloudModels.ManualForecast> list = new ArrayList<>();
+                    for (DocumentSnapshot d : snaps.getDocuments()) {
+                        CloudModels.ManualForecast mf = d.toObject(CloudModels.ManualForecast.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                        if (mf != null) list.add(mf);
+                    }
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+                    callback.onError("Unable to load meteorologist bulletins.");
+                });
+    }
+
+    public void fetchManageableForecasts(boolean isSuperAdmin, Callback<List<CloudModels.ManualForecast>> callback) {
+        if (!isSignedIn()) {
+            callback.onError("Sign in required.");
+            return;
+        }
+        String uid = requireUserId();
+        String path = "forecasts";
+        Query q = isSuperAdmin
+                ? db.collection(path).limit(50)
+                : db.collection(path).whereEqualTo("authorId", uid).limit(50);
+
+        q.get().addOnSuccessListener(snaps -> {
+            List<CloudModels.ManualForecast> list = new ArrayList<>();
+            for (DocumentSnapshot d : snaps.getDocuments()) {
+                CloudModels.ManualForecast mf = d.toObject(CloudModels.ManualForecast.class,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                if (mf != null) list.add(mf);
+            }
+            callback.onSuccess(list);
+        }).addOnFailureListener(e -> {
+            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+            callback.onError("Unable to load forecasts.");
+        });
+    }
+
+    public void publishOrSaveManualForecast(CloudModels.ManualForecast forecast, Callback<String> callback) {
+        if (!isSignedIn()) {
+            callback.onError("Sign in required.");
+            return;
+        }
+        try {
+            FirebaseUser u = auth.getCurrentUser();
+            String uid = requireUserId();
+            boolean isUpdate = forecast.id != null && !forecast.id.trim().isEmpty();
+            DocumentReference ref = isUpdate
+                    ? db.collection("forecasts").document(forecast.id)
+                    : db.collection("forecasts").document();
+            String path = ref.getPath();
+
+            Map<String, Object> map = new HashMap<>();
+            map.put("title", trimMax(forecast.title, 180));
+            map.put("description", trimMax(forecast.description, 4000));
+            map.put("scopeType", forecast.scopeType);
+            map.put("targetLocation", trimMax(forecast.targetLocation, 150));
+            map.put("forecastDate", trimMax(forecast.forecastDate, 40));
+            if (forecast.startTime != null && !forecast.startTime.isEmpty()) map.put("startTime", trimMax(forecast.startTime, 40));
+            if (forecast.endTime != null && !forecast.endTime.isEmpty()) map.put("endTime", trimMax(forecast.endTime, 40));
+            map.put("minTemp", forecast.minTemp);
+            map.put("maxTemp", forecast.maxTemp);
+            map.put("weatherCondition", trimMax(forecast.weatherCondition, 100));
+            map.put("rainProbability", Math.max(0, Math.min(100, forecast.rainProbability)));
+            map.put("rainfallEstimateMm", Math.max(0.0, forecast.rainfallEstimateMm));
+            map.put("windSpeedKmh", Math.max(0.0, forecast.windSpeedKmh));
+            if (forecast.windDirection != null && !forecast.windDirection.isEmpty()) map.put("windDirection", trimMax(forecast.windDirection, 30));
+            map.put("humidity", Math.max(0, Math.min(100, forecast.humidity)));
+            map.put("thunderstormProbability", Math.max(0, Math.min(100, forecast.thunderstormProbability)));
+            if (forecast.hazardsSummary != null && !forecast.hazardsSummary.isEmpty()) map.put("hazardsSummary", trimMax(forecast.hazardsSummary, 500));
+            map.put("overrideAutomated", forecast.overrideAutomated);
+            if (forecast.overrideReason != null && !forecast.overrideReason.isEmpty()) map.put("overrideReason", trimMax(forecast.overrideReason, 500));
+            if (forecast.imageUrl != null && !forecast.imageUrl.isEmpty()) map.put("imageUrl", trimMax(forecast.imageUrl, 600));
+            map.put("status", forecast.status);
+            map.put("updatedAt", FieldValue.serverTimestamp());
+
+            if (isUpdate) {
+                ref.update(map)
+                        .addOnSuccessListener(v -> {
+                            writeAuditLog("UPDATE_FORECAST", "forecasts", ref.getId(), "Updated forecast (" + forecast.status + "): " + forecast.title);
+                            callback.onSuccess(ref.getId());
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                            callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Update failed");
+                        });
+            } else {
+                map.put("authorId", uid);
+                map.put("authorName", u.getDisplayName() != null && !u.getDisplayName().isEmpty() ? u.getDisplayName() : "WeatherBird Meteorologist");
+                map.put("createdAt", FieldValue.serverTimestamp());
+                ref.set(map)
+                        .addOnSuccessListener(v -> {
+                            writeAuditLog("PUBLISH_FORECAST", "forecasts", ref.getId(), "Created forecast (" + forecast.status + "): " + forecast.title);
+                            callback.onSuccess(ref.getId());
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                            callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Publish failed");
+                        });
+            }
+        } catch (Exception e) {
+            callback.onError(e.getMessage());
+        }
+    }
+
+    public void updateForecastStatus(String forecastId, String newStatus, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String path = "forecasts/" + forecastId;
+        Map<String, Object> map = new HashMap<>();
+        map.put("status", newStatus);
+        map.put("updatedAt", FieldValue.serverTimestamp());
+        db.collection("forecasts").document(forecastId).update(map)
+                .addOnSuccessListener(v -> {
+                    writeAuditLog("STATUS_" + newStatus, "forecasts", forecastId, "Changed forecast status to " + newStatus);
+                    callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                    callback.onError("Failed to update forecast status.");
+                });
+    }
+
+    public void deleteForecast(String forecastId, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String path = "forecasts/" + forecastId;
+        db.collection("forecasts").document(forecastId).delete()
+                .addOnSuccessListener(v -> {
+                    writeAuditLog("DELETE_FORECAST", "forecasts", forecastId, "Deleted forecast " + forecastId);
+                    callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.DELETE, path);
+                    callback.onError("Delete failed.");
+                });
+    }
+
+    // --- OFFICIAL ALERTS ---
+
+    public void fetchActiveAlerts(Callback<List<CloudModels.WeatherAlertItem>> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        String path = "alerts";
+        db.collection(path)
+                .whereEqualTo("status", "ACTIVE")
+                .limit(30)
+                .get()
+                .addOnSuccessListener(snaps -> {
+                    List<CloudModels.WeatherAlertItem> list = new ArrayList<>();
+                    for (DocumentSnapshot d : snaps.getDocuments()) {
+                        CloudModels.WeatherAlertItem a = d.toObject(CloudModels.WeatherAlertItem.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                        if (a != null) {
+                            a.automated = false;
+                            if (a.createdAt != null) a.issuedAtMillis = a.createdAt.toDate().getTime();
+                            list.add(a);
+                        }
+                    }
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+                    callback.onError("Unable to load official alerts.");
+                });
+    }
+
+    public void issueOfficialAlert(CloudModels.WeatherAlertItem alert, Callback<String> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = requireUserId();
+        DocumentReference ref = db.collection("alerts").document();
+        String path = ref.getPath();
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("title", trimMax(alert.title, 180));
+        map.put("alertType", trimMax(alert.alertType, 60));
+        map.put("severity", alert.severity);
+        map.put("location", trimMax(alert.location, 150));
+        map.put("latitude", alert.latitude);
+        map.put("longitude", alert.longitude);
+        map.put("description", trimMax(alert.description, 2000));
+        map.put("expectedImpact", trimMax(alert.expectedImpact, 1000));
+        map.put("recommendedActions", trimMax(alert.recommendedActions, 1000));
+        map.put("source", trimMax(alert.source, 120));
+        map.put("publishedBy", u.getDisplayName() != null && !u.getDisplayName().isEmpty() ? u.getDisplayName() : "WeatherBird Desk");
+        map.put("publishedById", uid);
+        if (alert.expiresAtText != null && !alert.expiresAtText.isEmpty()) map.put("expiresAtText", trimMax(alert.expiresAtText, 80));
+        map.put("status", "ACTIVE");
+        map.put("createdAt", FieldValue.serverTimestamp());
+        map.put("updatedAt", FieldValue.serverTimestamp());
+
+        ref.set(map)
+                .addOnSuccessListener(v -> {
+                    writeAuditLog("ISSUE_ALERT", "alerts", ref.getId(), "Issued " + alert.severity + " alert: " + alert.title);
+                    callback.onSuccess(ref.getId());
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                    callback.onError("Failed to issue alert.");
+                });
+    }
+
+    public void expireAlert(String alertId, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String path = "alerts/" + alertId;
+        Map<String, Object> map = new HashMap<>();
+        map.put("status", "EXPIRED");
+        map.put("updatedAt", FieldValue.serverTimestamp());
+        db.collection("alerts").document(alertId).update(map)
+                .addOnSuccessListener(v -> {
+                    writeAuditLog("EXPIRE_ALERT", "alerts", alertId, "Expired alert " + alertId);
+                    callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                    callback.onError("Failed to expire alert.");
+                });
+    }
+
+    // --- WEATHERBIRD COMMUNITY REPORTS ---
+
+    public void fetchCommunityReports(boolean includePendingForAdmin, Callback<List<CloudModels.CommunityReport>> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        String path = "weather_reports";
+        Query q = includePendingForAdmin
+                ? db.collection(path).limit(50)
+                : db.collection(path).whereEqualTo("status", "VERIFIED").limit(40);
+
+        q.get().addOnSuccessListener(snaps -> {
+            List<CloudModels.CommunityReport> list = new ArrayList<>();
+            long now = System.currentTimeMillis();
+            for (DocumentSnapshot d : snaps.getDocuments()) {
+                CloudModels.CommunityReport r = d.toObject(CloudModels.CommunityReport.class,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                if (r != null && (includePendingForAdmin || r.expiresAtMillis == 0L || r.expiresAtMillis > now)) {
+                    list.add(r);
+                }
+            }
+            callback.onSuccess(list);
+        }).addOnFailureListener(e -> {
+            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+            callback.onError("Unable to load community reports.");
+        });
+    }
+
+    public void fetchMyCommunityReports(Callback<List<CloudModels.CommunityReport>> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        String uid = requireUserId();
+        String path = "weather_reports";
+        db.collection(path).whereEqualTo("userId", uid).limit(30).get()
+                .addOnSuccessListener(snaps -> {
+                    List<CloudModels.CommunityReport> list = new ArrayList<>();
+                    for (DocumentSnapshot d : snaps.getDocuments()) {
+                        CloudModels.CommunityReport r = d.toObject(CloudModels.CommunityReport.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                        if (r != null) list.add(r);
+                    }
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+                    callback.onError("Unable to load your reports.");
+                });
+    }
+
+    public void submitCommunityReport(CloudModels.CommunityReport report, Callback<String> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = requireUserId();
+        DocumentReference ref = db.collection("weather_reports").document();
+        String path = ref.getPath();
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", uid);
+        map.put("authorName", u.getDisplayName() != null && !u.getDisplayName().isEmpty() ? u.getDisplayName() : "WeatherBird Observer");
+        map.put("eventType", trimMax(report.eventType, 60));
+        map.put("locationName", trimMax(report.locationName, 150));
+        map.put("latitude", report.latitude);
+        map.put("longitude", report.longitude);
+        if (report.description != null && !report.description.trim().isEmpty()) {
+            map.put("description", trimMax(report.description, 800));
+        }
+        if (report.temperatureC != null) {
+            map.put("temperatureC", report.temperatureC);
+        }
+        if (report.photoUrl != null && !report.photoUrl.trim().isEmpty()) {
+            map.put("photoUrl", trimMax(report.photoUrl, 600));
+        }
+        map.put("status", "PENDING");
+        map.put("confirmCount", 0);
+        map.put("disputeCount", 0);
+        map.put("expiresAtMillis", computeExpirationMillis(report.eventType));
+        map.put("createdAt", FieldValue.serverTimestamp());
+        map.put("updatedAt", FieldValue.serverTimestamp());
+
+        ref.set(map)
+                .addOnSuccessListener(v -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                    callback.onError("Failed to submit report.");
+                });
+    }
+
+    public void voteOnReport(String reportId, int newConfirmCount, int newDisputeCount, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String path = "weather_reports/" + reportId;
+        Map<String, Object> map = new HashMap<>();
+        map.put("confirmCount", newConfirmCount);
+        map.put("disputeCount", newDisputeCount);
+        map.put("updatedAt", FieldValue.serverTimestamp());
+
+        db.collection("weather_reports").document(reportId).update(map)
+                .addOnSuccessListener(v -> callback.onSuccess(null))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                    callback.onError("Vote could not be recorded.");
+                });
+    }
+
+    public void moderateReport(String reportId, String newStatus, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String path = "weather_reports/" + reportId;
+        Map<String, Object> map = new HashMap<>();
+        map.put("status", newStatus);
+        map.put("updatedAt", FieldValue.serverTimestamp());
+        db.collection("weather_reports").document(reportId).update(map)
+                .addOnSuccessListener(v -> {
+                    writeAuditLog("MODERATE_REPORT_" + newStatus, "weather_reports", reportId, "Set report status to " + newStatus);
+                    callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                    callback.onError("Moderation update failed.");
+                });
+    }
+
+    // --- ADMIN ROLES, API CONFIG & AUDIT LOGS ---
+
+    public void fetchAdminRoles(Callback<List<CloudModels.AdminRoleRecord>> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String path = "admin_roles";
+        db.collection(path).limit(50).get()
+                .addOnSuccessListener(snaps -> {
+                    List<CloudModels.AdminRoleRecord> list = new ArrayList<>();
+                    for (DocumentSnapshot d : snaps.getDocuments()) {
+                        CloudModels.AdminRoleRecord r = d.toObject(CloudModels.AdminRoleRecord.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                        if (r != null) list.add(r);
+                    }
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+                    callback.onError("Unable to load roles (Super Admin required).");
+                });
+    }
+
+    public void assignRole(String targetUid, String email, String displayName, String role, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String actorUid = requireUserId();
+        String path = "admin_roles/" + targetUid;
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", targetUid);
+        map.put("email", trimMax(email, 200));
+        if (displayName != null && !displayName.isEmpty()) map.put("displayName", trimMax(displayName, 100));
+        map.put("role", role);
+        map.put("assignedBy", actorUid);
+        map.put("createdAt", FieldValue.serverTimestamp());
+        map.put("updatedAt", FieldValue.serverTimestamp());
+
+        db.collection("admin_roles").document(targetUid).set(map)
+                .addOnSuccessListener(v -> {
+                    writeAuditLog("ASSIGN_ROLE", "admin_roles", targetUid, "Assigned " + role + " to " + email);
+                    callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.WRITE, path);
+                    callback.onError("Role assignment failed (Super Admin required).");
+                });
+    }
+
+    public void fetchAuditLogs(boolean isSuperAdmin, Callback<List<CloudModels.AuditLogEntry>> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String uid = requireUserId();
+        String path = "audit_logs";
+        Query q = isSuperAdmin
+                ? db.collection(path).limit(60)
+                : db.collection(path).whereEqualTo("actorId", uid).limit(60);
+
+        q.get().addOnSuccessListener(snaps -> {
+            List<CloudModels.AuditLogEntry> list = new ArrayList<>();
+            for (DocumentSnapshot d : snaps.getDocuments()) {
+                CloudModels.AuditLogEntry e = d.toObject(CloudModels.AuditLogEntry.class,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                if (e != null) list.add(e);
+            }
+            callback.onSuccess(list);
+        }).addOnFailureListener(e -> {
+            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+            callback.onError("Unable to load audit logs.");
+        });
+    }
+
+    public void writeAuditLog(String action, String targetCollection, String targetId, String details) {
+        if (!isSignedIn()) return;
+        FirebaseUser u = auth.getCurrentUser();
+        DocumentReference ref = db.collection("audit_logs").document();
+        String path = ref.getPath();
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("actorId", u.getUid());
+        map.put("actorEmail", u.getEmail() != null ? u.getEmail() : u.getUid());
+        map.put("action", trimMax(action, 80));
+        map.put("targetCollection", trimMax(targetCollection, 80));
+        map.put("targetId", trimMax(targetId, 128));
+        map.put("details", trimMax(details, 1000));
+        map.put("createdAt", FieldValue.serverTimestamp());
+
+        ref.set(map).addOnFailureListener(e ->
+                FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path));
+    }
+
+    private long computeExpirationMillis(String eventType) {
+        long now = System.currentTimeMillis();
+        if (eventType == null) return now + 3 * 3600_000L;
+        String lower = eventType.toLowerCase();
+        if (lower.contains("flood") || lower.contains("waterlog")) return now + 24 * 3600_000L;
+        if (lower.contains("fog")) return now + 6 * 3600_000L;
+        if (lower.contains("lightning") || lower.contains("thunder") || lower.contains("hail")) return now + 2 * 3600_000L;
+        return now + 4 * 3600_000L;
+    }
+
+    private String trimMax(String input, int maxLen) {
+        if (input == null) return "";
+        String trimmed = input.trim();
+        return trimmed.length() <= maxLen ? trimmed : trimmed.substring(0, maxLen);
+    }
+}

@@ -1,0 +1,605 @@
+const {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} = require("@firebase/rules-unit-testing");
+const { test, before, after, beforeEach } = require("node:test");
+const fs = require("node:fs");
+
+let testEnv;
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const ALICE_UID = "alice_user_1";
+const BOB_UID = "bob_user_2";
+const METEO_UID = "meteo_user_3";
+const SUPER_ADMIN_UID = "super_admin_uid";
+const SUPER_ADMIN_EMAIL = "mohammadmahim2007@gmail.com";
+
+const [emulatorHost, emulatorPortStr] = (process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085").split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+before(async () => {
+  const rules = fs.readFileSync("./firestore.rules", "utf8");
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules,
+      host: emulatorHost,
+      port: emulatorPort,
+    },
+  });
+});
+
+after(async () => {
+  if (testEnv) {
+    await testEnv.cleanup();
+  }
+});
+
+beforeEach(async () => {
+  if (testEnv) {
+    await testEnv.clearFirestore();
+  }
+});
+
+test("Unauthenticated users cannot read or write any collection", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauthDb.collection("forecasts").where("status", "==", "PUBLISHED").get());
+  await assertFails(unauthDb.collection("alerts").where("status", "==", "ACTIVE").get());
+  await assertFails(unauthDb.collection("weather_reports").where("status", "==", "VERIFIED").get());
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).get());
+});
+
+test("User profile isolation, schema validation, and anti-privilege-escalation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  // Valid create
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Alice Rahman",
+      email: "alice@example.com",
+      language: "bn",
+      themeMode: "system",
+      tempUnit: "C",
+      windUnit: "kmh",
+      pressureUnit: "hPa",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Shadow field / role escalation rejected
+  await assertFails(
+    bobDb.collection("users").doc(BOB_UID).set({
+      userId: BOB_UID,
+      displayName: "Bob",
+      role: "SUPER_ADMIN",
+      language: "en",
+      themeMode: "dark",
+      tempUnit: "C",
+      windUnit: "kmh",
+      pressureUnit: "hPa",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Cross-user PII read denied
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+
+  // Valid partial update
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      language: "en",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Immutable createdAt change denied
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      createdAt: new Date(Date.now() - 500),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+});
+
+test("User-scoped saved_locations and agriculture_profiles isolation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("saved_locations").doc("loc_dhaka").set({
+      name: "Dhaka",
+      country: "Bangladesh",
+      adminArea: "Dhaka Division",
+      latitude: 23.8103,
+      longitude: 90.4125,
+      alertsEnabled: true,
+      primaryLocation: true,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("saved_locations").get()
+  );
+
+  // Bob cannot read or write Alice's saved locations
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("saved_locations").get()
+  );
+
+  // Agriculture profile create & list
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("agriculture_profiles").doc("crop_rice").set({
+      cropType: "Rice",
+      plantingDate: "2026-06-15",
+      growthStage: "Vegetative",
+      locationName: "Sylhet",
+      latitude: 24.8949,
+      longitude: 91.8687,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("agriculture_profiles").get()
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("agriculture_profiles").get()
+  );
+});
+
+test("RBAC email spoofing check and Super Admin role assignment", async () => {
+  const now = new Date(Date.now() - 2000);
+
+  // Unverified email spoofing Super Admin must FAIL
+  const spoofDb = testEnv.authenticatedContext("spoof_uid", {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: false,
+  }).firestore();
+  await assertFails(
+    spoofDb.collection("admin_roles").doc(METEO_UID).set({
+      userId: METEO_UID,
+      email: "meteo@example.com",
+      role: "METEOROLOGIST",
+      assignedBy: "spoof_uid",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Verified bootstrapped Super Admin succeeds
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(METEO_UID).set({
+      userId: METEO_UID,
+      email: "meteo@example.com",
+      displayName: "Dr. Karim",
+      role: "METEOROLOGIST",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Ordinary user cannot self-assign admin role
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await assertFails(
+    aliceDb.collection("admin_roles").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      email: "alice@example.com",
+      role: "ADMIN",
+      assignedBy: ALICE_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});
+
+test("Manual forecasts: only meteorologist/admin can create; users can list PUBLISHED", async () => {
+  const now = new Date(Date.now() - 2000);
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+
+  const forecastPayload = {
+    title: "Monsoon Heavy Rain Bulletin",
+    description: "Active monsoon trough bringing heavy rainfall across Sylhet and Chattogram.",
+    scopeType: "DIVISION",
+    targetLocation: "Sylhet Division",
+    forecastDate: "2026-11-28",
+    minTemp: 23.5,
+    maxTemp: 29.0,
+    weatherCondition: "Heavy Rain",
+    rainProbability: 85,
+    rainfallEstimateMm: 45.0,
+    windSpeedKmh: 28.0,
+    windDirection: "SE",
+    humidity: 88,
+    thunderstormProbability: 60,
+    hazardsSummary: "Flash flood watch in low-lying haor areas",
+    overrideAutomated: false,
+    status: "PUBLISHED",
+    authorId: SUPER_ADMIN_UID,
+    authorName: "WeatherBird Chief Meteorologist",
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Ordinary user cannot create manual forecast
+  await assertFails(
+    aliceDb.collection("forecasts").doc("fc_unauth").set({
+      ...forecastPayload,
+      authorId: ALICE_UID,
+    })
+  );
+
+  // Super Admin / Meteorologist succeeds
+  await assertSucceeds(
+    superAdminDb.collection("forecasts").doc("fc_001").set(forecastPayload)
+  );
+
+  // Authenticated user can list PUBLISHED forecasts
+  await assertSucceeds(
+    aliceDb.collection("forecasts").where("status", "==", "PUBLISHED").get()
+  );
+
+  // Unfiltered list by ordinary user is denied
+  await assertFails(aliceDb.collection("forecasts").get());
+});
+
+test("Community weather reports: create PENDING, admin verifies, community confirms", async () => {
+  const now = new Date(Date.now() - 2000);
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+
+  // Cannot create directly as VERIFIED
+  await assertFails(
+    aliceDb.collection("weather_reports").doc("rep_bad").set({
+      userId: ALICE_UID,
+      authorName: "Alice",
+      eventType: "Heavy rain",
+      locationName: "Dhaka",
+      latitude: 23.81,
+      longitude: 90.41,
+      status: "VERIFIED",
+      confirmCount: 0,
+      disputeCount: 0,
+      expiresAtMillis: Date.now() + 7200000,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Valid PENDING create
+  await assertSucceeds(
+    aliceDb.collection("weather_reports").doc("rep_001").set({
+      userId: ALICE_UID,
+      authorName: "Alice",
+      eventType: "Heavy rain",
+      locationName: "Mirpur, Dhaka",
+      latitude: 23.8223,
+      longitude: 90.3654,
+      description: "Sudden heavy downpour with gusts",
+      status: "PENDING",
+      confirmCount: 0,
+      disputeCount: 0,
+      expiresAtMillis: Date.now() + 7200000,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Admin verifies report
+  await assertSucceeds(
+    superAdminDb.collection("weather_reports").doc("rep_001").update({
+      status: "VERIFIED",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Bob confirms verified report (+1)
+  await assertSucceeds(
+    bobDb.collection("weather_reports").doc("rep_001").update({
+      confirmCount: 1,
+      disputeCount: 0,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  // Bob cannot jump confirmCount by +10 or tamper with description
+  await assertFails(
+    bobDb.collection("weather_reports").doc("rep_001").update({
+      confirmCount: 11,
+      disputeCount: 0,
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+  await assertFails(
+    bobDb.collection("weather_reports").doc("rep_001").update({
+      description: "Tampered",
+      updatedAt: new Date(Date.now() - 100),
+    })
+  );
+
+  // Verified reports query succeeds
+  await assertSucceeds(
+    bobDb.collection("weather_reports").where("status", "==", "VERIFIED").get()
+  );
+});
+
+test("Audit logs are append-only for meteorologists/admins and immutable", async () => {
+  const now = new Date(Date.now() - 2000);
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+
+  await assertSucceeds(
+    superAdminDb.collection("audit_logs").doc("log_001").set({
+      actorId: SUPER_ADMIN_UID,
+      actorEmail: SUPER_ADMIN_EMAIL,
+      action: "PUBLISH_FORECAST",
+      targetCollection: "forecasts",
+      targetId: "fc_001",
+      details: "Published Sylhet heavy rain bulletin",
+      createdAt: now,
+    })
+  );
+
+  // Cannot update or delete audit logs even as Super Admin
+  await assertFails(
+    superAdminDb.collection("audit_logs").doc("log_001").update({
+      details: "Altered log",
+    })
+  );
+  await assertFails(superAdminDb.collection("audit_logs").doc("log_001").delete());
+
+  // Ordinary user cannot write audit logs
+  await assertFails(
+    aliceDb.collection("audit_logs").doc("log_002").set({
+      actorId: ALICE_UID,
+      actorEmail: "alice@example.com",
+      action: "FAKE",
+      targetCollection: "forecasts",
+      targetId: "fc_001",
+      details: "Unauthorized",
+      createdAt: now,
+    })
+  );
+});
+
+test("Per-account AI daily quota: isolated by UID, bounded +1/-1 updates, anti-cheat delete/reset denied", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const dateKey = "2026-12-08";
+  const now = new Date(Date.now() - 2000);
+
+  const aliceQuotaRef = aliceDb.collection("users").doc(ALICE_UID).collection("ai_quota").doc(dateKey);
+  const bobQuotaRef = bobDb.collection("users").doc(BOB_UID).collection("ai_quota").doc(dateKey);
+
+  // Unauthenticated access denied
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("ai_quota").doc(dateKey).get());
+
+  // Alice creates today's quota record with usedCount = 1
+  await assertSucceeds(
+    aliceQuotaRef.set({
+      userId: ALICE_UID,
+      dateKey,
+      usedCount: 1,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Alice increments by +1 (to 2)
+  await assertSucceeds(
+    aliceQuotaRef.update({
+      usedCount: 2,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Alice cannot jump from 2 to 0 (multi-step reset anti-cheat)
+  await assertFails(
+    aliceQuotaRef.update({
+      usedCount: 0,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Alice can do a single-request failure refund (-1, from 2 to 1)
+  await assertSucceeds(
+    aliceQuotaRef.update({
+      usedCount: 1,
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // Alice cannot delete quota doc to reset limit
+  await assertFails(aliceQuotaRef.delete());
+
+  // Bob cannot read or overwrite Alice's quota
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("ai_quota").doc(dateKey).get());
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("ai_quota").doc(dateKey).update({
+      usedCount: 2,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
+  // Bob independently gets his own fresh quota starting at 1
+  await assertSucceeds(
+    bobQuotaRef.set({
+      userId: BOB_UID,
+      dateKey,
+      usedCount: 1,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});
+
+test("Per-account AI chat history: owner CRUD succeeds, cross-user and immutable field tampering denied", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const sessionId = "chat_1765000000000";
+  const now = new Date(Date.now() - 2000);
+
+  const aliceChatRef = aliceDb.collection("users").doc(ALICE_UID).collection("ai_chats").doc(sessionId);
+
+  // Unauthenticated access denied
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("ai_chats").get());
+
+  // Valid create by owner
+  await assertSucceeds(
+    aliceChatRef.set({
+      userId: ALICE_UID,
+      title: "আজকের আবহাওয়া",
+      preview: "ওয়ালাইকুমুস সালাম! আজ রংপুরে আকাশ পরিষ্কার।",
+      locationName: "Rangpur",
+      messageCount: 2,
+      messagesJson: JSON.stringify([
+        { u: true, t: "আসসালামু আলাইকুম", ts: 1765000000000 },
+        { u: false, t: "ওয়ালাইকুমুস সালাম!", ts: 1765000000001 },
+      ]),
+      createdAtMillis: 1765000000000,
+      updatedAtMillis: 1765000000001,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Owner can list & update own chat
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("ai_chats").orderBy("updatedAtMillis", "desc").get()
+  );
+  await assertSucceeds(
+    aliceChatRef.update({
+      preview: "আজ বৃষ্টি হওয়ার সম্ভাবনা কম।",
+      messageCount: 4,
+      messagesJson: JSON.stringify([
+        { u: true, t: "আসসালামু আলাইকুম", ts: 1765000000000 },
+        { u: false, t: "ওয়ালাইকুমুস সালাম!", ts: 1765000000001 },
+      ]),
+      updatedAtMillis: 1765000050000,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Immutable createdAtMillis change denied
+  await assertFails(
+    aliceChatRef.update({
+      createdAtMillis: 1765999999999,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
+  // Cross-user read/write/delete denied
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("ai_chats").get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("ai_chats").doc(sessionId).delete());
+
+  // Owner can delete own chat
+  await assertSucceeds(aliceChatRef.delete());
+});
+
+test("User CRM profile fields (Phone Hint, occupation, consent, GPS) & Super Admin directory listing", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const spoofAdminDb = testEnv.authenticatedContext("spoof_admin", {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: false,
+  }).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  // Full CRM profile create succeeds for owner
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Rahim Mia",
+      email: "rahim@example.com",
+      phoneNumber: "+8801712345678",
+      phoneSource: "GOOGLE_HINT",
+      occupation: "FARMER",
+      outreachConsent: true,
+      locationName: "Bogura",
+      adminArea: "Rajshahi Division",
+      country: "Bangladesh",
+      latitude: 24.8465,
+      longitude: 89.3773,
+      appVersion: "1.0",
+      language: "bn",
+      themeMode: "system",
+      tempUnit: "C",
+      windUnit: "kmh",
+      pressureUnit: "hPa",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Invalid occupation enum or oversized phoneNumber rejected
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      occupation: "SUPER_HACKER",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      phoneNumber: "+880171234567890123456789012345",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      latitude: 120.5,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Valid partial update of consent, occupation, and location succeeds
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      occupation: "BUSINESS",
+      outreachConsent: false,
+      locationName: "Rajshahi",
+      latitude: 24.3745,
+      longitude: 88.6042,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
+  // PII isolation: Bob cannot read or list all users; spoofed email cannot list all users
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("users").limit(200).get());
+  await assertFails(spoofAdminDb.collection("users").limit(200).get());
+
+  // Verified Bootstrapped Super Admin can list all users for Admin User Directory & CSV export
+  await assertSucceeds(superAdminDb.collection("users").limit(200).get());
+});
+
+
+

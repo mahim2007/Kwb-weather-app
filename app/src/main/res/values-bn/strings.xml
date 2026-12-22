@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">কাকতাড়ুয়া</string>
+    <string name="brand_title">কাকতাড়ুয়া • Kaktarua</string>
+    <string name="brand_subtitle_en">কৃষকের বন্ধু</string>
+    <string name="brand_tagline_bn">কৃষকের বন্ধু</string>
+    <string name="brand_powered_by">কাকতাড়ুয়া ওয়েদারবার্ড</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_forecast">পূর্বাভাস</string>
+    <string name="nav_map">ম্যাপ</string>
+    <string name="nav_alerts">সতর্কতা</string>
+    <string name="nav_profile">প্রোফাইল</string>
+
+    <!-- Onboarding & Permissions -->
+    <string name="onboarding_title_1">কাকতাড়ুয়ায় স্বাগতম</string>
+    <string name="onboarding_desc_1">কাকতাড়ুয়া ওয়েদারবার্ড-এর পক্ষ থেকে বাংলাদেশ ও বিশ্বের নির্ভরযোগ্য আবহাওয়া পূর্বাভাস।</string>
+    <string name="onboarding_title_2">দুর্যোগ সতর্কতা ও কমিউনিটি রিপোর্ট</string>
+    <string name="onboarding_desc_2">ঘূর্ণিঝড়, কালবৈশাখী, ভারী বৃষ্টি, তাপপ্রবাহ ও বন্যার সময়োপযোগী সতর্কতা এবং স্থানীয় আবহাওয়া পর্যবেক্ষণ পান।</string>
+    <string name="onboarding_title_3">অবস্থান অনুমতি দিন</string>
+    <string name="onboarding_desc_3">স্বয়ংক্রিয়ভাবে আপনার এলাকার আবহাওয়া জানতে জিপিএস চালু করুন, অথবা বাংলাদেশের বিভাগ, জেলা, উপজেলা বা যেকোনো শহর নির্বাচন করুন।</string>
+    <string name="choose_language">ভাষা নির্বাচন করুন</string>
+    <string name="lang_english">English</string>
+    <string name="lang_bengali">বাংলা</string>
+    <string name="btn_next">পরবর্তী</string>
+    <string name="btn_skip">এড়িয়ে যান</string>
+    <string name="btn_get_started">শুরু করুন</string>
+    <string name="btn_allow_location">জিপিএস অবস্থান অনুমতি দিন</string>
+    <string name="btn_select_manually">নিজে স্থান নির্বাচন করুন</string>
+
+    <!-- Home Dashboard -->
+    <string name="todays_summary_title">আজকের আবহাওয়া সারসংক্ষেপ</string>
+    <string name="todays_summary_ai_badge">AI বিশ্লেষণ</string>
+    <string name="daily_briefing_title">সকাল ও সন্ধ্যার আবহাওয়া ব্রিফিং</string>
+    <string name="hourly_forecast_title">ঘণ্টাভিত্তিক পূর্বাভাস</string>
+    <string name="seven_day_forecast_title">৭ দিনের পূর্বাভাস</string>
+    <string name="see_all">সব দেখুন</string>
+    <string name="feels_like">অনুভূত তাপমাত্রা %1$s</string>
+    <string name="high_low">সর্বোচ্চ: %1$s  •  সর্বনিম্ন: %2$s</string>
+    <string name="last_updated">হালনাগাদ: %1$s</string>
+    <string name="data_source_label">উৎস: %1$s</string>
+    <string name="automated_forecast_badge">স্বয়ংক্রিয় পূর্বাভাস</string>
+    <string name="meteorologist_forecast_badge">ওয়েদারবার্ড আবহাওয়াবিদ পূর্বাভাস</string>
+    <string name="override_active_badge">আবহাওয়াবিদ বিশেষ পূর্বাভাস সক্রিয়</string>
+    <string name="offline_mode_banner">অফলাইন মোড — সংরক্ষিত তথ্য দেখানো হচ্ছে (%1$s)</string>
+    <string name="stale_data_banner">তথ্যটি পুরনো হতে পারে (হালনাগাদ: %1$s)। নতুন তথ্যের জন্য নিচে টানুন।</string>
+    <string name="weather_unavailable_title">আবহাওয়ার তথ্য পাওয়া যায়নি</string>
+    <string name="weather_unavailable_desc">আবহাওয়া সার্ভারের সাথে সংযোগ করা যাচ্ছে না এবং এই এলাকার জন্য কোনো অফলাইন তথ্য সংরক্ষিত নেই।</string>
+    <string name="btn_retry">আবার চেষ্টা করুন</string>
+
+    <!-- Metrics -->
+    <string name="metric_humidity">আর্দ্রতা</string>
+    <string name="metric_wind">বাতাস</string>
+    <string name="metric_wind_gust">ঝোড়ো হাওয়া</string>
+    <string name="metric_pressure">বায়ুচাপ</string>
+    <string name="metric_visibility">দৃষ্টিসীমা</string>
+    <string name="metric_uv">ইউভি সূচক</string>
+    <string name="metric_dew_point">শিশিরাঙ্ক</string>
+    <string name="metric_cloud_cover">মেঘাচ্ছন্নতা</string>
+    <string name="metric_precipitation">বৃষ্টিপাত</string>
+    <string name="metric_sunrise">সূর্যোদয়</string>
+    <string name="metric_sunset">সূর্যাস্ত</string>
+    <string name="metric_moonrise">চন্দ্রোদয়</string>
+    <string name="metric_moonset">চন্দ্রাস্ত</string>
+    <string name="metric_aqi">বায়ু মান</string>
+    <string name="view_all_metrics">বিস্তারিত সূচক ও জ্যোতির্বিজ্ঞান</string>
+
+    <!-- Quick Hub Features -->
+    <string name="hub_title">ওয়েদারবার্ড বিশেষ সেবা</string>
+    <string name="feature_agriculture">কৃষি আবহাওয়া</string>
+    <string name="feature_agriculture_sub">ফসলভিত্তিক পরামর্শ</string>
+    <string name="feature_community">কমিউনিটি রিপোর্ট</string>
+    <string name="feature_community_sub">তাৎক্ষণিক পর্যবেক্ষণ</string>
+    <string name="feature_travel">ভ্রমণ আবহাওয়া</string>
+    <string name="feature_travel_sub">যাত্রাপথ ও সড়ক সতর্কতা</string>
+    <string name="feature_railway">রেলওয়ে আবহাওয়া</string>
+    <string name="feature_railway_sub">স্টেশনভিত্তিক অবস্থা</string>
+    <string name="feature_compare">শহর তুলনা</string>
+    <string name="feature_compare_sub">একাধিক স্থানের তুলনা</string>
+    <string name="feature_calendar">আবহাওয়া ক্যালেন্ডার</string>
+    <string name="feature_calendar_sub">পূর্বাভাস ও ইতিহাস</string>
+
+    <!-- Forecast Screen -->
+    <string name="tab_hourly">ঘণ্টাভিত্তিক (২৪ ঘণ্টা)</string>
+    <string name="tab_daily">৭–১৪ দিন</string>
+    <string name="tab_history">পূর্ববর্তী তথ্য</string>
+    <string name="tab_outdoor">আউটডোর</string>
+    <string name="uncertainty_note">দীর্ঘমেয়াদী পূর্বাভাস (৮–১৪ দিন): অনিশ্চয়তা তুলনামূলক বেশি</string>
+    <string name="outdoor_planning_title">বাইরের কাজের পরিকল্পনা</string>
+
+    <!-- KWB Weather Models Tab -->
+    <string name="kwb_models_title">রাডার ও ম্যাপ</string>
+    <string name="kwb_model_radar_1">রাডার লিংক ১</string>
+    <string name="kwb_model_sat_1">স্যাটেলাইট লিংক ১</string>
+    <string name="kwb_model_sat_2">লাইভ স্যাটেলাইট লিংক ২</string>
+    <string name="kwb_model_radar_2">রাডার লিংক ২</string>
+    <string name="kwb_model_wind">Wind Radar</string>
+    <string name="kwb_model_sat_3">Satellite Link 3</string>
+    <string name="kwb_model_xweather">Live XWeather</string>
+    <string name="kwb_models_loading">লাইভ আবহাওয়া ম্যাপ লোড হচ্ছে...</string>
+    <string name="kwb_models_loading_sub">অনুগ্রহ করে একটু অপেক্ষা করুন...</string>
+    <string name="kwb_models_error">এই আবহাওয়া মডেলটি লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা ব্রাউজারে খুলুন।</string>
+    <string name="kwb_models_open_browser">ব্রাউজারে খুলুন</string>
+    <string name="kwb_models_fullscreen">ফুলস্ক্রিন</string>
+    <string name="kwb_models_reload">রিফ্রেশ করুন</string>
+    <string name="kwb_models_zoom_in">জুম ইন</string>
+    <string name="kwb_models_zoom_out">জুম আউট</string>
+    <string name="kwb_models_download">ছবি ডাউনলোড</string>
+    <string name="kwb_models_download_title">ম্যাপ ইমেজ ডাউনলোড</string>
+    <string name="kwb_models_download_msg_direct">লাইভ ম্যাপের মূল হাই-রেজোলিউশন ছবিটি গ্যালারিতে (Pictures/Kaktarua) সেভ করবেন?</string>
+    <string name="kwb_models_download_msg_snapshot">বর্তমান লাইভ ম্যাপের ছবিটি গ্যালারিতে (Pictures/Kaktarua) সেভ করবেন?</string>
+    <string name="kwb_models_download_confirm">ডাউনলোড করুন</string>
+    <string name="kwb_models_downloading">ম্যাপ ইমেজ ডাউনলোড হচ্ছে...</string>
+    <string name="kwb_models_download_saved">ম্যাপ ইমেজ গ্যালারিতে সেভ হয়েছে (Pictures/Kaktarua)</string>
+    <string name="kwb_models_download_failed">এই মুহূর্তে ম্যাপ ইমেজ সেভ করা যায়নি</string>
+    <string name="kwb_models_long_press_hint">জুম করতে চিমটি দিন বা +/− চাপুন • ডাউনলোড করতে চেপে ধরুন</string>
+    <string name="kwb_xweather_card_desc">Live XWeather ভারী 3D WebGL ম্যাপ হওয়ায় ল্যাগ ও ক্র্যাশ ছাড়া স্মুথভাবে দেখতে এটি হাই-স্পিড ইন-অ্যাপ ভিউয়ারে খুলবে। ব্যাক চাপলেই আবার কাকতাড়ুয়ায় ফিরে আসবেন।</string>
+    <string name="kwb_xweather_launch_btn">Live XWeather চালু করুন</string>
+
+    <!-- Legacy Map Labels Retained for References -->
+    <string name="map_layer_rain">বৃষ্টি রাডার</string>
+    <string name="map_layer_baf_radar">বিএএফ রাডার</string>
+    <string name="map_layer_clouds">মেঘ</string>
+    <string name="map_layer_temp">তাপমাত্রা</string>
+    <string name="map_layer_wind">বাতাস</string>
+    <string name="map_layer_pressure">বায়ুচাপ</string>
+    <string name="map_attribution">KWB Weather Models • কাকতাড়ুয়া ওয়েদারবার্ড</string>
+    <string name="baf_radar_title">বাংলাদেশ বিমান বাহিনী আবহাওয়া রাডার</string>
+    <string name="baf_radar_loading">met.baf.mil.bd/Radar থেকে লাইভ রাডার চিত্র লোড হচ্ছে...</string>
+    <string name="baf_radar_refresh">রিফ্রেশ করুন</string>
+    <string name="baf_radar_open_portal">ব্রাউজারে খুলুন</string>
+    <string name="baf_radar_pinch_hint">জুম করতে চিমটি দিন • রিসেট করতে ডাবল-ট্যাপ করুন</string>
+    <string name="about_visit_website">kaktarua.org ভিজিট করুন</string>
+    <string name="about_email_us">ইমেইল করুন</string>
+    <string name="about_call_us">কল করুন</string>
+
+    <!-- Alerts -->
+    <string name="alerts_title">আবহাওয়া সতর্কতা</string>
+    <string name="alert_details_title">সতর্কতার বিস্তারিত</string>
+    <string name="no_active_alerts">এই মুহূর্তে আপনার এলাকায় কোনো গুরুতর আবহাওয়া সতর্কতা নেই।</string>
+    <string name="severity_info">তথ্যমূলক</string>
+    <string name="severity_advisory">পরামর্শ</string>
+    <string name="severity_warning">সতর্কতা</string>
+    <string name="severity_emergency">জরুরি সতর্কতা</string>
+    <string name="expected_impact">সম্ভাব্য প্রভাব</string>
+    <string name="recommended_actions">করণীয় ও সতর্কতা</string>
+
+    <!-- Community -->
+    <string name="community_title">ওয়েদারবার্ড কমিউনিটি</string>
+    <string name="submit_report_title">আবহাওয়া রিপোর্ট জমা দিন</string>
+    <string name="report_details_title">রিপোর্টের বিস্তারিত</string>
+    <string name="btn_submit_report">রিপোর্ট জমা দিন</string>
+    <string name="btn_confirm">নিশ্চিত করুন</string>
+    <string name="btn_dispute">অস্বীকার করুন</string>
+    <string name="sign_in_required_community">কমিউনিটি আবহাওয়া রিপোর্ট জমা দিতে বা ভোট দিতে Google দিয়ে সাইন ইন করুন।</string>
+
+    <!-- Location -->
+    <string name="search_location_title">স্থান খুঁজুন</string>
+    <string name="search_location_hint">বাংলাদেশের বিভাগ, জেলা, উপজেলা বা যেকোনো শহর খুঁজুন...</string>
+    <string name="saved_locations_title">সংরক্ষিত স্থানসমূহ</string>
+    <string name="use_current_gps">বর্তমান জিপিএস অবস্থান ব্যবহার করুন</string>
+    <string name="bangladesh_directory">বাংলাদেশের বিভাগ ও জেলা</string>
+
+    <!-- Profile, Auth & Settings -->
+    <string name="profile_title">প্রোফাইল ও সেটিংস</string>
+    <string name="profile_subtitle">কাকতাড়ুয়া ওয়েদারবার্ড</string>
+    <string name="profile_section_appearance">ভাষা ও থিম</string>
+    <string name="profile_section_management">ব্যবস্থাপনা ও পছন্দসমূহ</string>
+    <string name="profile_saved_locations_sub">পছন্দের শহর যোগ করুন ও জিপিএস অবস্থান বদলান</string>
+    <string name="profile_settings_sub">একক (°C/°F), সময়ের ধরন ও প্রতি ঘণ্টার কুইক আপডেট</string>
+    <string name="profile_widget_title">হোম স্ক্রিন উইজেট</string>
+    <string name="profile_widget_sub">ফোনের হোম স্ক্রিনে লাইভ কাকতাড়ুয়া আবহাওয়া উইজেট যুক্ত করুন</string>
+    <string name="profile_widget_pin_manual">ফোনের হোম স্ক্রিনে চেপে ধরুন → Widgets-এ যান → কাকতাড়ুয়া আবহাওয়া নির্বাচন করুন।</string>
+    <string name="profile_widget_pin_sent">উইজেট যোগ করার অনুরোধ পাঠানো হয়েছে — হোম স্ক্রিনে বসিয়ে নিন।</string>
+    <string name="profile_about_sub">কাকতাড়ুয়া ওয়েদারবার্ড ও যোগাযোগ</string>
+    <string name="guest_mode">গেস্ট মোড</string>
+    <string name="guest_mode_desc">সংরক্ষিত স্থান সিঙ্ক করতে, কমিউনিটি রিপোর্ট দিতে এবং কাকতাড়ুয়া AI পেতে Google দিয়ে সাইন ইন করুন।</string>
+    <string name="sign_in_google">Google দিয়ে সাইন ইন করুন</string>
+    <string name="sign_out">সাইন আউট</string>
+    <string name="settings_title">সেটিংস</string>
+    <string name="theme_title">থিম</string>
+    <string name="theme_system">সিস্টেম</string>
+    <string name="theme_light">লাইট</string>
+    <string name="theme_dark">ডার্ক</string>
+    <string name="units_title">পরিমাপের একক</string>
+    <string name="notifications_title">সতর্কতা নোটিফিকেশন</string>
+    <string name="notif_severe_alerts">দুর্যোগ ও ঘূর্ণিঝড় সতর্কতা</string>
+    <string name="notif_bulletins">ওয়েদারবার্ড আবহাওয়াবিদ বুলেটিন</string>
+    <string name="notif_rain_reminders">বৃষ্টি ও বজ্রঝড় রিমাইন্ডার</string>
+    <string name="notif_community_reports">কাছাকাছি যাচাইকৃত কমিউনিটি রিপোর্ট</string>
+    <string name="notif_sound">নোটিফিকেশন সাউন্ড</string>
+    <string name="notif_vibration">ভাইব্রেশন</string>
+    <string name="notif_quiet_hours">নীরব সময় (রাত ১১:০০ – সকাল ৬:০০)</string>
+    <string name="quiet_hours_note">নীরব সময়েও জরুরি দুর্যোগ সতর্কতা বন্ধ করা হয় না।</string>
+    <string name="about_title">কাকতাড়ুয়া সম্পর্কে</string>
+
+    <!-- Android Home Screen Widget -->
+    <string name="widget_weather_name">কাকতাড়ুয়া আবহাওয়া</string>
+    <string name="widget_weather_desc">হোম স্ক্রিনেই বর্তমান তাপমাত্রা, সর্বোচ্চ-সর্বনিম্ন, আর্দ্রতা, বৃষ্টি, বাতাস ও বায়ুমান আপডেট।</string>
+    <string name="widget_refresh_desc">আবহাওয়া রিফ্রেশ করুন</string>
+    <string name="widget_syncing">আপডেট হচ্ছে...</string>
+
+    <!-- Admin Panel -->
+    <string name="admin_panel_title">ওয়েদারবার্ড অ্যাডমিন প্যানেল</string>
+    <string name="admin_dashboard_title">অ্যাডমিন পূর্বাভাস ড্যাশবোর্ড</string>
+    <string name="admin_forecast_editor">ম্যানুয়াল পূর্বাভাস তৈরি করুন</string>
+    <string name="admin_forecast_preview">পূর্বাভাস প্রিভিউ</string>
+    <string name="admin_forecast_management">পূর্বাভাস ব্যবস্থাপনা</string>
+    <string name="admin_alert_management">সতর্কতা ব্যবস্থাপনা</string>
+    <string name="admin_moderation">কমিউনিটি মডারেটর</string>
+    <string name="admin_users">ব্যবহারকারী ও ভূমিকা</string>
+    <string name="admin_api_config">এপিআই কনফিগারেশন</string>
+    <string name="admin_audit_log">অডিট লগ</string>
+    <string name="access_denied">প্রবেশাধিকার নেই: অনুমোদিত আবহাওয়াবিদ বা অ্যাডমিন ভূমিকা প্রয়োজন।</string>
+
+    <!-- Agriculture & Special -->
+    <string name="agri_title">কৃষি আবহাওয়া মোড</string>
+    <string name="agri_disclaimer">এটি আবহাওয়াভিত্তিক কৃষি পরামর্শ মাত্র। ফসলের রোগ নির্ণয় বা রাসায়নিক কীটনাশকের মাত্রা নির্ধারণের জন্য কৃষি কর্মকর্তার পরামর্শ নিন।</string>
+    <string name="railway_disclaimer">কাকতাড়ুয়া ওয়েদারবার্ডের স্টেশনভিত্তিক আবহাওয়া তথ্য। এখানে সরাসরি ট্রেন ট্র্যাকিং সেবা দেওয়া হয় না।</string>
+    <string name="travel_title">ভ্রমণ আবহাওয়া</string>
+    <string name="railway_title">রেলওয়ে আবহাওয়া</string>
+    <string name="compare_title">শহর তুলনা</string>
+    <string name="calendar_title">আবহাওয়া ক্যালেন্ডার</string>
+
+    <!-- Shareable Social Weather Cards -->
+    <string name="feature_weather_cards">আবহাওয়া কার্ড</string>
+    <string name="feature_weather_cards_sub">সর্বোচ্চ-সর্বনিম্ন, জেলা ও বিভাগ কার্ড • ১ ক্লিকে গ্যালারিতে সেভ ও শেয়ার</string>
+    <string name="cards_studio_title">আবহাওয়া কার্ড</string>
+    <string name="cards_tab_extremes">সর্বোচ্চ ও সর্বনিম্ন</string>
+    <string name="cards_tab_district">জেলা কার্ড</string>
+    <string name="cards_tab_division">বিভাগ কার্ড</string>
+    <string name="cards_highest_section">দেশের সর্বোচ্চ তাপমাত্রার কার্ড</string>
+    <string name="cards_lowest_section">দেশের সর্বনিম্ন তাপমাত্রার কার্ড</string>
+    <string name="cards_highest_section_24h">গত ২৪ ঘণ্টার সর্বোচ্চ তাপমাত্রার কার্ড</string>
+    <string name="cards_lowest_section_24h">গত ২৪ ঘণ্টার সর্বনিম্ন তাপমাত্রার কার্ড</string>
+    <string name="cards_highest_section_live">লাইভ সর্বোচ্চ তাপমাত্রার কার্ড</string>
+    <string name="cards_lowest_section_live">লাইভ সর্বনিম্ন তাপমাত্রার কার্ড</string>
+    <string name="cards_filter_24h">২৪ ঘণ্টার সর্বোচ্চ-সর্বনিম্ন</string>
+    <string name="cards_filter_live">লাইভ তাপমাত্রা</string>
+    <string name="cards_search_district_hint">জেলা খুঁজুন (যেমন: রংপুর, ঢাকা, সিলেট...)</string>
+    <string name="cards_search_division_hint">বিভাগ খুঁজুন বা নির্বাচন করুন (৮টি বিভাগ)</string>
+    <string name="cards_btn_save">গ্যালারিতে সেভ করুন</string>
+    <string name="cards_btn_share">শেয়ার করুন</string>
+    <string name="cards_btn_refresh">লাইভ তথ্য রিফ্রেশ করুন</string>
+    <string name="cards_loading_national">বাংলাদেশের ৬৪ জেলার লাইভ তাপমাত্রা বিশ্লেষণ করা হচ্ছে...</string>
+    <string name="cards_loading_district">জেলার আবহাওয়া কার্ড তৈরি হচ্ছে...</string>
+    <string name="cards_loading_division">বিভাগের সকল জেলার তাপমাত্রা কার্ড তৈরি হচ্ছে...</string>
+    <string name="cards_saved_gallery">গ্যালারিতে সেভ হয়েছে (Pictures/Kaktarua)</string>
+    <string name="cards_save_failed">কার্ড সেভ করা যায়নি</string>
+    <string name="cards_share_failed">কার্ড শেয়ার করা যায়নি</string>
+
+    <!-- Redesigned Home Screen Labels -->
+    <string name="dock_cards">কার্ড</string>
+    <string name="dock_agriculture">কৃষি</string>
+    <string name="dock_community">কমিউনিটি</string>
+    <string name="dock_travel">ভ্রমণ</string>
+    <string name="dock_railway">রেলওয়ে</string>
+    <string name="dock_compare">তুলনা</string>
+    <string name="dock_calendar">ক্যালেন্ডার</string>
+    <string name="dock_radar">মডেল</string>
+    <string name="home_rain_chance">বৃষ্টি</string>
+    <string name="home_details_cta">বিস্তারিত ›</string>
+    <string name="home_show_briefing">সকাল ও সন্ধ্যার ব্রিফিং</string>
+    <string name="home_hide_briefing">ব্রিফিং লুকান</string>
+    <string name="home_atmosphere_title">বায়ুমণ্ডল ও সূর্যোদয়-সূর্যাস্ত</string>
+    <string name="home_now_label">এখন</string>
+    <string name="home_today_label">আজ</string>
+    <string name="home_tomorrow_label">আগামীকাল</string>
+
+    <!-- Kaktarua AI Agent -->
+    <string name="ai_agent_title">কাকতাড়ুয়া AI এজেন্ট</string>
+    <string name="ai_agent_home_title">কাকতাড়ুয়া AI এজেন্টকে জিজ্ঞাসা করুন</string>
+    <string name="ai_agent_home_sub">আবহাওয়া পরিকল্পনা, আকাশের ছবি (Sky Scan) ও স্মার্ট পরামর্শ</string>
+    <string name="ai_agent_hint">বৃষ্টি, কুয়াশা, ভ্রমণ, ফসল বা যেকোনো জেলা সম্পর্কে জিজ্ঞাসা করুন...</string>
+    <string name="ai_agent_welcome">আসসালামু আলাইকুম! আমি কাকতাড়ুয়া AI এজেন্ট।\nআজকের আবহাওয়া পরিকল্পনা, বৃষ্টি বা কুয়াশার সময়, ভ্রমণ রুট, কৃষি পরামর্শ কিংবা আকাশের ছবি তুলে মেঘ ও ঝড়ের ঝুঁকি সম্পর্কে সরাসরি জানতে পারেন।</string>
+    <string name="ai_chip_sky_scan">আকাশ স্ক্যান</string>
+    <string name="ai_chip_today_plan">আজকের পরিকল্পনা</string>
+    <string name="ai_chip_rain_fog">বৃষ্টি ও কুয়াশা</string>
+    <string name="ai_chip_travel">ভ্রমণ পরামর্শ</string>
+    <string name="ai_chip_agri">কৃষি পরামর্শ</string>
+    <string name="ai_chip_safety">ঝড় ও সতর্কতা</string>
+    <string name="ai_radar_analyze_btn">AI বিশ্লেষণ</string>
+    <string name="ai_radar_analyzing">বিএএফ রাডার চিত্র AI দিয়ে বিশ্লেষণ করা হচ্ছে...</string>
+    <string name="ai_radar_result_title">কাকতাড়ুয়া AI রাডার বিশ্লেষণ</string>
+    <string name="ai_agri_ask_btn">AI কৃষি পরামর্শ নিন</string>
+    <string name="ai_agri_loading">ফসল ও ৭ দিনের আবহাওয়া বিশ্লেষণ করে AI পরামর্শ তৈরি হচ্ছে...</string>
+    <string name="ai_agri_card_title">কাকতাড়ুয়া AI কৃষি পরামর্শ</string>
+    <string name="ai_card_enhance_btn">AI স্মার্ট সারসংক্ষেপ</string>
+    <string name="ai_card_enhancing">AI দিয়ে স্মার্ট সারসংক্ষেপ তৈরি হচ্ছে...</string>
+    <string name="ai_thinking">কাকতাড়ুয়া AI বিশ্লেষণ করছে...</string>
+    <string name="ai_send_desc">বার্তা পাঠান</string>
+    <string name="ai_attach_sky_desc">আকাশের ছবি যুক্ত করুন</string>
+    <string name="ai_quota_shield_desc">দৈনিক অ্যাকাউন্ট লিমিট সুরক্ষা</string>
+    <string name="ai_quota_limit_banner">আজকের দৈনিক AI লিমিট (২০/২০) শেষ হয়েছে। আগামীকাল রাত ১২:০০ টায় রিসেট হবে। অন্যান্য লাইভ আবহাওয়া ফিচার স্বাভাবিকভাবে চলবে।</string>
+    <string name="ai_cached_card_toast">সাম্প্রতিক AI সারসংক্ষেপ লোড হয়েছে (দৈনিক কোটা খরচ হয়নি)</string>
+    <string name="ai_cached_agri_prefix">[ক্যাশ করা পরামর্শ • দৈনিক কোটা খরচ হয়নি]\n\n</string>
+    <string name="ai_new_chat">নতুন চ্যাট</string>
+    <string name="ai_chat_history">চ্যাট হিস্টোরি</string>
+    <string name="ai_history_empty">এখনো কোনো চ্যাট হিস্টোরি সংরক্ষিত নেই।\nকাকতাড়ুয়া AI-এর সাথে কথা বললে সেটি এখানে স্বয়ংক্রিয়ভাবে সেভ হয়ে থাকবে।</string>
+    <string name="ai_history_delete_one">এই চ্যাট মুছুন</string>
+    <string name="ai_history_clear_all">সব মুছুন</string>
+    <string name="ai_history_clear_confirm_title">সব চ্যাট হিস্টোরি মুছে ফেলবেন?</string>
+    <string name="ai_history_clear_confirm_msg">কাকতাড়ুয়া AI-এর সাথে সংরক্ষিত সব কথোপকথন এই ডিভাইস থেকে স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="ai_history_active_tag">চালু আছে</string>
+    <string name="ai_new_chat_started">নতুন চ্যাট শুরু হয়েছে</string>
+    <string name="ai_history_msgs_count">%1$dটি বার্তা</string>
+    <string name="ai_brand_short">কাকতাড়ুয়া AI</string>
+    <string name="ai_agent_hint_short">কাকতাড়ুয়া AI-কে জিজ্ঞাসা করুন...</string>
+    <string name="ai_welcome_greeting">আসসালামু আলাইকুম!</string>
+    <string name="ai_welcome_subtitle">আবহাওয়া, বৃষ্টি, ভ্রমণ বা কৃষি বিষয়ে জিজ্ঞাসা করুন</string>
+    <string name="ai_tile_sky_sub">ছবি থেকে মেঘ ও ঝড় যাচাই</string>
+    <string name="ai_tile_plan_sub">পোশাক ও ছাতার পরামর্শ</string>
+    <string name="ai_tile_rain_sub">আগামী ২৪ ঘণ্টার বৃষ্টি ও কুয়াশা</string>
+    <string name="ai_tile_agri_sub">সেচ, স্প্রে ও ফসল সুরক্ষা</string>
+    <string name="ai_signin_gate_title">কাকতাড়ুয়া AI ব্যবহারে সাইন ইন করুন</string>
+    <string name="ai_signin_gate_desc">প্রতিটি Google অ্যাকাউন্টে প্রতিদিন ২০টি করে ক্লাউড-সিঙ্কড AI রিকোয়েস্ট পাবেন।</string>
+    <string name="ai_signin_gate_btn">Google দিয়ে সাইন ইন</string>
+    <string name="ai_switch_account">অ্যাকাউন্ট বদলান</string>
+    <string name="ai_copy_reply">কপি করুন</string>
+    <string name="ai_copied_toast">ক্লিপবোর্ডে কপি হয়েছে</string>
+    <string name="ai_quota_synced_toast">অ্যাকাউন্ট কোটা সিঙ্ক হয়েছে: আজ বাকি %1$s</string>
+    <string name="ai_back_desc">পেছনে যান</string>
+
+    <!-- WeatherBird Home Redesign -->
+    <string name="wb_brand_name">কাকতাড়ুয়া ওয়েদারবার্ড</string>
+    <string name="wb_brand_tagline">কৃষকের বন্ধু</string>
+    <string name="wb_emergency_banner_title">জরুরি সতর্কতা</string>
+    <string name="wb_emergency_details_cta">বিস্তারিত →</string>
+    <string name="wb_current_weather_pill">বর্তমান আবহাওয়া</string>
+    <string name="wb_updated_short">আপডেট: %1$s</string>
+    <string name="wb_hourly_section_title">আজকের ঘণ্টাভিত্তিক আবহাওয়া</string>
+    <string name="wb_seven_day_section_title">আগামী ৭ দিনের পূর্বাভাস</string>
+    <string name="wb_see_more_arrow">আরও দেখুন →</string>
+    <string name="wb_ai_card_title">কাকতাড়ুয়া AI ✨</string>
+    <string name="wb_ai_card_sub">আবহাওয়া, কৃষি ও দুর্যোগ নিয়ে যেকোনো প্রশ্ন করুন</string>
+    <string name="wb_ai_card_cta">প্রশ্ন করুন →</string>
+
+    <!-- International Forecast Tab -->
+    <string name="wb_forecast_tab_overview">আজ ও ৭ দিন</string>
+    <string name="wb_forecast_temp_trend">১২ ঘণ্টার তাপমাত্রা ও বৃষ্টির ধারা</string>
+    <string name="wb_forecast_daily_detail_title">৭–১৪ দিনের বিস্তারিত পূর্বাভাস</string>
+    <string name="wb_forecast_tap_expand">বিস্তারিত দেখতে যেকোনো দিনে ট্যাপ করুন</string>
+
+    <!-- Calendar AI Advisor -->
+    <string name="wb_cal_ai_section_title">কাকতাড়ুয়া AI তারিখ পরামর্শদাতা</string>
+    <string name="wb_cal_ai_chip_general">দৈনিক পরিকল্পনা</string>
+    <string name="wb_cal_ai_chip_travel">ভ্রমণ ও পোশাক</string>
+    <string name="wb_cal_ai_chip_agri">কৃষি পরামর্শ</string>
+    <string name="wb_cal_ai_btn">নির্বাচিত তারিখের AI পরামর্শ নিন</string>
+    <string name="wb_cal_ai_result_title">কাকতাড়ুয়া AI বিশ্লেষণ</string>
+
+    <!-- Legacy Map Labels -->
+    <string name="map_mode_radar">রাডার (বৃষ্টি)</string>
+    <string name="map_mode_satellite">স্যাটেলাইট (মেঘ)</string>
+    <string name="map_mode_baf">বিএএফ রাডার</string>
+    <string name="map_radar_satellite_attribution">KWB Weather Models • কাকতাড়ুয়া ওয়েদারবার্ড</string>
+    <string name="map_radar_loading">লাইভ রাডার লোড হচ্ছে...</string>
+    <string name="map_satellite_loading">স্যাটেলাইট চিত্র লোড হচ্ছে...</string>
+    <string name="map_himawari_loading">লাইভ স্যাটেলাইট মেঘ লোড হচ্ছে...</string>
+    <string name="sat_source_himawari">Himawari-9</string>
+    <string name="sat_source_nasa">NASA VIIRS</string>
+    <string name="sat_himawari_title">Himawari-9 IR</string>
+    <string name="sat_nasa_title">NASA VIIRS</string>
+    <string name="map_zoom_in_desc">জুম ইন</string>
+    <string name="map_zoom_out_desc">জুম আউট</string>
+    <string name="map_play_pause_desc">রাডার অ্যানিমেশন চালু বা বিরতি দিন</string>
+    <string name="map_baf_short_title">বিএএফ রাডার</string>
+
+    <!-- Time Format & Modern Settings Labels -->
+    <string name="settings_time_format_label">সময়ের ফরম্যাট</string>
+    <string name="settings_time_12h">১২ ঘণ্টা (AM/PM)</string>
+    <string name="settings_time_24h">২৪ ঘণ্টা</string>
+    <string name="settings_temp_label">তাপমাত্রা</string>
+    <string name="settings_wind_label">বাতাসের গতি</string>
+    <string name="settings_pressure_label">বায়ুচাপ</string>
+    <string name="alerts_filter_all">সব</string>
+    <string name="forecast_hourly24_banner">আগামী ২৪ ঘণ্টার বিস্তারিত পূর্বাভাস</string>
+    <string name="forecast_history_banner">পূর্ববর্তী ৭ দিনের আবহাওয়া রেকর্ড</string>
+    <string name="forecast_outdoor_banner">২৪ ঘণ্টার আউটডোর ও ভ্রমণ উপযোগিতা সূচক</string>
+
+    <!-- Seed & Nursery Store (WeatherBird Special Service) -->
+    <string name="dock_seed_nursery">বীজ ও চারা</string>
+    <string name="feature_seed_nursery">বীজ ও নার্সারি স্টোর</string>
+    <string name="seed_store_title">বীজ ও নার্সারি স্টোর</string>
+    <string name="seed_store_subtitle">আবহাওয়া উপযোগী বীজ, ফলদ চারা ও ছাদবাগান নার্সারি</string>
+    <string name="seed_search_hint">বীজ, ফলদ চারা, ফুল বা সবজি খুঁজুন...</string>
+    <string name="seed_filter_all">সব</string>
+    <string name="seed_filter_best">এখন উপযোগী</string>
+    <string name="seed_filter_seeds">বীজ</string>
+    <string name="seed_filter_saplings">ফলদ চারা</string>
+    <string name="seed_filter_rooftop">ছাদবাগান ও ফুল</string>
+    <string name="seed_ai_btn">AI রোপণ পরামর্শ</string>
+    <string name="seed_ai_title">কাকতাড়ুয়া AI নার্সারি পরামর্শদাতা</string>
+    <string name="seed_ai_loading">বর্তমান আবহাওয়া অনুযায়ী বীজ ও চারা রোপণের পরামর্শ তৈরি হচ্ছে...</string>
+    <string name="seed_add_to_bag">যোগ করুন</string>
+    <string name="seed_bag_view">তালিকা দেখুন</string>
+    <string name="seed_bag_title">নার্সারি ব্যাগ ও অর্ডার স্লিপ</string>
+    <string name="seed_bag_empty">আপনার নার্সারি ব্যাগ খালি আছে। পছন্দের বীজ বা চারা যোগ করে অর্ডার তালিকা তৈরি করুন।</string>
+    <string name="seed_bag_copy">কপি করুন</string>
+    <string name="seed_bag_share">শেয়ার করুন</string>
+    <string name="seed_bag_call">কল করুন</string>
+    <string name="seed_bag_clear">খালি করুন</string>
+    <string name="seed_copied_toast">নার্সারি অর্ডার তালিকা কপি হয়েছে</string>
+    <string name="seed_badge_ideal">আজকের জন্য আদর্শ</string>
+    <string name="seed_badge_good">উপযোগী মৌসুম</string>
+    <string name="seed_badge_care">ছায়া ও যত্ন প্রয়োজন</string>
+    <string name="seed_weather_loading">স্থানীয় আবহাওয়া ও রোপণ উপযোগিতা যাচাই হচ্ছে...</string>
+
+    <!-- Hourly Quick Weather Notification (Google Weather style) -->
+    <string name="notif_hourly_quick_title">প্রতি ঘণ্টায় কুইক আবহাওয়া আপডেট</string>
+    <string name="notif_hourly_quick_desc">Google Weather-এর মতো প্রতি ঘণ্টায় স্ট্যাটাস বার ও নোটিফিকেশনে তাপমাত্রা ও আগামী ৩ ঘণ্টার আপডেট</string>
+    <string name="notif_hourly_quick_channel">প্রতি ঘণ্টার কুইক আবহাওয়া</string>
+    <string name="notif_hourly_quick_channel_desc">প্রতি ঘণ্টায় নীরব কুইক আবহাওয়া ও আগামী ৩ ঘণ্টার পূর্বাভাস আপডেট</string>
+    <string name="notif_action_refresh">রিফ্রেশ</string>
+    <string name="notif_action_forecast">পূর্বাভাস</string>
+    <string name="notif_hourly_quick_enabled_toast">প্রতি ঘণ্টার কুইক আবহাওয়া নোটিফিকেশন চালু হয়েছে</string>
+    <string name="notif_hourly_quick_disabled_toast">প্রতি ঘণ্টার কুইক আবহাওয়া নোটিফিকেশন বন্ধ করা হয়েছে</string>
+
+    <!-- Beta Locked Features & Short Single-Line Button Labels -->
+    <string name="feature_locked_desc">লক করা ফিচার</string>
+    <string name="feature_coming_soon_msg">এই ফিচারটি বর্তমানে ডেভেলপমেন্ট পর্যায়ে আছে। খুব শীঘ্রই এটি চালু করা হবে।</string>
+    <string name="btn_got_it">ঠিক আছে</string>
+    <string name="search_global_btn">গ্লোবাল সার্চ</string>
+    <string name="search_gps_btn">জিপিএস অবস্থান</string>
+    <string name="agri_save_profile_btn">প্রোফাইল সেভ</string>
+
+    <!-- Alerts Unread vs Read Sections -->
+    <string name="alerts_section_unread">না পড়া সতর্কতা</string>
+    <string name="alerts_section_read">পড়া সতর্কতা</string>
+    <string name="alerts_mark_all_read">সব পড়া হয়েছে</string>
+    <string name="alert_status_unread">নতুন</string>
+    <string name="alert_status_read">পড়া হয়েছে</string>
+
+    <!-- Minimal 4-Step Onboarding (Language, Google Sign-In, Occupation & Mandatory SIM, Mandatory GPS) -->
+    <string name="onboarding_lang_subtitle">শুরু করতে আপনার ভাষা বেছে নিন</string>
+    <string name="onboarding_google_title">Google সাইন ইন</string>
+    <string name="onboarding_google_desc">১ ট্যাপে আপনার Google অ্যাকাউন্ট যুক্ত করুন।</string>
+    <string name="onboarding_google_signing_in">সাইন ইন হচ্ছে...</string>
+    <string name="onboarding_google_verified_badge">সংযুক্ত</string>
+    <string name="onboarding_google_required_toast">এগিয়ে যেতে Google দিয়ে সাইন ইন করুন।</string>
+    <string name="onboarding_step2_title">আপনার পরিচয় ও নম্বর</string>
+    <string name="onboarding_step2_desc">পেশা বাছাই করে ১ ট্যাপে সিম নম্বর সিলেক্ট করুন।</string>
+    <string name="onboarding_occupation_label">পেশা</string>
+    <string name="occupation_farmer">কৃষক</string>
+    <string name="occupation_general">সাধারণ</string>
+    <string name="occupation_business">ব্যবসায়ী</string>
+    <string name="occupation_unspecified">নির্ধারিত নয়</string>
+    <string name="onboarding_phone_label">মোবাইল নম্বর</string>
+    <string name="btn_pick_sim_number">সিম নম্বর সিলেক্ট করুন</string>
+    <string name="btn_change_sim_number">বদলান</string>
+    <string name="phone_verified_sim_badge">সিম যাচাইকৃত</string>
+    <string name="phone_no_sim_device_note">এই ফোনের সিম থেকে স্বয়ংক্রিয়ভাবে নম্বর পাওয়া যায়নি। নিচে আপনার মোবাইল নম্বর দিন বা আবার চেষ্টা করুন।</string>
+    <string name="phone_fallback_input_hint">মোবাইল নম্বর (যেমন: 017XXXXXXXX)</string>
+    <string name="phone_fallback_invalid_error">সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)</string>
+    <string name="phone_hint_required_toast">এগিয়ে যেতে পপআপ থেকে আপনার ফোন নম্বর সিলেক্ট করুন।</string>
+    <string name="phone_hint_dismissed_inline">পরবর্তী ধাপে যেতে পপআপ থেকে আপনার সিম নম্বর সিলেক্ট করা বাধ্যতামূলক।</string>
+    <string name="occupation_required_toast">কৃষক, সাধারণ অথবা ব্যবসায়ী নির্বাচন করুন।</string>
+    <string name="onboarding_step3_title">বর্তমান লোকেশন</string>
+    <string name="onboarding_step3_desc">আপনার এলাকার সঠিক আবহাওয়া জানতে লোকেশন অনুমতি দিন।</string>
+    <string name="onboarding_gps_detecting">লোকেশন শনাক্ত হচ্ছে...</string>
+    <string name="onboarding_gps_required_note">এগিয়ে যেতে লোকেশন অনুমতি দেওয়া আবশ্যক।</string>
+    <string name="btn_open_app_settings">সেটিংস খুলুন</string>
+
+    <!-- Admin User Directory & CSV Export -->
+    <string name="profile_phone_not_set">কোনো নম্বর নেই</string>
+    <string name="admin_user_directory_btn">ইউজার ডাটাবেজ ও CSV এক্সপোর্ট</string>
+    <string name="admin_directory_title">ইউজার ডাটাবেজ (CRM)</string>
+    <string name="admin_directory_search_hint">নাম, ফোন, ইমেইল বা জেলা খুঁজুন...</string>
+    <string name="admin_directory_filter_all_districts">সকল জেলা</string>
+    <string name="admin_directory_filter_all">সব</string>
+    <string name="admin_directory_only_phone">শুধু ফোনযুক্ত</string>
+    <string name="admin_directory_export_csv">CSV এক্সপোর্ট</string>
+    <string name="admin_directory_call">কল করুন</string>
+    <string name="admin_directory_whatsapp">WhatsApp</string>
+    <string name="admin_directory_sms">SMS</string>
+    <string name="admin_directory_empty">এই ফিল্টারে কোনো ব্যবহারকারী পাওয়া যায়নি।</string>
+    <string name="admin_directory_loading">নিবন্ধিত ব্যবহারকারীর তালিকা লোড হচ্ছে...</string>
+    <string name="admin_directory_export_success">CSV এক্সপোর্ট সম্পন্ন (%1$d জন)</string>
+    <string name="admin_directory_export_empty">এক্সপোর্ট করার মতো কোনো ব্যবহারকারী নেই।</string>
+    <string name="admin_directory_super_admin_only">সম্পূর্ণ ইউজার ডাটাবেজ দেখার জন্য Super Admin অ্যাক্সেস প্রয়োজন।</string>
+    <string name="admin_directory_consent_yes">পরামর্শ সম্মতি: হ্যাঁ</string>
+    <string name="admin_directory_consent_no">পরামর্শ সম্মতি: বন্ধ</string>
+
+    <!-- Dedicated Header Notification Center -->
+    <string name="notifications_center_title">নোটিফিকেশন</string>
+    <string name="notifications_center_subtitle_empty">কোনো অপঠিত নোটিফিকেশন নেই</string>
+    <string name="notifications_mark_all_read">সব পঠিত</string>
+    <string name="notifications_clear_all">মুছুন</string>
+    <string name="notifications_clear_dialog_title">সব নোটিফিকেশন মুছবেন?</string>
+    <string name="notifications_clear_dialog_msg">এই ডিভাইসে সংরক্ষিত সকল নোটিফিকেশন তালিকা থেকে মুছে ফেলা হবে।</string>
+    <string name="notifications_filter_all">সব</string>
+    <string name="notifications_filter_unread">অপঠিত</string>
+    <string name="notifications_filter_alerts">সতর্কতা</string>
+    <string name="notifications_filter_updates">আপডেট</string>
+    <string name="notifications_empty_title">এখনও কোনো নোটিফিকেশন নেই</string>
+    <string name="notifications_empty_desc">আবহাওয়া আপডেট, বুলেটিন এবং সতর্কতা নোটিফিকেশন আসলে সঠিক তারিখ ও সময়সহ এখানে দেখা যাবে।</string>
+    <string name="notifications_empty_unread_desc">আপনি সব নোটিফিকেশন পড়ে ফেলেছেন।</string>
+    <string name="notif_cat_alert">আবহাওয়া সতর্কতা</string>
+    <string name="notif_cat_bulletin">আবহাওয়াবিদ বুলেটিন</string>
+    <string name="notif_cat_weather_update">আবহাওয়া আপডেট</string>
+    <string name="notif_cat_rain">বৃষ্টির বার্তা</string>
+    <string name="notif_cat_community">কমিউনিটি</string>
+    <string name="notif_cat_general">নোটিফিকেশন</string>
+
+    <!-- Modernized Weather Alerts Tab -->
+    <string name="alerts_filter_official">আবহাওয়াবিদ</string>
+    <string name="alerts_section_official">অফিশিয়াল আবহাওয়া বুলেটিন</string>
+    <string name="alerts_section_local">স্থানীয় আবহাওয়া ঝুঁকি ও পরামর্শ</string>
+    <string name="alerts_all_clear_title">আবহাওয়া স্বাভাবিক ও নিরাপদ</string>
+    <string name="alerts_all_clear_desc">আপনার নির্বাচিত এলাকায় বর্তমানে কোনো বড় আবহাওয়া ঝুঁকি সক্রিয় নেই। লাইভ ঝুঁকি পর্যবেক্ষণ চালু রয়েছে।</string>
+    <string name="alerts_filter_empty_title">এই বিভাগে কোনো সতর্কতা নেই</string>
+    <string name="alerts_filter_empty_desc">নির্বাচিত ক্যাটাগরিতে বর্তমানে কোনো সক্রিয় সতর্কতা বা পরামর্শ নেই।</string>
+    <string name="alerts_refresh_desc">আবহাওয়া সতর্কতা রিফ্রেশ করুন</string>
+    <string name="alerts_quick_tip_label">তাৎক্ষণিক করণীয়</string>
+
+    <!-- Modern Enterprise Admin Command Center -->
+    <string name="admin_command_title">কমান্ড সেন্টার</string>
+    <string name="admin_command_subtitle">কাকতাড়ুয়া ওয়েদারবার্ড অপারেশনস</string>
+    <string name="admin_refresh_desc">ড্যাশবোর্ড রিফ্রেশ করুন</string>
+    <string name="admin_live_system">লাইভ সিস্টেম</string>
+    <string name="admin_verifying_access">অ্যাডমিন অনুমোদন যাচাই হচ্ছে...</string>
+    <string name="admin_quick_new_forecast">নতুন পূর্বাভাস</string>
+    <string name="admin_quick_issue_alert">জরুরি সতর্কতা</string>
+    <string name="admin_kpi_section_title">লাইভ অপারেশনস সারসংক্ষেপ</string>
+    <string name="admin_kpi_bulletins_label">প্রকাশিত পূর্বাভাস</string>
+    <string name="admin_kpi_alerts_label">সক্রিয় সতর্কতা</string>
+    <string name="admin_kpi_pending_label">রিভিউ বাকি</string>
+    <string name="admin_kpi_users_label">নিবন্ধিত ইউজার</string>
+    <string name="admin_kpi_stations_label">স্টেশন নেটওয়ার্ক</string>
+    <string name="admin_kpi_all_clear">স্বাভাবিক</string>
+    <string name="admin_kpi_needs_action">জরুরি নজর</string>
+    <string name="admin_kpi_live">সক্রিয়</string>
+    <string name="admin_health_title">সিস্টেম ও টেলিমেট্রি স্ট্যাটাস</string>
+    <string name="admin_health_stations">স্টেশন নেটওয়ার্ক</string>
+    <string name="admin_health_ai_edge">এআই ইঞ্জিন</string>
+    <string name="admin_health_cloud">ক্লাউড সিঙ্ক</string>
+    <string name="admin_health_online">সচল</string>
+    <string name="admin_health_syncing">যাচাই হচ্ছে…</string>
+    <string name="admin_section_operations">পূর্বাভাস ও সতর্কতা অপারেশনস</string>
+    <string name="admin_section_governance">ইউজার, অ্যাক্সেস ও গভর্নেন্স</string>
+    <string name="admin_section_activity">সাম্প্রতিক অ্যাডমিন কার্যক্রম</string>
+    <string name="admin_view_all">সব দেখুন</string>
+    <string name="admin_mod_create_sub">অফিশিয়াল পূর্বাভাস তৈরি ও প্রকাশ</string>
+    <string name="admin_mod_manage_sub">সম্পাদনা, আর্কাইভ ও ওভাররাইড</string>
+    <string name="admin_mod_alerts_sub">সতর্কতা জারি ও মেয়াদ নিয়ন্ত্রণ</string>
+    <string name="admin_mod_moderation_sub">কমিউনিটি রিপোর্ট যাচাই ও অনুমোদন</string>
+    <string name="admin_mod_crm_sub">ইউজার সার্চ, জেলা ফিল্টার ও CSV এক্সপোর্ট</string>
+    <string name="admin_mod_roles_sub">সুপার অ্যাডমিন, অ্যাডমিন ও আবহাওয়াবিদ রোল</string>
+    <string name="admin_mod_api_sub">আবহাওয়া, রাডার ও টেলিমেট্রি হেলথ চেক</string>
+    <string name="admin_mod_audit_sub">সকল অ্যাডমিন কার্যক্রমের নিরাপত্তা লগ</string>
+    <string name="admin_activity_empty">এখনও কোনো সাম্প্রতিক অ্যাডমিন কার্যক্রম রেকর্ড হয়নি।</string>
+    <string name="admin_role_super_admin">সুপার অ্যাডমিন</string>
+    <string name="admin_role_admin">অ্যাডমিন</string>
+    <string name="admin_role_meteorologist">আবহাওয়াবিদ</string>
+    <string name="cd_back">পেছনে ফিরুন</string>
+</resources>

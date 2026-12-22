@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, contact/location intelligence, outreach consent, and weather app preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "format": "email", "description": "User email address (PII, owner/admin only)." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "phoneNumber": { "type": "string", "description": "Optional SIM phone number captured via Google Phone Number Hint API (PII, owner/admin only)." },
+        "phoneSource": { "type": "string", "enum": ["GOOGLE_HINT", "MANUAL_FALLBACK", "NONE"], "description": "How phone number was acquired." },
+        "occupation": { "type": "string", "enum": ["FARMER", "GENERAL", "BUSINESS", "UNSPECIFIED"], "description": "1-tap user occupation segment for tailored free advice." },
+        "outreachConsent": { "type": "boolean", "description": "Explicit user consent to receive free weather alerts and agricultural advice from Kaktarua WeatherBird." },
+        "locationName": { "type": "string", "description": "Active GPS or selected district/upazila/city name." },
+        "adminArea": { "type": "string", "description": "Active division or administrative region." },
+        "country": { "type": "string", "description": "Active country name." },
+        "latitude": { "type": "number", "description": "Active location latitude (-90 to 90)." },
+        "longitude": { "type": "number", "description": "Active location longitude (-180 to 180)." },
+        "appVersion": { "type": "string", "description": "Installed Kaktarua app version name." },
+        "language": { "type": "string", "enum": ["en", "bn"], "description": "Preferred UI language." },
+        "themeMode": { "type": "string", "enum": ["system", "light", "dark"], "description": "Theme mode." },
+        "tempUnit": { "type": "string", "enum": ["C", "F"], "description": "Temperature unit." },
+        "windUnit": { "type": "string", "enum": ["kmh", "ms", "mph"], "description": "Wind speed unit." },
+        "pressureUnit": { "type": "string", "enum": ["hPa", "mmHg"], "description": "Pressure unit." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "displayName", "language", "themeMode", "tempUnit", "windUnit", "pressureUnit", "createdAt", "updatedAt"]
+    },
+    "SavedLocation": {
+      "title": "SavedLocation",
+      "description": "User-saved weather monitoring location.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "City, upazila, or location name." },
+        "customLabel": { "type": "string", "description": "Optional user custom alias." },
+        "country": { "type": "string", "description": "Country name." },
+        "adminArea": { "type": "string", "description": "Division or district name." },
+        "latitude": { "type": "number", "description": "Latitude coordinate." },
+        "longitude": { "type": "number", "description": "Longitude coordinate." },
+        "alertsEnabled": { "type": "boolean", "description": "Whether weather alerts are enabled for this location." },
+        "primaryLocation": { "type": "boolean", "description": "Whether this is the user's primary location." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["name", "country", "latitude", "longitude", "alertsEnabled", "primaryLocation", "createdAt", "updatedAt"]
+    },
+    "AgricultureProfile": {
+      "title": "AgricultureProfile",
+      "description": "User crop and field profile for tailored agricultural weather advice.",
+      "type": "object",
+      "properties": {
+        "cropType": { "type": "string", "description": "Crop category (Rice, Wheat, Maize, Potato, Jute, Mustard, Vegetables, Other)." },
+        "plantingDate": { "type": "string", "description": "ISO date of planting." },
+        "growthStage": { "type": "string", "description": "Current crop growth stage." },
+        "locationName": { "type": "string", "description": "Field location name." },
+        "latitude": { "type": "number", "description": "Field latitude." },
+        "longitude": { "type": "number", "description": "Field longitude." },
+        "notes": { "type": "string", "description": "Optional field notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["cropType", "plantingDate", "growthStage", "locationName", "latitude", "longitude", "createdAt", "updatedAt"]
+    },
+    "AiDailyQuota": {
+      "title": "AiDailyQuota",
+      "description": "Per-account daily AI request counter synced across devices and resilient to Clear App Data.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the account owner." },
+        "dateKey": { "type": "string", "description": "Bangladesh date key (YYYY-MM-DD)." },
+        "usedCount": { "type": "integer", "description": "Number of AI requests consumed on dateKey (0 to 20)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "dateKey", "usedCount", "createdAt", "updatedAt"]
+    },
+    "AiChatSession": {
+      "title": "AiChatSession",
+      "description": "Per-account synced Kaktarua AI conversation session and message history stored in Cloud Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the conversation owner." },
+        "title": { "type": "string", "description": "Conversation title snippet." },
+        "preview": { "type": "string", "description": "Latest AI reply snippet." },
+        "locationName": { "type": "string", "description": "Active weather location for the session." },
+        "messageCount": { "type": "integer", "description": "Total user + AI messages in this session." },
+        "messagesJson": { "type": "string", "description": "Compact JSON array of serialized conversation messages." },
+        "createdAtMillis": { "type": "integer", "description": "Client creation epoch millis used as stable sync key." },
+        "updatedAtMillis": { "type": "integer", "description": "Last exchange epoch millis for merge ordering." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "title", "preview", "locationName", "messageCount", "messagesJson", "createdAtMillis", "updatedAtMillis", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Role-based access control assignment managed exclusively by Super Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Target Firebase Auth UID." },
+        "email": { "type": "string", "format": "email", "description": "Target user email." },
+        "displayName": { "type": "string", "description": "Target user display name." },
+        "role": { "type": "string", "enum": ["USER", "WEATHER_OBSERVER", "METEOROLOGIST", "ADMIN", "SUPER_ADMIN"], "description": "Assigned role." },
+        "assignedBy": { "type": "string", "description": "UID of Super Admin who assigned the role." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "email", "role", "assignedBy", "createdAt", "updatedAt"]
+    },
+    "ManualForecast": {
+      "title": "ManualForecast",
+      "description": "Authoritative WeatherBird Meteorologist manual forecast bulletin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Forecast bulletin title." },
+        "description": { "type": "string", "description": "Detailed meteorologist forecast narrative." },
+        "scopeType": { "type": "string", "enum": ["BANGLADESH", "DIVISION", "DISTRICT", "UPAZILA", "CITY", "CUSTOM"], "description": "Geographic scope." },
+        "targetLocation": { "type": "string", "description": "Target region or city name." },
+        "forecastDate": { "type": "string", "description": "Target date (YYYY-MM-DD)." },
+        "startTime": { "type": "string", "description": "Validity start time." },
+        "endTime": { "type": "string", "description": "Validity end time." },
+        "minTemp": { "type": "number", "description": "Expected minimum temperature in Celsius." },
+        "maxTemp": { "type": "number", "description": "Expected maximum temperature in Celsius." },
+        "weatherCondition": { "type": "string", "description": "Expected weather condition summary." },
+        "rainProbability": { "type": "integer", "description": "Rain probability percentage (0-100)." },
+        "rainfallEstimateMm": { "type": "number", "description": "Estimated rainfall in millimeters." },
+        "windSpeedKmh": { "type": "number", "description": "Expected wind speed in km/h." },
+        "windDirection": { "type": "string", "description": "Expected wind direction." },
+        "humidity": { "type": "integer", "description": "Expected relative humidity percentage." },
+        "thunderstormProbability": { "type": "integer", "description": "Thunderstorm probability (0-100)." },
+        "hazardsSummary": { "type": "string", "description": "Lightning, fog, heatwave, cold wave, flood or other hazards." },
+        "overrideAutomated": { "type": "boolean", "description": "Whether this bulletin explicitly overrides automated forecasts." },
+        "overrideReason": { "type": "string", "description": "Meteorologist explanation when overriding automated data." },
+        "imageUrl": { "type": "string", "description": "Optional weather map, radar, or satellite image URL." },
+        "status": { "type": "string", "enum": ["DRAFT", "SCHEDULED", "PUBLISHED", "CANCELLED", "EXPIRED"], "description": "Publication lifecycle status." },
+        "authorId": { "type": "string", "description": "Author UID." },
+        "authorName": { "type": "string", "description": "Author display name." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["title", "description", "scopeType", "targetLocation", "forecastDate", "minTemp", "maxTemp", "weatherCondition", "rainProbability", "overrideAutomated", "status", "authorId", "authorName", "createdAt", "updatedAt"]
+    },
+    "WeatherAlert": {
+      "title": "WeatherAlert",
+      "description": "Official severe weather alert or advisory issued by meteorologists/admins.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Alert headline." },
+        "alertType": { "type": "string", "description": "Hazard type (Thunderstorm, Cyclone, Flood, Heatwave, etc.)." },
+        "severity": { "type": "string", "enum": ["INFORMATIONAL", "ADVISORY", "WARNING", "EMERGENCY"], "description": "Alert severity level." },
+        "location": { "type": "string", "description": "Affected location or region." },
+        "latitude": { "type": "number", "description": "Approximate center latitude." },
+        "longitude": { "type": "number", "description": "Approximate center longitude." },
+        "description": { "type": "string", "description": "Detailed hazard description." },
+        "expectedImpact": { "type": "string", "description": "Expected impact on life, travel, and agriculture." },
+        "recommendedActions": { "type": "string", "description": "Safety precautions and recommended actions." },
+        "source": { "type": "string", "description": "Authoritative source (e.g., WeatherBird Meteorology Desk / BMD Bulletin)." },
+        "publishedBy": { "type": "string", "description": "Display name of publisher." },
+        "publishedById": { "type": "string", "description": "UID of publisher." },
+        "expiresAtText": { "type": "string", "description": "Human-readable expiration time." },
+        "status": { "type": "string", "enum": ["ACTIVE", "EXPIRED"], "description": "Alert status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Issue server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["title", "alertType", "severity", "location", "description", "expectedImpact", "recommendedActions", "source", "publishedBy", "publishedById", "status", "createdAt", "updatedAt"]
+    },
+    "WeatherReport": {
+      "title": "WeatherReport",
+      "description": "WeatherBird community real-time weather observation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Observer Firebase Auth UID." },
+        "authorName": { "type": "string", "description": "Observer display name." },
+        "eventType": { "type": "string", "description": "Weather event category." },
+        "locationName": { "type": "string", "description": "Observed location name." },
+        "latitude": { "type": "number", "description": "GPS latitude." },
+        "longitude": { "type": "number", "description": "GPS longitude." },
+        "description": { "type": "string", "description": "Optional observation notes." },
+        "temperatureC": { "type": "number", "description": "Optional observed temperature." },
+        "photoUrl": { "type": "string", "description": "Optional uploaded photo URI or URL." },
+        "status": { "type": "string", "enum": ["PENDING", "VERIFIED", "REJECTED", "EXPIRED"], "description": "Verification status." },
+        "confirmCount": { "type": "integer", "description": "Community confirmation votes." },
+        "disputeCount": { "type": "integer", "description": "Community dispute votes." },
+        "expiresAtMillis": { "type": "integer", "description": "Automatic expiration epoch millis based on event type." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "authorName", "eventType", "locationName", "latitude", "longitude", "status", "confirmCount", "disputeCount", "expiresAtMillis", "createdAt", "updatedAt"]
+    },
+    "ApiProviderConfig": {
+      "title": "ApiProviderConfig",
+      "description": "Non-secret weather API provider status and endpoint configuration.",
+      "type": "object",
+      "properties": {
+        "providerName": { "type": "string", "description": "Provider display name." },
+        "baseUrl": { "type": "string", "description": "Configured API base URL." },
+        "enabled": { "type": "boolean", "description": "Whether this provider is active." },
+        "publicVisible": { "type": "boolean", "description": "Whether config metadata is readable by authenticated app users." },
+        "apiKeyStatus": { "type": "string", "description": "Masked status (e.g., Free / No Key Required or Configured)." },
+        "rateLimitInfo": { "type": "string", "description": "Rate limit policy summary." },
+        "lastStatus": { "type": "string", "description": "Last health check status." },
+        "updatedBy": { "type": "string", "description": "Admin UID." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp." }
+      },
+      "required": ["providerName", "baseUrl", "enabled", "publicVisible", "apiKeyStatus", "rateLimitInfo", "lastStatus", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative and meteorological audit log entry.",
+      "type": "object",
+      "properties": {
+        "actorId": { "type": "string", "description": "UID of admin or meteorologist." },
+        "actorEmail": { "type": "string", "description": "Email or display identifier of actor." },
+        "action": { "type": "string", "description": "Action performed (e.g., PUBLISH_FORECAST, ISSUE_ALERT, VERIFY_REPORT, ASSIGN_ROLE)." },
+        "targetCollection": { "type": "string", "description": "Affected Firestore collection." },
+        "targetId": { "type": "string", "description": "Affected document ID." },
+        "details": { "type": "string", "description": "Human-readable audit summary." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["actorId", "actorEmail", "action", "targetCollection", "targetId", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and unit/language/theme settings."
+    },
+    "/users/{userId}/saved_locations/{locationId}": {
+      "schema": { "$ref": "#/entities/SavedLocation" },
+      "description": "Per-user saved favorite weather locations."
+    },
+    "/users/{userId}/agriculture_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/AgricultureProfile" },
+      "description": "Per-user crop and field profiles for Agriculture Mode."
+    },
+    "/users/{userId}/ai_quota/{dateKey}": {
+      "schema": { "$ref": "#/entities/AiDailyQuota" },
+      "description": "Per-account daily AI usage quota (20/day) persisted in Cloud Firestore."
+    },
+    "/users/{userId}/ai_chats/{sessionId}": {
+      "schema": { "$ref": "#/entities/AiChatSession" },
+      "description": "Per-account synced Kaktarua AI chat history preserved across reinstalls and logins."
+    },
+    "/admin_roles/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Authoritative RBAC role assignments managed by Super Admin."
+    },
+    "/forecasts/{forecastId}": {
+      "schema": { "$ref": "#/entities/ManualForecast" },
+      "description": "WeatherBird Meteorologist manual forecast bulletins."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/WeatherAlert" },
+      "description": "Official severe weather alerts and advisories."
+    },
+    "/weather_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/WeatherReport" },
+      "description": "WeatherBird community weather observations."
+    },
+    "/api_config/{providerId}": {
+      "schema": { "$ref": "#/entities/ApiProviderConfig" },
+      "description": "Non-secret weather API provider status and endpoint configuration."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable administrative and meteorological audit trail."
+    }
+  }
+}

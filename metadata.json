@@ -1,0 +1,6 @@
+{
+  "name": "Kaktarua",
+  "description": "Kaktarua (কাকতাড়ুয়া) - Native Java/XML Android weather forecasting, alerts, community reports, and weather models platform by Kaktarua WeatherBird (Rangpur Division, Bangladesh).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="70dp"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="4dp">
+
+        <TextView
+            android:id="@+id/tv_home_hour_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="এখন"
+            android:textColor="@color/home_brand_title"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/img_home_hour_icon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginVertical="8dp"
+            android:contentDescription="@string/wb_hourly_section_title"
+            android:src="@drawable/ic_weather_sun" />
+
+        <TextView
+            android:id="@+id/tv_home_hour_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="18°"
+            android:textColor="@color/md_on_surface"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/divider_home_hour"
+        android:layout_width="1dp"
+        android:layout_height="56dp"
+        android:background="@color/home_vertical_divider" />
+</LinearLayout>

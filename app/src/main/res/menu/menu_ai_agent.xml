@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_new_chat"
+        android:icon="@drawable/ic_add"
+        android:title="@string/ai_new_chat"
+        app:iconTint="@color/md_on_surface"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/action_chat_history"
+        android:icon="@drawable/ic_history"
+        android:title="@string/ai_chat_history"
+        app:iconTint="@color/md_on_surface"
+        app:showAsAction="always" />
+</menu>
