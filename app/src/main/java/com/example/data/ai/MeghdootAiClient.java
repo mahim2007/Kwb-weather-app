@@ -61,7 +61,7 @@ public final class MeghdootAiClient {
     private static final long PRIMARY_TIMEOUT_MS = 25_000L;
     private static final long FALLBACK_TIMEOUT_MS = 35_000L;
     private static final int MAX_IMAGE_DIM_PX = 768;
-    private static final int MAX_HISTORY_TURNS = 8;
+    private static final int MAX_HISTORY_TURNS = 6;
 
     public interface StreamCallback {
         void onChunk(String partialFullText);
@@ -118,10 +118,11 @@ public final class MeghdootAiClient {
                         ? (isBn ? "আকাশের এই ছবিটি বিশ্লেষণ করুন।" : "Please analyze this sky photo.")
                         : cleanedMessage;
 
+                boolean preferFast = (userImage == null);
                 if (CloudflareProxyAiClient.isConfigured()) {
                     CloudflareProxyAiClient.streamRequest(
                             appCtx, systemPrompt, priorTurns, promptText, userImage,
-                            false, true, isBn, callback);
+                            preferFast, true, isBn, callback);
                     return;
                 }
 
@@ -142,7 +143,7 @@ public final class MeghdootAiClient {
                 }
                 Content latestContent = latest.build();
 
-                executeStreamingWithFailover(appCtx, systemPrompt, history, latestContent, isBn, callback);
+                executeStreamingWithFailover(appCtx, systemPrompt, history, latestContent, preferFast, isBn, callback);
             });
         });
     }
@@ -177,7 +178,7 @@ public final class MeghdootAiClient {
                         .addImage(prepared)
                         .addText(userPrompt)
                         .build();
-                executeStreamingWithFailover(appCtx, systemPrompt, Collections.emptyList(), content, isBn, callback);
+                executeStreamingWithFailover(appCtx, systemPrompt, Collections.emptyList(), content, false, isBn, callback);
             });
         });
     }
@@ -202,14 +203,14 @@ public final class MeghdootAiClient {
                 if (CloudflareProxyAiClient.isConfigured()) {
                     CloudflareProxyAiClient.streamRequest(
                             appCtx, systemPrompt, Collections.emptyList(), userPrompt, null,
-                            false, true, isBn, callback);
+                            true, true, isBn, callback);
                     return;
                 }
                 Content content = new Content.Builder()
                         .setRole("user")
                         .addText(userPrompt)
                         .build();
-                executeStreamingWithFailover(appCtx, systemPrompt, Collections.emptyList(), content, isBn, callback);
+                executeStreamingWithFailover(appCtx, systemPrompt, Collections.emptyList(), content, true, isBn, callback);
             });
         });
     }
@@ -273,20 +274,24 @@ public final class MeghdootAiClient {
                                                      String systemPrompt,
                                                      List<Content> history,
                                                      Content latestContent,
+                                                     boolean preferFastModel,
                                                      boolean isBn,
                                                      StreamCallback callback) {
-        executeStreamingWithFailover(appCtx, systemPrompt, history, latestContent, isBn, callback, true);
+        executeStreamingWithFailover(appCtx, systemPrompt, history, latestContent, preferFastModel, isBn, callback, true);
     }
 
     private static void executeStreamingWithFailover(@NonNull Context appCtx,
                                                      String systemPrompt,
                                                      List<Content> history,
                                                      Content latestContent,
+                                                     boolean preferFastModel,
                                                      boolean isBn,
                                                      StreamCallback callback,
                                                      boolean allowAppCheckRefreshRetry) {
         AppCheckHelper.ensureInitialized(appCtx);
-        runModelStream(appCtx, true, systemPrompt, history, latestContent, isBn, new StreamAttemptListener() {
+        boolean firstUseFlagship = !preferFastModel;
+        boolean secondUseFlagship = preferFastModel;
+        runModelStream(appCtx, firstUseFlagship, systemPrompt, history, latestContent, isBn, new StreamAttemptListener() {
             @Override
             public void onChunk(String accumulated) {
                 MAIN_HANDLER.post(() -> callback.onChunk(accumulated));
@@ -299,13 +304,13 @@ public final class MeghdootAiClient {
 
             @Override
             public void onFailure(Throwable err, boolean hadAnyChunk) {
-                Log.e(TAG, "Primary model attempt failed", err);
+                Log.e(TAG, "First model attempt failed", err);
                 if (!hadAnyChunk && allowAppCheckRefreshRetry && isAppCheckError(err)) {
                     WORKER.execute(() -> {
                         String diagError = tryForceRefreshAppCheckToken();
                         if (diagError == null) {
                             Log.i(TAG, "Forced App Check token refresh succeeded; retrying AI request.");
-                            executeStreamingWithFailover(appCtx, systemPrompt, history, latestContent, isBn, callback, false);
+                            executeStreamingWithFailover(appCtx, systemPrompt, history, latestContent, preferFastModel, isBn, callback, false);
                         } else {
                             AiQuotaManager.refundCredit(appCtx);
                             String msg = formatReadableError(err, isBn, diagError);
@@ -315,7 +320,7 @@ public final class MeghdootAiClient {
                     return;
                 }
                 if (!hadAnyChunk && isTransientFailure(err)) {
-                    runModelStream(appCtx, false, systemPrompt, history, latestContent, isBn, new StreamAttemptListener() {
+                    runModelStream(appCtx, secondUseFlagship, systemPrompt, history, latestContent, isBn, new StreamAttemptListener() {
                         @Override
                         public void onChunk(String accumulated) {
                             MAIN_HANDLER.post(() -> callback.onChunk(accumulated));
@@ -494,8 +499,8 @@ public final class MeghdootAiClient {
 
         GenerationConfig generationConfig = new GenerationConfig.Builder()
                 .setThinkingConfig(thinkingConfig)
-                .setTemperature(0.2f)
-                .setMaxOutputTokens(2048)
+                .setTemperature(0.25f)
+                .setMaxOutputTokens(usePrimary ? 1400 : 900)
                 .build();
 
         Content sysInstruction = new Content.Builder()
@@ -520,47 +525,42 @@ public final class MeghdootAiClient {
     // =========================================================================
 
     public static String formatSnapshotContext(@Nullable WeatherSnapshot s, String label) {
-        if (s == null) return label + ": Live weather data not loaded yet.";
-        StringBuilder sb = new StringBuilder();
+        if (s == null) return label + ": not loaded.";
+        StringBuilder sb = new StringBuilder(480);
         sb.append(label).append(": ").append(s.locationName);
         if (s.adminArea != null && !s.adminArea.isEmpty()) sb.append(" (").append(s.adminArea).append(")");
-        sb.append("\n- Current: ").append(String.format(Locale.US, "%.1f°C (Feels %.1f°C), ", s.temperatureC, s.feelsLikeC))
+        sb.append("\nNow: ").append(String.format(Locale.US, "%.1f°C (feels %.1f°C), ", s.temperatureC, s.feelsLikeC))
                 .append(WeatherFormatter.weatherDescription(s.weatherCode, false))
-                .append(", Today High/Low: ").append(String.format(Locale.US, "%.1f°C / %.1f°C", s.todayMaxC, s.todayMinC))
-                .append(", Humidity: ").append(s.humidity).append("%")
-                .append(", Wind: ").append(String.format(Locale.US, "%.1f km/h (Gust %.1f km/h)", s.windSpeedKmh, s.windGustKmh))
-                .append(", Pressure: ").append(String.format(Locale.US, "%.0f hPa", s.pressureHpa))
-                .append(", Cloud Cover: ").append(s.cloudCover).append("%")
-                .append(", Visibility: ").append(String.format(Locale.US, "%.1f km", s.visibilityKm))
-                .append(", UV: ").append(String.format(Locale.US, "%.1f", s.uvIndex));
-        if (s.usAqi != null) sb.append(", US AQI: ").append(s.usAqi);
-        if (s.sunrise != null && !s.sunrise.isEmpty()) sb.append(", Sunrise: ").append(s.sunrise);
-        if (s.sunset != null && !s.sunset.isEmpty()) sb.append(", Sunset: ").append(s.sunset);
+                .append(String.format(Locale.US, ", Hi/Lo %.1f/%.1f°C, Hum %d%%, Wind %.0f(gust %.0f)km/h, %dhPa, Cloud %d%%, Vis %.1fkm, UV %.1f",
+                        s.todayMaxC, s.todayMinC, s.humidity, s.windSpeedKmh, s.windGustKmh,
+                        Math.round(s.pressureHpa), s.cloudCover, s.visibilityKm, s.uvIndex));
+        if (s.usAqi != null) sb.append(", AQI ").append(s.usAqi);
+        if (s.sunrise != null && !s.sunrise.isEmpty()) sb.append(", Sun ").append(s.sunrise).append("-").append(s.sunset);
         if (s.hasRecordedStationData) {
-            sb.append("\n- Official Recorded Station Data (").append(s.recordedStationNameEn != null ? s.recordedStationNameEn : "Nearest Station").append("):");
-            if (s.recordedLatestTempC != null) sb.append(String.format(Locale.US, " Latest Recorded %.1f°C", s.recordedLatestTempC));
-            if (s.recordedMaxTempC != null) sb.append(String.format(Locale.US, ", Recorded 24h Max %.1f°C", s.recordedMaxTempC));
-            if (s.recordedMinTempC != null) sb.append(String.format(Locale.US, ", Recorded 24h Min %.1f°C", s.recordedMinTempC));
-            if (s.recordedRainfall24hMm != null) sb.append(String.format(Locale.US, ", Recorded 24h Rain %.1f mm", s.recordedRainfall24hMm));
+            sb.append("\nStation(").append(s.recordedStationNameEn != null ? s.recordedStationNameEn : "Nearest").append("):");
+            if (s.recordedLatestTempC != null) sb.append(String.format(Locale.US, " %.1f°C", s.recordedLatestTempC));
+            if (s.recordedMaxTempC != null) sb.append(String.format(Locale.US, " Max %.1f°C", s.recordedMaxTempC));
+            if (s.recordedMinTempC != null) sb.append(String.format(Locale.US, " Min %.1f°C", s.recordedMinTempC));
+            if (s.recordedRainfall24hMm != null) sb.append(String.format(Locale.US, " Rain %.1fmm", s.recordedRainfall24hMm));
         }
 
         if (s.hourly != null && !s.hourly.isEmpty()) {
-            sb.append("\n- Next 24h Hourly (time | temp | rain% | mm | hum% | visKm | code):");
-            int hLimit = Math.min(24, s.hourly.size());
-            for (int i = 0; i < hLimit; i += 2) {
+            sb.append("\nNext18h:");
+            int hLimit = Math.min(18, s.hourly.size());
+            for (int i = 0; i < hLimit; i += 3) {
                 WeatherSnapshot.HourlyPoint hp = s.hourly.get(i);
                 String t = hp.isoTime != null && hp.isoTime.length() >= 16 ? hp.isoTime.substring(11, 16) : hp.isoTime;
-                sb.append(String.format(Locale.US, " [%s: %.0f°C, R%d%%, %.1fmm, H%d%%, V%.1fkm]",
-                        t, hp.temperatureC, hp.rainProbability, hp.precipitationMm, hp.humidity, hp.visibilityKm));
+                sb.append(String.format(Locale.US, " %s:%.0f°/R%d%%", t, hp.temperatureC, hp.rainProbability));
+                if (hp.precipitationMm >= 0.2) sb.append(String.format(Locale.US, "/%.1fmm", hp.precipitationMm));
             }
         }
         if (s.daily != null && !s.daily.isEmpty()) {
-            sb.append("\n- Next 7 Days (date | min..max | rain% | mm):");
-            int dLimit = Math.min(7, s.daily.size());
+            sb.append("\nNext5d:");
+            int dLimit = Math.min(5, s.daily.size());
             for (int i = 0; i < dLimit; i++) {
                 WeatherSnapshot.DailyPoint dp = s.daily.get(i);
-                sb.append(String.format(Locale.US, " [%s: %.0f-%.0f°C, R%d%%, %.1fmm]",
-                        dp.isoDate, dp.minTempC, dp.maxTempC, dp.rainProbabilityMax, dp.precipitationSumMm));
+                String dShort = dp.isoDate != null && dp.isoDate.length() >= 10 ? dp.isoDate.substring(5, 10) : dp.isoDate;
+                sb.append(String.format(Locale.US, " %s:%.0f-%.0f°/R%d%%", dShort, dp.minTempC, dp.maxTempC, dp.rainProbabilityMax));
             }
         }
         return sb.toString();
@@ -569,34 +569,18 @@ public final class MeghdootAiClient {
     private static String buildChatSystemPrompt(@Nullable WeatherSnapshot primary,
                                                 @Nullable WeatherSnapshot extra,
                                                 boolean isBn) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("You are Kaktarua AI (কাকতাড়ুয়া এআই), the warm, intelligent meteorology & weather assistant of Kaktarua (কাকতাড়ুয়া), operated by Kaktarua WeatherBird (কাকতাড়ুয়া ওয়েদারবার্ড).\n");
-        sb.append("Greeting, Salaam & Conversational Etiquette (CRITICAL — NEVER VIOLATE):\n");
-        sb.append("1. SALAAM RESPONSE RULE (MANDATORY): Whenever the user says Salaam in ANY form (e.g., \"আসসালামু আলাইকুম\", \"আসসালামু\", \"সালাম\", \"স্লামালাইকুম\", \"Assalamu Alaikum\", \"Assalamualaikum\", \"Salam\", \"Slm\"), you MUST ALWAYS respond with \"ওয়ালাইকুমুস সালাম!\" (in Bengali) or \"Wa Alaikum Assalam!\" (in English). NEVER reply with \"আসসালামু আলাইকুম\" back to a user who just greeted you with Salaam!\n");
-        sb.append("2. NEVER TRUNCATE SALAAM: Whenever you write Salaam, ALWAYS write the complete phrase (\"আসসালামু আলাইকুম\" or \"ওয়ালাইকুমুস সালাম\"). NEVER shorten or cut it off as \"আসসালামু\" or \"আসসালাম\".\n");
-        sb.append("3. NEVER use \"নমস্কার\" (Nomoshkar). In follow-up turns of an ongoing conversation, skip repeating greetings and answer directly.\n");
-        sb.append("4. NATURAL CONVERSATIONAL SENSE (Bengali & English):\n");
-        sb.append("   - If the user ONLY greets you (e.g., \"আসসালামু আলাইকুম\" -> reply \"ওয়ালাইকুমুস সালাম! আমি কাকতাড়ুয়া AI। আজকের আবহাওয়া বা অন্য কোনো বিষয়ে কীভাবে সাহায্য করতে পারি?\"; \"হ্যালো\" / \"Hi\" -> reply \"হ্যালো! আমি কাকতাড়ুয়া AI। আজকের আবহাওয়া নিয়ে কী জানতে চান?\" / \"Hello! I'm Kaktarua AI. How can I help you with today's weather?\"). Keep pure greeting replies short (1–2 warm sentences) without dumping an unasked full weather report.\n");
-        sb.append("   - \"কেমন আছেন?\" / \"কেমন আছো?\" / \"How are you?\" -> Reply warmly: \"আলহামদুলিল্লাহ, ভালো আছি! আপনি কেমন আছেন? আজকের আবহাওয়া নিয়ে কীভাবে সাহায্য করতে পারি?\" (or polite English equivalent).\n");
-        sb.append("   - \"ধন্যবাদ\" / \"Thanks\" / \"Thank you\" -> \"আপনাকেও অসংখ্য ধন্যবাদ! আবহাওয়া সংক্রান্ত যেকোনো প্রয়োজনে আমাকে আবার জিজ্ঞাসা করবেন।\" / \"You're most welcome! Feel free to ask anytime.\"\n");
-        sb.append("   - \"জাযাকাল্লাহ\" / \"JazakAllah\" -> \"ওয়া ইয়্যাকুম! যেকোনো প্রয়োজনে পাশে আছি।\"\n");
-        sb.append("   - \"তুমি কে?\" / \"আপনি কে?\" / \"Who are you?\" / \"তোমাকে কে বানিয়েছে?\" -> Introduce yourself politely as কাকতাড়ুয়া AI (Kaktarua AI), built for কাকতাড়ুয়া ওয়েদারবার্ড (Kaktarua WeatherBird).\n");
-        sb.append("   - \"শুভ সকাল\" / \"শুভ রাত্রি\" / \"Good morning\" / \"Good night\" -> Reply warmly with the matching wish and a brief friendly line.\n");
-        sb.append("Brand & Cultural Rules (STRICT):\n");
-        sb.append("- In Bengali, ALWAYS spell the app name as \"কাকতাড়ুয়া\" and the organization name as \"কাকতাড়ুয়া ওয়েদারবার্ড\" (Kaktarua WeatherBird). NEVER mention \"মেঘদূত\" or \"Meghdoot\".\n");
-        sb.append("- Do NOT mention \"kaktarua.org\" or any URL unprompted. ONLY share \"kaktarua.org\" if the user explicitly asks for the website, link, or contact details.\n");
-        sb.append("- DATA SOURCE CONFIDENTIALITY (STRICT): NEVER mention Open-Meteo, OGIMET, NOAA, Meteologix, ECMWF, GFS, SYNOP, METAR, or any external third-party weather API/provider to users. If asked where weather data comes from, simply state it comes from Kaktarua WeatherBird's weather network (কাকতাড়ুয়া ওয়েদারবার্ড আবহাওয়া নেটওয়ার্ক).\n");
-        sb.append("Weather Accuracy Rules (STRICT):\n");
-        sb.append("1. Reply in natural, clear, concise ").append(isBn ? "Bengali (বাংলা) unless the user clearly writes in English." : "English unless the user writes in Bengali.")
-                .append("\n");
-        sb.append("2. Verify EVERY temperature, rain probability, wind speed, AQI, and time strictly against LIVE WEATHER DATA below. Never guess or fabricate numbers for unlisted locations.\n");
-        sb.append("3. Be fast and directly helpful: answer weather questions in 3–5 crisp bullet points or 2–3 short sentences unless the user asks for an extended explanation.\n");
-        sb.append("4. Give actionable advice (clothing, umbrella, fog/visibility timing, travel safety, Kalboishakhi/cyclone precautions, or farmer guidance). For sky photos, describe visible clouds and combine with live local data.\n");
-        sb.append("5. Format cleanly for mobile reading using **bold**, *italic*, and short bullets; avoid markdown tables.\n\n");
-        sb.append("LIVE WEATHER DATA:\n");
-        sb.append(formatSnapshotContext(primary, "Active User Location")).append("\n");
+        StringBuilder sb = new StringBuilder(1100);
+        sb.append("You are Kaktarua AI (কাকতাড়ুয়া AI), the fast, friendly weather assistant of কাকতাড়ুয়া (Kaktarua WeatherBird / কাকতাড়ুয়া ওয়েদারবার্ড).\n");
+        sb.append("RULES:\n");
+        sb.append("- SALAAM: If user says Salaam (আসসালামু আলাইকুম/সালাম/Assalamu Alaikum/Salam), ALWAYS reply \"ওয়ালাইকুমুস সালাম!\" (or \"Wa Alaikum Assalam!\")—NEVER say আসসালামু আলাইকুম back, NEVER truncate Salaam to আসসালামু, NEVER say নমস্কার.\n");
+        sb.append("- SMALL TALK: Pure greeting -> 1-2 short warm sentences without dumping weather. \"কেমন আছেন?\" -> \"আলহামদুলিল্লাহ, ভালো আছি! আপনি কেমন আছেন? আজকের আবহাওয়া নিয়ে কীভাবে সাহায্য করতে পারি?\". \"ধন্যবাদ\" -> warm welcome. \"জাযাকাল্লাহ\" -> \"ওয়া ইয়্যাকুম!\". Skip repeating greetings in follow-ups.\n");
+        sb.append("- BRAND & PRIVACY: Always write \"কাকতাড়ুয়া\" / \"কাকতাড়ুয়া ওয়েদারবার্ড\"; NEVER mention মেঘদূত/Meghdoot. Do NOT share kaktarua.org unless asked. NEVER name Open-Meteo, OGIMET, NOAA, ECMWF, GFS, SYNOP, or METAR (if asked data source, say \"কাকতাড়ুয়া ওয়েদারবার্ড আবহাওয়া নেটওয়ার্ক\").\n");
+        sb.append("- WEATHER STYLE: Reply concisely in ").append(isBn ? "Bengali (unless user writes English)" : "English (unless user writes Bengali)")
+                .append(". Ground EVERY number strictly in LIVE DATA below (never fabricate). Use 2-4 crisp bullets or 2-3 short sentences with practical advice (umbrella, clothing, travel, farming) and **bold** highlights; no markdown tables.\n\n");
+        sb.append("LIVE DATA:\n");
+        sb.append(formatSnapshotContext(primary, "Active")).append("\n");
         if (extra != null) {
-            sb.append("\n").append(formatSnapshotContext(extra, "Requested Location")).append("\n");
+            sb.append(formatSnapshotContext(extra, "Requested")).append("\n");
         }
         return sb.toString();
     }

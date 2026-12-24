@@ -22,7 +22,9 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.example.R;
+import com.example.data.ai.AiQuotaManager;
 import com.example.data.ai.AppCheckHelper;
+import com.example.data.ai.CloudflareProxyAiClient;
 import com.example.data.firebase.GoogleAuthHelper;
 import com.example.data.prefs.PreferencesManager;
 import com.example.databinding.ActivityMainBinding;
@@ -99,9 +101,16 @@ public class MainActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(MainWeatherViewModel.class);
 
+        // Pre-warm AI edge TLS socket & cloud quota early so first AI chat reply starts in ~1s
+        CloudflareProxyAiClient.warmUpAsync();
+        AiQuotaManager.syncFromCloud(this, null);
+
         // Silent auto sign-in for returning Google accounts (never blocks guest weather usage)
         GoogleAuthHelper.attemptSilentSignIn(this,
-                () -> viewModel.refreshCloudDataIfSignedIn(),
+                () -> {
+                    viewModel.refreshCloudDataIfSignedIn();
+                    AiQuotaManager.syncFromCloud(this, null);
+                },
                 () -> viewModel.refreshCloudDataIfSignedIn());
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

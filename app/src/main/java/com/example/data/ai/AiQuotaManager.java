@@ -10,6 +10,7 @@ import androidx.annotation.Nullable;
 
 import com.example.R;
 import com.example.data.firebase.FirestoreErrorHandler;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentReference;
@@ -29,6 +30,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Account-bound, Cloud Firestore–backed AI daily quota manager (20 requests/day per Google account).
@@ -43,7 +47,7 @@ public final class AiQuotaManager {
     public static final int DAILY_LIMIT = 20;
     public static final int LOW_QUOTA_THRESHOLD = 3;
     public static final int MAX_PROMPT_CHARS = 500;
-    private static final long COOLDOWN_MS = 4_000L;
+    private static final long COOLDOWN_MS = 1_500L;
     private static final long CACHE_TTL_MS = 3L * 60L * 60L * 1000L; // 3 hours
     private static final int MAX_CACHE_ENTRIES = 24;
 
@@ -53,6 +57,7 @@ public final class AiQuotaManager {
     private static final Object LOCK = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Set<String> SESSION_SYNCED_KEYS = Collections.synchronizedSet(new HashSet<>());
+    private static final ExecutorService CLOUD_SYNC_EXECUTOR = Executors.newSingleThreadExecutor();
 
     private AiQuotaManager() {}
 
@@ -199,15 +204,19 @@ public final class AiQuotaManager {
         }
 
         String today = todayBangladeshDateKey();
+        String sessionKey = uid + "|" + today;
         long now = System.currentTimeMillis();
 
-        // Fast local cooldown & already-known exhaustion check before hitting Firestore
+        // Fast local cooldown & already-synced 0ms optimistic acquisition before hitting Firestore
+        boolean fastPathGranted = false;
+        int fastPathRemaining = 0;
         synchronized (LOCK) {
             SharedPreferences prefs = quotaPrefs(appCtx);
             int localUsed = readLocalUsedLocked(prefs, uid, today);
             long lastTs = prefs.getLong(keyLastTs(uid), 0L);
+            boolean alreadySynced = SESSION_SYNCED_KEYS.contains(sessionKey);
 
-            if (SESSION_SYNCED_KEYS.contains(uid + "|" + today) && localUsed >= DAILY_LIMIT) {
+            if (alreadySynced && localUsed >= DAILY_LIMIT) {
                 String msg = buildExhaustedMessage(isBn);
                 MAIN.post(() -> callback.onResult(new AcquireResult(false, false, true, false, 0, msg)));
                 return;
@@ -223,8 +232,24 @@ public final class AiQuotaManager {
                 MAIN.post(() -> callback.onResult(new AcquireResult(false, false, false, true, rem, msg)));
                 return;
             }
+
+            if (alreadySynced && localUsed < DAILY_LIMIT) {
+                int nextLocalUsed = Math.min(DAILY_LIMIT, localUsed + 1);
+                writeLocalUsedLocked(prefs, uid, today, nextLocalUsed, now);
+                fastPathGranted = true;
+                fastPathRemaining = Math.max(0, DAILY_LIMIT - nextLocalUsed);
+            }
         }
 
+        if (fastPathGranted) {
+            // Dispatch AI request immediately (0ms wait) and commit authoritative Firestore increment in parallel
+            final int rem = fastPathRemaining;
+            callback.onResult(new AcquireResult(true, false, false, false, rem, null));
+            CLOUD_SYNC_EXECUTOR.execute(() -> commitCloudIncrementBlocking(appCtx, uid, today));
+            return;
+        }
+
+        // First request before cloud sync completes (e.g., right after Clear App Data): verify server-side
         String path = "users/" + uid + "/ai_quota/" + today;
         FirebaseFirestore db = getFirestore(appCtx);
         DocumentReference docRef = db.collection("users").document(uid)
@@ -257,7 +282,7 @@ public final class AiQuotaManager {
             synchronized (LOCK) {
                 writeLocalUsedLocked(quotaPrefs(appCtx), uid, today, safeUsed, System.currentTimeMillis());
             }
-            SESSION_SYNCED_KEYS.add(uid + "|" + today);
+            SESSION_SYNCED_KEYS.add(sessionKey);
             int remaining = Math.max(0, DAILY_LIMIT - safeUsed);
             MAIN.post(() -> callback.onResult(new AcquireResult(true, false, false, false, remaining, null)));
         }).addOnFailureListener(err -> {
@@ -265,7 +290,7 @@ public final class AiQuotaManager {
                 synchronized (LOCK) {
                     writeLocalUsedLocked(quotaPrefs(appCtx), uid, today, DAILY_LIMIT, null);
                 }
-                SESSION_SYNCED_KEYS.add(uid + "|" + today);
+                SESSION_SYNCED_KEYS.add(sessionKey);
                 String msg = buildExhaustedMessage(isBn);
                 MAIN.post(() -> callback.onResult(new AcquireResult(false, false, true, false, 0, msg)));
                 return;
@@ -277,6 +302,54 @@ public final class AiQuotaManager {
             int rem = getRemainingCredits(appCtx);
             MAIN.post(() -> callback.onResult(new AcquireResult(false, false, false, false, rem, msg)));
         });
+    }
+
+    private static void commitCloudIncrementBlocking(@NonNull Context appCtx,
+                                                     @NonNull String uid,
+                                                     @NonNull String today) {
+        String path = "users/" + uid + "/ai_quota/" + today;
+        try {
+            FirebaseFirestore db = getFirestore(appCtx);
+            DocumentReference docRef = db.collection("users").document(uid)
+                    .collection("ai_quota").document(today);
+            Integer nextUsed = Tasks.await(db.runTransaction(transaction -> {
+                DocumentSnapshot snap = transaction.get(docRef);
+                int serverUsed = snap.exists() ? readIntField(snap.get("usedCount")) : 0;
+                if (serverUsed >= DAILY_LIMIT) {
+                    throw new QuotaExhaustedSentinel();
+                }
+                int updated = serverUsed + 1;
+                if (!snap.exists()) {
+                    Map<String, Object> createData = new HashMap<>();
+                    createData.put("userId", uid);
+                    createData.put("dateKey", today);
+                    createData.put("usedCount", updated);
+                    createData.put("createdAt", FieldValue.serverTimestamp());
+                    createData.put("updatedAt", FieldValue.serverTimestamp());
+                    transaction.set(docRef, createData);
+                } else {
+                    Map<String, Object> updateData = new HashMap<>();
+                    updateData.put("usedCount", updated);
+                    updateData.put("updatedAt", FieldValue.serverTimestamp());
+                    transaction.update(docRef, updateData);
+                }
+                return updated;
+            }), 12, TimeUnit.SECONDS);
+            if (nextUsed != null) {
+                int safeUsed = Math.max(1, Math.min(DAILY_LIMIT, nextUsed));
+                synchronized (LOCK) {
+                    writeLocalUsedLocked(quotaPrefs(appCtx), uid, today, safeUsed, null);
+                }
+            }
+        } catch (Exception err) {
+            if (isQuotaExhaustedError(err)) {
+                synchronized (LOCK) {
+                    writeLocalUsedLocked(quotaPrefs(appCtx), uid, today, DAILY_LIMIT, null);
+                }
+            } else {
+                FirestoreErrorHandler.handleFirestoreError(err, FirestoreErrorHandler.OperationType.WRITE, path);
+            }
+        }
     }
 
     /**
@@ -297,30 +370,33 @@ public final class AiQuotaManager {
             }
         }
 
-        String path = "users/" + uid + "/ai_quota/" + today;
-        FirebaseFirestore db = getFirestore(appCtx);
-        DocumentReference docRef = db.collection("users").document(uid)
-                .collection("ai_quota").document(today);
-
-        db.runTransaction(transaction -> {
-            DocumentSnapshot snap = transaction.get(docRef);
-            if (!snap.exists()) return 0;
-            int serverUsed = readIntField(snap.get("usedCount"));
-            if (serverUsed <= 0) return 0;
-            int nextUsed = serverUsed - 1;
-            Map<String, Object> updateData = new HashMap<>();
-            updateData.put("usedCount", nextUsed);
-            updateData.put("updatedAt", FieldValue.serverTimestamp());
-            transaction.update(docRef, updateData);
-            return nextUsed;
-        }).addOnSuccessListener(updatedUsed -> {
-            if (updatedUsed != null) {
-                synchronized (LOCK) {
-                    writeLocalUsedLocked(quotaPrefs(appCtx), uid, today, Math.max(0, updatedUsed), 0L);
+        CLOUD_SYNC_EXECUTOR.execute(() -> {
+            String path = "users/" + uid + "/ai_quota/" + today;
+            try {
+                FirebaseFirestore db = getFirestore(appCtx);
+                DocumentReference docRef = db.collection("users").document(uid)
+                        .collection("ai_quota").document(today);
+                Integer updatedUsed = Tasks.await(db.runTransaction(transaction -> {
+                    DocumentSnapshot snap = transaction.get(docRef);
+                    if (!snap.exists()) return 0;
+                    int serverUsed = readIntField(snap.get("usedCount"));
+                    if (serverUsed <= 0) return 0;
+                    int nextUsed = serverUsed - 1;
+                    Map<String, Object> updateData = new HashMap<>();
+                    updateData.put("usedCount", nextUsed);
+                    updateData.put("updatedAt", FieldValue.serverTimestamp());
+                    transaction.update(docRef, updateData);
+                    return nextUsed;
+                }), 12, TimeUnit.SECONDS);
+                if (updatedUsed != null) {
+                    synchronized (LOCK) {
+                        writeLocalUsedLocked(quotaPrefs(appCtx), uid, today, Math.max(0, updatedUsed), 0L);
+                    }
                 }
+            } catch (Exception err) {
+                FirestoreErrorHandler.handleFirestoreError(err, FirestoreErrorHandler.OperationType.UPDATE, path);
             }
-        }).addOnFailureListener(err ->
-                FirestoreErrorHandler.handleFirestoreError(err, FirestoreErrorHandler.OperationType.UPDATE, path));
+        });
     }
 
     public static int getRemainingCredits(@NonNull Context context) {

@@ -51,19 +51,23 @@ public final class CloudflareProxyAiClient {
     private static final MediaType JSON_MEDIA = MediaType.get("application/json; charset=utf-8");
 
     private static final long CAPABILITY_TTL_MS = 15 * 60 * 1000L;
+    private static final long SOCKET_WARMUP_INTERVAL_MS = 45_000L;
     private static volatile long capabilityCheckedAt = 0L;
+    private static volatile long lastWarmupAt = 0L;
     private static volatile boolean workerSupportsGemini4 = false;
     private static volatile boolean workerSupportsSynopEdge = false;
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final OkHttpClient HTTP_CLIENT = new OkHttpClient.Builder()
-            .connectTimeout(18, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(25, TimeUnit.SECONDS)
             .readTimeout(35, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build();
 
-    private static final OkHttpClient DISCOVERY_CLIENT = new OkHttpClient.Builder()
+    // Shares HTTP_CLIENT's exact ConnectionPool & Dispatcher so warmUpAsync() genuinely
+    // pre-opens the HTTP/2 TLS socket reused by POST /v1/stream!
+    private static final OkHttpClient DISCOVERY_CLIENT = HTTP_CLIENT.newBuilder()
             .connectTimeout(6, TimeUnit.SECONDS)
             .readTimeout(6, TimeUnit.SECONDS)
             .build();
@@ -135,20 +139,22 @@ public final class CloudflareProxyAiClient {
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
     /**
-     * Pre-warms the HTTP/2 TLS connection and caches Worker capabilities asynchronously
-     * when the AI screen opens so the user's first message streams immediately.
+     * Pre-warms the shared HTTP/2 TLS connection pool and caches Worker capabilities asynchronously
+     * so the user's very first chat message skips DNS + TCP + TLS handshake (~300–600ms saved).
      */
     public static void warmUpAsync() {
         String baseUrl = getProxyBaseUrl();
         if (baseUrl == null) return;
         long now = System.currentTimeMillis();
-        if (capabilityCheckedAt > 0L && (now - capabilityCheckedAt) < CAPABILITY_TTL_MS) {
+        boolean capabilityFresh = capabilityCheckedAt > 0L && (now - capabilityCheckedAt) < CAPABILITY_TTL_MS;
+        boolean socketFresh = lastWarmupAt > 0L && (now - lastWarmupAt) < SOCKET_WARMUP_INTERVAL_MS;
+        if (capabilityFresh && socketFresh) {
             return;
         }
         if (discoveryInFlight.compareAndSet(false, true)) {
             WARMUP_EXECUTOR.execute(() -> {
                 try {
-                    ensureCapabilitiesDiscovered(baseUrl);
+                    fetchWorkerHealthAndWarmSocket(baseUrl);
                 } finally {
                     discoveryInFlight.set(false);
                 }
@@ -161,12 +167,18 @@ public final class CloudflareProxyAiClient {
         if (capabilityCheckedAt > 0L && (now - capabilityCheckedAt) < CAPABILITY_TTL_MS) {
             return;
         }
+        fetchWorkerHealthAndWarmSocket(baseUrl);
+    }
+
+    private static void fetchWorkerHealthAndWarmSocket(@NonNull String baseUrl) {
+        long now = System.currentTimeMillis();
         try {
             Request req = new Request.Builder()
                     .url(baseUrl + "/")
                     .get()
                     .build();
             try (Response resp = DISCOVERY_CLIENT.newCall(req).execute()) {
+                lastWarmupAt = System.currentTimeMillis();
                 if (resp.isSuccessful() && resp.body() != null) {
                     String json = resp.body().string();
                     JSONObject obj = new JSONObject(json);
@@ -221,15 +233,18 @@ public final class CloudflareProxyAiClient {
         String targetModel = (!preferFastModel && workerSupportsGemini4)
                 ? MODEL_LATEST_PRIMARY
                 : MODEL_FAST_FALLBACK;
+        String fallbackModel = MODEL_FAST_FALLBACK.equals(targetModel)
+                ? (workerSupportsGemini4 ? MODEL_LATEST_PRIMARY : null)
+                : MODEL_FAST_FALLBACK;
 
         boolean ok = executeSingleStreamAttempt(
                 endpoint, targetModel, systemPrompt, priorTurns, userText, userImage,
-                isBn, callback, !MODEL_FAST_FALLBACK.equals(targetModel));
+                isBn, callback, fallbackModel != null);
 
-        if (!ok && !MODEL_FAST_FALLBACK.equals(targetModel)) {
-            Log.w(TAG, "Primary model " + targetModel + " failed transiently; falling back to " + MODEL_FAST_FALLBACK);
+        if (!ok && fallbackModel != null) {
+            Log.w(TAG, "Primary model " + targetModel + " failed transiently; falling back to " + fallbackModel);
             boolean fallbackOk = executeSingleStreamAttempt(
-                    endpoint, MODEL_FAST_FALLBACK, systemPrompt, priorTurns, userText, userImage,
+                    endpoint, fallbackModel, systemPrompt, priorTurns, userText, userImage,
                     isBn, callback, false);
             if (!fallbackOk && refundOnFailure) {
                 AiQuotaManager.refundCredit(appCtx);
@@ -353,7 +368,7 @@ public final class CloudflareProxyAiClient {
 
         JSONArray contents = new JSONArray();
         if (priorTurns != null) {
-            int startIdx = Math.max(0, priorTurns.size() - 8);
+            int startIdx = Math.max(0, priorTurns.size() - 6);
             for (int i = startIdx; i < priorTurns.size(); i++) {
                 MeghdootAiClient.ChatTurn turn = priorTurns.get(i);
                 if (turn.text == null || turn.text.trim().isEmpty()) continue;
@@ -368,7 +383,7 @@ public final class CloudflareProxyAiClient {
         if (userImage != null) {
             Bitmap prepared = MeghdootAiClient.prepareBitmap(userImage);
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            prepared.compress(Bitmap.CompressFormat.JPEG, 80, baos);
+            prepared.compress(Bitmap.CompressFormat.JPEG, 78, baos);
             String base64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
             JSONObject inlineData = new JSONObject()
                     .put("mimeType", "image/jpeg")
@@ -384,7 +399,7 @@ public final class CloudflareProxyAiClient {
         root.put("contents", contents);
 
         JSONObject genConfig = new JSONObject();
-        genConfig.put("maxOutputTokens", 2048);
+        genConfig.put("maxOutputTokens", userImage == null ? 900 : 1400);
         genConfig.put("temperature", 0.25);
         String thinkingLevel = MODEL_FAST_FALLBACK.equals(modelName) ? "MINIMAL" : "LOW";
         genConfig.put("thinkingConfig", new JSONObject().put("thinkingLevel", thinkingLevel));

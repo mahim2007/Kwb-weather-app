@@ -564,7 +564,7 @@ public class AiAgentActivity extends AppCompatActivity {
                         aiBubble.text = partialFullText;
                         aiBubble.streaming = true;
                         aiBubble.error = false;
-                        chatAdapter.notifyItemChanged(aiIndex);
+                        chatAdapter.notifyItemChanged(aiIndex, ChatAdapter.PAYLOAD_STREAM_CHUNK);
                         binding.rvChat.scrollToPosition(aiIndex);
                     }
 
@@ -679,6 +679,8 @@ public class AiAgentActivity extends AppCompatActivity {
     }
 
     private static class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
+        static final String PAYLOAD_STREAM_CHUNK = "stream_chunk";
+
         private final List<ChatUiMessage> items;
         private final Runnable onRetry;
         private final CopyListener onCopy;
@@ -694,6 +696,17 @@ public class AiAgentActivity extends AppCompatActivity {
         public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_ai_message, parent, false);
             return new VH(v);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull VH h, int position, @NonNull List<Object> payloads) {
+            if (!payloads.isEmpty() && payloads.contains(PAYLOAD_STREAM_CHUNK)) {
+                ChatUiMessage m = items.get(position);
+                h.tvAi.setText(MarkdownFormatter.format(m.text));
+                h.progress.setVisibility(m.streaming ? View.VISIBLE : View.GONE);
+                return;
+            }
+            super.onBindViewHolder(h, position, payloads);
         }
 
         @Override
