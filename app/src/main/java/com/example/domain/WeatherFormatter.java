@@ -119,6 +119,53 @@ public final class WeatherFormatter {
         return isBn ? usAqi + " (বিপজ্জনক)" : usAqi + " (Hazardous)";
     }
 
+    /**
+     * Compact 1-line AQI badge label guaranteed not to truncate on narrow phones.
+     */
+    public static String aqiCompactLabel(Integer usAqi, boolean isBn) {
+        if (usAqi == null) return isBn ? "তথ্য নেই" : "N/A";
+        if (usAqi <= 50) return usAqi + (isBn ? " • ভালো" : " • Good");
+        if (usAqi <= 100) return usAqi + (isBn ? " • মাঝারি" : " • Moderate");
+        if (usAqi <= 150) return usAqi + (isBn ? " • সতর্কতা" : " • Sensitive");
+        if (usAqi <= 200) return usAqi + (isBn ? " • অস্বাস্থ্যকর" : " • Unhealthy");
+        if (usAqi <= 300) return usAqi + (isBn ? " • খুব খারাপ" : " • Very Poor");
+        return usAqi + (isBn ? " • বিপজ্জনক" : " • Hazardous");
+    }
+
+    public static String uvCategoryLabel(double uv, boolean isBn) {
+        if (uv < 3.0) return isBn ? "কম" : "Low";
+        if (uv < 6.0) return isBn ? "মাঝারি" : "Moderate";
+        if (uv < 8.0) return isBn ? "বেশি" : "High";
+        if (uv < 11.0) return isBn ? "অতি বেশি" : "Very High";
+        return isBn ? "চরম" : "Extreme";
+    }
+
+    /**
+     * Converts "yyyy-MM-dd" into clean human-readable Bengali ("২৪ ডিসেম্বর ২০২৬") or English ("24 Dec 2026").
+     */
+    public static String formatReadableDateFromIso(String isoDate, boolean isBn) {
+        if (isoDate == null || isoDate.length() < 10) return isoDate != null ? isoDate : "";
+        try {
+            Date d = new SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(isoDate.substring(0, 10));
+            if (d == null) return isoDate;
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.setTime(d);
+            int day = cal.get(java.util.Calendar.DAY_OF_MONTH);
+            int month = cal.get(java.util.Calendar.MONTH);
+            int year = cal.get(java.util.Calendar.YEAR);
+            if (isBn) {
+                String[] bnMonths = {"জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+                        "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"};
+                String raw = day + " " + bnMonths[month] + " " + year;
+                return CardSummaryGenerator.toBanglaDigits(raw);
+            } else {
+                return new SimpleDateFormat("dd MMM yyyy", Locale.US).format(d);
+            }
+        } catch (Exception ignored) {
+            return isoDate;
+        }
+    }
+
     public static String formatIsoHour(String isoTime) {
         if (isoTime == null || isoTime.length() < 16) return "--:--";
         return isoTime.substring(11, 16);

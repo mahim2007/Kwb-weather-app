@@ -105,7 +105,7 @@ public class OpenMeteoProvider implements WeatherProvider {
                         .execute();
 
                 if (!resp.isSuccessful() || resp.body() == null || resp.body().current == null) {
-                    throw new IOException("Open-Meteo HTTP " + resp.code());
+                    throw new IOException("Weather service unavailable (HTTP " + resp.code() + ")");
                 }
 
                 WeatherApiModels.AirQualityResponse aqiResp = null;
@@ -212,7 +212,7 @@ public class OpenMeteoProvider implements WeatherProvider {
                 dp.precipitationSumMm = safeDouble(body.daily.precipitationSum, i, 0.0);
                 dp.windSpeedMaxKmh = safeDouble(body.daily.windSpeed10mMax, i, 0.0);
                 dp.uvIndexMax = safeDouble(body.daily.uvIndexMax, i, 0.0);
-                dp.avgHumidity = s.humidity;
+                dp.avgHumidity = computeDailyAvgHumidity(body.hourly, dp.isoDate, s.humidity);
                 dp.sunrise = safeString(body.daily.sunrise, i, "--:--");
                 dp.sunset = safeString(body.daily.sunset, i, "--:--");
                 dp.extendedUncertain = i >= 7;
@@ -265,7 +265,7 @@ public class OpenMeteoProvider implements WeatherProvider {
         Response<WeatherApiModels.RainViewerResponse> resp = rainViewerApi.getWeatherMaps().execute();
         if (!resp.isSuccessful() || resp.body() == null || resp.body().radar == null
                 || resp.body().radar.past == null || resp.body().radar.past.isEmpty()) {
-            throw new IOException("RainViewer radar frames unavailable");
+            throw new IOException("Live radar frames temporarily unavailable");
         }
         List<WeatherApiModels.RainViewerFrame> past = resp.body().radar.past;
         WeatherApiModels.RainViewerFrame latest = past.get(past.size() - 1);
@@ -297,5 +297,23 @@ public class OpenMeteoProvider implements WeatherProvider {
     private String safeString(List<String> list, int idx, String def) {
         if (list == null || idx < 0 || idx >= list.size() || list.get(idx) == null) return def;
         return list.get(idx);
+    }
+
+    private int computeDailyAvgHumidity(WeatherApiModels.HourlyData hourly, String isoDate, int fallback) {
+        if (hourly == null || hourly.time == null || hourly.relativeHumidity2m == null || isoDate == null) {
+            return fallback;
+        }
+        int sum = 0;
+        int count = 0;
+        int limit = Math.min(hourly.time.size(), hourly.relativeHumidity2m.size());
+        for (int i = 0; i < limit; i++) {
+            String t = hourly.time.get(i);
+            Integer h = hourly.relativeHumidity2m.get(i);
+            if (t != null && t.startsWith(isoDate) && h != null) {
+                sum += h;
+                count++;
+            }
+        }
+        return count > 0 ? Math.round((float) sum / count) : fallback;
     }
 }

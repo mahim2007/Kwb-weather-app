@@ -112,10 +112,22 @@ public class WeatherRepository {
                         return;
                     }
                 }
-                String msg = netErr.getMessage() != null ? netErr.getMessage() : "Unable to load weather data.";
+                String msg = sanitizeUserError(netErr.getMessage(), "Unable to load weather data. Please check your internet connection.");
                 mainHandler.post(() -> callback.onError(msg));
             }
         });
+    }
+
+    private String sanitizeUserError(String raw, String fallback) {
+        if (raw == null || raw.trim().isEmpty()) return fallback;
+        String lower = raw.toLowerCase(Locale.ROOT);
+        if (lower.contains("open-meteo") || lower.contains("rainviewer")
+                || lower.contains("ogimet") || lower.contains("aviationweather")
+                || lower.contains("meteologix") || lower.contains("unable to resolve host")
+                || lower.contains("failed to connect") || lower.contains("timeout")) {
+            return fallback;
+        }
+        return raw;
     }
 
     public WeatherSnapshot loadWeatherBlocking(String locationName, String adminArea, String country,
@@ -163,6 +175,8 @@ public class WeatherRepository {
             s.recordedMinTempC = obs.recordedMinC;
             s.recordedRainfall24hMm = obs.rainfall24hMm;
             s.recordedObsAtMillis = obs.latestObsUtcMillis;
+            s.recordedMaxAtMillis = obs.recordedMaxUtcMillis;
+            s.recordedMinAtMillis = obs.recordedMinUtcMillis;
 
             // Calibrate today's recorded High / Low for nearby stations (<= 48 km)
             if (match.distanceKm <= 48.0) {
@@ -235,7 +249,8 @@ public class WeatherRepository {
                 List<WeatherApiModels.GeocodingResult> results = provider.searchLocations(query, lang);
                 mainHandler.post(() -> callback.onSuccess(results));
             } catch (Exception e) {
-                mainHandler.post(() -> callback.onError(e.getMessage() != null ? e.getMessage() : "Search unavailable"));
+                String msg = sanitizeUserError(e.getMessage(), "Search unavailable");
+                mainHandler.post(() -> callback.onError(msg));
             }
         });
     }
@@ -247,7 +262,8 @@ public class WeatherRepository {
                 WeatherApiModels.HistoricalArchiveResponse resp = provider.fetchHistoricalWeather(lat, lon, startDate, endDate);
                 mainHandler.post(() -> callback.onSuccess(resp));
             } catch (Exception e) {
-                mainHandler.post(() -> callback.onError(e.getMessage() != null ? e.getMessage() : "Historical archive unavailable"));
+                String msg = sanitizeUserError(e.getMessage(), "Historical archive unavailable");
+                mainHandler.post(() -> callback.onError(msg));
             }
         });
     }
@@ -258,7 +274,8 @@ public class WeatherRepository {
                 String url = provider.fetchLatestRainViewerTileTemplate();
                 mainHandler.post(() -> callback.onSuccess(url));
             } catch (Exception e) {
-                mainHandler.post(() -> callback.onError(e.getMessage() != null ? e.getMessage() : "Radar unavailable"));
+                String msg = sanitizeUserError(e.getMessage(), "Radar unavailable");
+                mainHandler.post(() -> callback.onError(msg));
             }
         });
     }

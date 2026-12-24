@@ -17,6 +17,11 @@
         app:title="@string/view_all_metrics"
         app:titleTextColor="@color/md_on_surface" />
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/md_outline_variant" />
+
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -27,136 +32,375 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="24dp">
+            android:paddingBottom="28dp">
 
+            <!-- 1. Hero Summary Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/md_surface"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/home_card_stroke"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="18dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/tv_detail_location"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/md_on_surface"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                    <ImageView
+                        android:id="@+id/img_detail_icon"
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:contentDescription="@string/view_all_metrics"
+                        android:src="@drawable/ic_weather_sun" />
 
-                    <TextView
-                        android:id="@+id/tv_detail_summary"
-                        android:layout_width="match_parent"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textColor="@color/md_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tv_detail_source"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textColor="@color/md_on_surface_variant"
-                        android:textSize="12sp" />
+                        <TextView
+                            android:id="@+id/tv_detail_location"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/home_brand_title"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_detail_summary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/md_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_detail_source"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/md_on_surface_variant"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 2. Atmospheric Metrics Bento Grid -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="@color/md_surface"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/home_card_stroke"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="16dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Atmospheric Metrics"
-                        android:textColor="@color/md_primary"
-                        android:textSize="15sp"
+                        android:text="@string/detail_atmosphere_title"
+                        android:textColor="@color/home_brand_title"
+                        android:textSize="14.5sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tv_metrics_body"
+                    <!-- Row 1: Feels Like | High/Low -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="6dp"
-                        android:textColor="@color/md_on_surface"
-                        android:textSize="14sp" />
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_feels_like_label" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_feels" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/detail_hi_lo_label" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_hilo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="10dp" android:background="@color/home_vertical_divider" />
+
+                    <!-- Row 2: Humidity | Dew Point -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_humidity" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_humidity" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_dew_point" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_dew" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="10dp" android:background="@color/home_vertical_divider" />
+
+                    <!-- Row 3: Wind | Wind Gusts -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_wind" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_wind" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_wind_gust" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_gust" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="10dp" android:background="@color/home_vertical_divider" />
+
+                    <!-- Row 4: Pressure | Visibility -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_pressure" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_pressure" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_visibility" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_visibility" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="10dp" android:background="@color/home_vertical_divider" />
+
+                    <!-- Row 5: UV Index | Cloud & Rain -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_uv" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_uv" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_cloud_cover" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_cloud_rain" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 3. Sun & Moon Astronomy Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="@color/md_surface"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/home_card_stroke"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="16dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Sun &amp; Moon Astronomy"
-                        android:textColor="@color/md_primary"
-                        android:textSize="15sp"
+                        android:text="@string/detail_astronomy_title"
+                        android:textColor="@color/home_brand_title"
+                        android:textSize="14.5sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tv_astronomy_body"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="6dp"
-                        android:textColor="@color/md_on_surface"
-                        android:textSize="14sp" />
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_sunrise" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_sunrise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_sunset" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_sunset" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="10dp" android:background="@color/home_vertical_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_moonrise" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_moonrise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_moonset" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_moonset" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="10dp" android:background="@color/home_vertical_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/detail_lunar_phase" android:textColor="@color/md_on_surface_variant" android:textSize="12sp" />
+                        <TextView android:id="@+id/tv_d_moon_phase" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="@color/home_brand_title" android:textSize="13.5sp" android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- 4. Air Quality Breakdown Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp">
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="@color/md_surface"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/home_card_stroke"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="16dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/metric_aqi"
-                        android:textColor="@color/md_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tv_aqi_body"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="6dp"
-                        android:textColor="@color/md_on_surface"
-                        android:textSize="14sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/detail_aqi_title"
+                            android:textColor="@color/home_brand_title"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_d_aqi_pill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_wb_brand_pill"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="--"
+                            android:textColor="@color/home_link_blue"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PM2.5" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_pm25" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PM10" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_pm10" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="10dp" android:background="@color/home_vertical_divider" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="O₃" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_ozone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NO₂" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tv_d_no2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

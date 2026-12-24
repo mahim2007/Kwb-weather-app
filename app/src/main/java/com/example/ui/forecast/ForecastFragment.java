@@ -223,7 +223,7 @@ public class ForecastFragment extends Fragment {
                 new WeatherRepository.ResultCallback<WeatherApiModels.HistoricalArchiveResponse>() {
                     @Override
                     public void onSuccess(WeatherApiModels.HistoricalArchiveResponse data) {
-                        if (binding == null) return;
+                        if (binding == null || !isAdded()) return;
                         binding.progressForecast.setVisibility(View.GONE);
                         List<ForecastSubTabAdapters.HistoricalDayItem> items = new ArrayList<>();
                         if (data != null && data.daily != null && data.daily.time != null) {
@@ -254,7 +254,7 @@ public class ForecastFragment extends Fragment {
 
                     @Override
                     public void onError(String message) {
-                        if (binding == null) return;
+                        if (binding == null || !isAdded()) return;
                         binding.progressForecast.setVisibility(View.GONE);
                         showFallbackMessage(
                                 prefs.isBengali() ? "আর্কাইভ লোড করা যায়নি" : "Historical archive unavailable",

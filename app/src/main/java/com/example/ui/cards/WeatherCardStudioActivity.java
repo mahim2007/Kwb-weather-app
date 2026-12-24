@@ -20,6 +20,7 @@ import com.example.data.remote.BangladeshBatchWeatherClient;
 import com.example.data.repository.WeatherRepository;
 import com.example.databinding.ActivityWeatherCardStudioBinding;
 import com.example.domain.CardSummaryGenerator;
+import com.example.ui.common.UiInsetsHelper;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.tabs.TabLayout;
 
@@ -73,6 +74,7 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityWeatherCardStudioBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        UiInsetsHelper.enableAndApplyInsets(this, binding.rootLayout);
 
         prefs = new PreferencesManager(this);
         repository = WeatherRepository.getInstance(this);
@@ -210,7 +212,7 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
         BangladeshBatchWeatherClient.DistrictWeatherData lowTarget = isLive
                 ? data.lowestLiveDistrict : data.lowestDistrict;
 
-        String modeTag = isLive ? "live" : "24h";
+        String modeTag = isLive ? "live" : "12h";
 
         String highSummary = CardSummaryGenerator.fromDistrictData(highTarget, true, isLive, isBn);
         Bitmap newHigh = WeatherCardRenderer.renderExtremeCard(
@@ -363,7 +365,7 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
                 WeatherCardStudioActivity.this, activeDistrictPlace, activeDistrictSnapshot,
                 batchData, activeTempMode, summary, prefs);
         replaceDistrictBitmap(bmp);
-        String modeTag = activeTempMode == WeatherCardRenderer.CardTempMode.LIVE_CURRENT ? "live" : "24h";
+        String modeTag = activeTempMode == WeatherCardRenderer.CardTempMode.LIVE_CURRENT ? "live" : "12h";
         districtFileTag = "kaktarua_" + modeTag + "_" + activeDistrictPlace.nameEn;
     }
 
@@ -559,7 +561,7 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
         Bitmap bmp = WeatherCardRenderer.renderDivisionCard(
                 WeatherCardStudioActivity.this, activeDivisionInfo, activeDivisionDistricts, activeTempMode, prefs);
         replaceDivisionBitmap(bmp);
-        String modeTag = activeTempMode == WeatherCardRenderer.CardTempMode.LIVE_CURRENT ? "live" : "24h";
+        String modeTag = activeTempMode == WeatherCardRenderer.CardTempMode.LIVE_CURRENT ? "live" : "12h";
         divisionFileTag = "kaktarua_division_" + modeTag + "_" + activeDivisionInfo.nameEn;
     }
 

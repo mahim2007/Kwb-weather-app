@@ -232,11 +232,11 @@
     <string name="cards_tab_division">বিভাগ কার্ড</string>
     <string name="cards_highest_section">দেশের সর্বোচ্চ তাপমাত্রার কার্ড</string>
     <string name="cards_lowest_section">দেশের সর্বনিম্ন তাপমাত্রার কার্ড</string>
-    <string name="cards_highest_section_24h">গত ২৪ ঘণ্টার সর্বোচ্চ তাপমাত্রার কার্ড</string>
-    <string name="cards_lowest_section_24h">গত ২৪ ঘণ্টার সর্বনিম্ন তাপমাত্রার কার্ড</string>
+    <string name="cards_highest_section_24h">গত ১২ ঘণ্টার সর্বোচ্চ তাপমাত্রার কার্ড</string>
+    <string name="cards_lowest_section_24h">গত ১২ ঘণ্টার সর্বনিম্ন তাপমাত্রার কার্ড</string>
     <string name="cards_highest_section_live">লাইভ সর্বোচ্চ তাপমাত্রার কার্ড</string>
     <string name="cards_lowest_section_live">লাইভ সর্বনিম্ন তাপমাত্রার কার্ড</string>
-    <string name="cards_filter_24h">২৪ ঘণ্টার সর্বোচ্চ-সর্বনিম্ন</string>
+    <string name="cards_filter_24h">১২ ঘণ্টার সর্বোচ্চ-সর্বনিম্ন</string>
     <string name="cards_filter_live">লাইভ তাপমাত্রা</string>
     <string name="cards_search_district_hint">জেলা খুঁজুন (যেমন: রংপুর, ঢাকা, সিলেট...)</string>
     <string name="cards_search_division_hint">বিভাগ খুঁজুন বা নির্বাচন করুন (৮টি বিভাগ)</string>
@@ -554,4 +554,33 @@
     <string name="admin_role_admin">অ্যাডমিন</string>
     <string name="admin_role_meteorologist">আবহাওয়াবিদ</string>
     <string name="cd_back">পেছনে ফিরুন</string>
+
+    <!-- Pro Minimal UI Strings (Detail, Farmer Mode, Travel, Profile) -->
+    <string name="profile_admin_entry_sub">পূর্বাভাস • সতর্কতা • ইউজার • সিস্টেম</string>
+    <string name="detail_atmosphere_title">বায়ুমণ্ডলের বিস্তারিত</string>
+    <string name="detail_astronomy_title">সূর্য ও চাঁদের সময়সূচী</string>
+    <string name="detail_aqi_title">বায়ুর মান (AQI)</string>
+    <string name="detail_feels_like_label">অনুভূত তাপমাত্রা</string>
+    <string name="detail_hi_lo_label">সর্বোচ্চ / সর্বনিম্ন</string>
+    <string name="detail_lunar_phase">চাঁদের তিথি</string>
+    <string name="agri_select_crop">আপনার ফসল বাছাই করুন</string>
+    <string name="agri_growth_stage">ফসলের ধাপ</string>
+    <string name="agri_planting_date">রোপণের তারিখ</string>
+    <string name="agri_stage_seedling">চারা রোপণ</string>
+    <string name="agri_stage_vegetative">বাড়ন্ত ধাপ</string>
+    <string name="agri_stage_flowering">ফুল ও দানা</string>
+    <string name="agri_stage_harvest">পাকা ও কাটা</string>
+    <string name="agri_saved_crops">সংরক্ষিত ফসল</string>
+    <string name="agri_field_today">আজকের মাঠের অবস্থা</string>
+    <string name="agri_stat_irrigate">সেচ</string>
+    <string name="agri_stat_spray">স্প্রে</string>
+    <string name="agri_stat_fertilizer">সার</string>
+    <string name="agri_stat_drying">শুকানো</string>
+    <string name="agri_status_good">উপযোগী</string>
+    <string name="agri_status_caution">সতর্কতা</string>
+    <string name="agri_status_avoid">বন্ধ রাখুন</string>
+    <string name="travel_origin_label">যাত্রা শুরু</string>
+    <string name="travel_dest_label">গন্তব্য</string>
+    <string name="travel_swap_desc">শুরু ও গন্তব্য বদলান</string>
+    <string name="travel_analyze_btn">যাত্রাপথের আবহাওয়া দেখুন</string>
 </resources>

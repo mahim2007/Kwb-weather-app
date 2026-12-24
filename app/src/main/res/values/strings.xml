@@ -232,11 +232,11 @@
     <string name="cards_tab_division">Division Card</string>
     <string name="cards_highest_section">National Highest Temperature Card</string>
     <string name="cards_lowest_section">National Lowest Temperature Card</string>
-    <string name="cards_highest_section_24h">24-Hour Highest Temperature Card</string>
-    <string name="cards_lowest_section_24h">24-Hour Lowest Temperature Card</string>
+    <string name="cards_highest_section_24h">12-Hour Highest Temperature Card</string>
+    <string name="cards_lowest_section_24h">12-Hour Lowest Temperature Card</string>
     <string name="cards_highest_section_live">Live Highest Temperature Card</string>
     <string name="cards_lowest_section_live">Live Lowest Temperature Card</string>
-    <string name="cards_filter_24h">24h Min &amp; Max</string>
+    <string name="cards_filter_24h">12h Min &amp; Max</string>
     <string name="cards_filter_live">Live Temp</string>
     <string name="cards_search_district_hint">Search district (e.g. Rangpur, Dhaka, Sylhet...)</string>
     <string name="cards_search_division_hint">Search or pick division (8 divisions)</string>
@@ -554,4 +554,33 @@
     <string name="admin_role_admin">ADMIN</string>
     <string name="admin_role_meteorologist">METEOROLOGIST</string>
     <string name="cd_back">Navigate back</string>
+
+    <!-- Pro Minimal UI Strings (Detail, Farmer Mode, Travel, Profile) -->
+    <string name="profile_admin_entry_sub">Forecasts • Alerts • Users • Telemetry</string>
+    <string name="detail_atmosphere_title">Atmospheric Metrics</string>
+    <string name="detail_astronomy_title">Sun &amp; Moon</string>
+    <string name="detail_aqi_title">Air Quality</string>
+    <string name="detail_feels_like_label">Feels Like</string>
+    <string name="detail_hi_lo_label">High / Low</string>
+    <string name="detail_lunar_phase">Lunar Phase</string>
+    <string name="agri_select_crop">Select Crop</string>
+    <string name="agri_growth_stage">Crop Stage</string>
+    <string name="agri_planting_date">Planting Date</string>
+    <string name="agri_stage_seedling">Seedling</string>
+    <string name="agri_stage_vegetative">Growing</string>
+    <string name="agri_stage_flowering">Flowering</string>
+    <string name="agri_stage_harvest">Ripening</string>
+    <string name="agri_saved_crops">My Saved Crops</string>
+    <string name="agri_field_today">Today\'s Field Readiness</string>
+    <string name="agri_stat_irrigate">Irrigation</string>
+    <string name="agri_stat_spray">Spraying</string>
+    <string name="agri_stat_fertilizer">Fertilizer</string>
+    <string name="agri_stat_drying">Drying</string>
+    <string name="agri_status_good">Good</string>
+    <string name="agri_status_caution">Caution</string>
+    <string name="agri_status_avoid">Hold</string>
+    <string name="travel_origin_label">From</string>
+    <string name="travel_dest_label">To</string>
+    <string name="travel_swap_desc">Swap cities</string>
+    <string name="travel_analyze_btn">Check Route Weather</string>
 </resources>

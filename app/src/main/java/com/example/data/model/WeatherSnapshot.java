@@ -64,6 +64,8 @@ public class WeatherSnapshot implements Serializable {
     public Double recordedMinTempC;
     public Double recordedRainfall24hMm;
     public long recordedObsAtMillis;
+    public long recordedMaxAtMillis;
+    public long recordedMinAtMillis;
 
     public List<HourlyPoint> hourly = new ArrayList<>();
     public List<DailyPoint> daily = new ArrayList<>();

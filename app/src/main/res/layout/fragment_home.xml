@@ -508,7 +508,7 @@
                                 android:background="@drawable/bg_hero_glass_strip"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal"
-                                android:paddingHorizontal="8dp"
+                                android:paddingHorizontal="6dp"
                                 android:paddingVertical="11dp">
 
                                 <!-- Humidity -->
@@ -517,34 +517,39 @@
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
                                     android:gravity="center"
-                                    android:orientation="horizontal">
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="2dp">
 
                                     <ImageView
-                                        android:layout_width="24dp"
-                                        android:layout_height="24dp"
+                                        android:layout_width="22dp"
+                                        android:layout_height="22dp"
                                         android:contentDescription="@string/metric_humidity"
                                         android:src="@drawable/ic_metric_humidity_drop" />
 
                                     <LinearLayout
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginStart="7dp"
+                                        android:layout_marginStart="6dp"
                                         android:orientation="vertical">
 
                                         <TextView
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:maxLines="1"
                                             android:text="@string/metric_humidity"
                                             android:textColor="#D9E8FA"
-                                            android:textSize="11sp" />
+                                            android:textSize="10.5sp" />
 
                                         <TextView
                                             android:id="@+id/tv_hero_humidity"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:maxLines="1"
                                             android:text="--%"
                                             android:textColor="@android:color/white"
-                                            android:textSize="15.5sp"
+                                            android:textSize="14.5sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -558,37 +563,41 @@
                                 <LinearLayout
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
+                                    android:layout_weight="1.15"
                                     android:gravity="center"
-                                    android:orientation="horizontal">
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="2dp">
 
                                     <ImageView
-                                        android:layout_width="24dp"
-                                        android:layout_height="24dp"
+                                        android:layout_width="22dp"
+                                        android:layout_height="22dp"
                                         android:contentDescription="@string/metric_wind"
                                         android:src="@drawable/ic_metric_wind_swirl" />
 
                                     <LinearLayout
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:layout_marginStart="7dp"
+                                        android:layout_marginStart="6dp"
                                         android:orientation="vertical">
 
                                         <TextView
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:maxLines="1"
                                             android:text="@string/metric_wind"
                                             android:textColor="#D9E8FA"
-                                            android:textSize="11sp" />
+                                            android:textSize="10.5sp" />
 
                                         <TextView
                                             android:id="@+id/tv_hero_wind"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
                                             android:maxLines="1"
                                             android:text="--"
                                             android:textColor="@android:color/white"
-                                            android:textSize="14.5sp"
+                                            android:textSize="14sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -602,13 +611,14 @@
                                 <LinearLayout
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1.15"
+                                    android:layout_weight="1"
                                     android:gravity="center"
-                                    android:orientation="horizontal">
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="2dp">
 
                                     <ImageView
-                                        android:layout_width="24dp"
-                                        android:layout_height="24dp"
+                                        android:layout_width="22dp"
+                                        android:layout_height="22dp"
                                         android:contentDescription="@string/home_rain_chance"
                                         android:src="@drawable/ic_metric_rain_cloud" />
 
@@ -621,6 +631,7 @@
                                         <TextView
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
                                             android:maxLines="1"
                                             android:text="@string/home_rain_chance"
                                             android:textColor="#D9E8FA"
@@ -630,9 +641,11 @@
                                             android:id="@+id/tv_hero_rain"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:ellipsize="end"
+                                            android:maxLines="1"
                                             android:text="--%"
                                             android:textColor="@android:color/white"
-                                            android:textSize="15.5sp"
+                                            android:textSize="14.5sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -691,8 +704,9 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
+                            android:ellipsize="end"
                             android:lineSpacingExtra="1.5dp"
-                            android:maxLines="3"
+                            android:maxLines="2"
                             android:text="@string/wb_ai_card_sub"
                             android:textColor="#E6F5FF"
                             android:textSize="11.5sp" />
@@ -935,8 +949,8 @@
                                 android:paddingVertical="11dp">
 
                                 <FrameLayout
-                                    android:layout_width="52dp"
-                                    android:layout_height="52dp"
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
                                     android:clipChildren="false"
                                     android:clipToPadding="false">
 
@@ -959,15 +973,17 @@
                                     </FrameLayout>
 
                                     <FrameLayout
-                                        android:layout_width="19dp"
-                                        android:layout_height="19dp"
+                                        android:layout_width="18dp"
+                                        android:layout_height="18dp"
                                         android:layout_gravity="top|end"
+                                        android:layout_marginTop="-3dp"
+                                        android:layout_marginEnd="-3dp"
                                         android:background="@drawable/bg_lock_badge"
                                         android:elevation="4dp">
 
                                         <ImageView
-                                            android:layout_width="11dp"
-                                            android:layout_height="11dp"
+                                            android:layout_width="10dp"
+                                            android:layout_height="10dp"
                                             android:layout_gravity="center"
                                             android:contentDescription="@string/feature_locked_desc"
                                             android:src="@drawable/ic_lock_small"
@@ -1060,8 +1076,8 @@
                                 android:paddingVertical="11dp">
 
                                 <FrameLayout
-                                    android:layout_width="52dp"
-                                    android:layout_height="52dp"
+                                    android:layout_width="48dp"
+                                    android:layout_height="48dp"
                                     android:clipChildren="false"
                                     android:clipToPadding="false">
 
@@ -1084,15 +1100,17 @@
                                     </FrameLayout>
 
                                     <FrameLayout
-                                        android:layout_width="19dp"
-                                        android:layout_height="19dp"
+                                        android:layout_width="18dp"
+                                        android:layout_height="18dp"
                                         android:layout_gravity="top|end"
+                                        android:layout_marginTop="-3dp"
+                                        android:layout_marginEnd="-3dp"
                                         android:background="@drawable/bg_lock_badge"
                                         android:elevation="4dp">
 
                                         <ImageView
-                                            android:layout_width="11dp"
-                                            android:layout_height="11dp"
+                                            android:layout_width="10dp"
+                                            android:layout_height="10dp"
                                             android:layout_gravity="center"
                                             android:contentDescription="@string/feature_locked_desc"
                                             android:src="@drawable/ic_lock_small"

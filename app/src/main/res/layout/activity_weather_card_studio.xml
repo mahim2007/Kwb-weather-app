@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/md_background"
@@ -17,7 +18,7 @@
         app:title="@string/cards_studio_title"
         app:titleTextColor="@color/md_on_surface" />
 
-    <!-- Top Mode Filter: 24-Hour Min/Max vs Live Temperature -->
+    <!-- Top Mode Filter: 12-Hour Min/Max vs Live Temperature -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

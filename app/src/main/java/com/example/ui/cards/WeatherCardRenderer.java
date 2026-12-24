@@ -31,6 +31,7 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
  * Studio-grade Canvas renderer producing 1080x1350px (4:5 portrait) social-media-ready
@@ -102,13 +103,13 @@ public final class WeatherCardRenderer {
                     : (isBn ? "দেশের লাইভ সর্বনিম্ন তাপমাত্রা" : "LIVE LOWEST TEMP • BANGLADESH");
         } else {
             badgeText = isHighest
-                    ? (isBn ? "গত ২৪ ঘণ্টার সর্বোচ্চ তাপমাত্রা" : "24H HIGHEST TEMP • BANGLADESH")
-                    : (isBn ? "গত ২৪ ঘণ্টার সর্বনিম্ন তাপমাত্রা" : "24H LOWEST TEMP • BANGLADESH");
+                    ? (isBn ? "গত ১২ ঘণ্টার সর্বোচ্চ তাপমাত্রা" : "12H HIGHEST TEMP • BANGLADESH")
+                    : (isBn ? "গত ১২ ঘণ্টার সর্বনিম্ন তাপমাত্রা" : "12H LOWEST TEMP • BANGLADESH");
         }
         int badgeBg = isHighest ? Color.parseColor("#38F97316") : Color.parseColor("#3838BDF8");
         int badgeStroke = isHighest ? Color.parseColor("#99FDBA74") : Color.parseColor("#997DD3FC");
         int badgeFg = isHighest ? Color.parseColor("#FFEDD5") : Color.parseColor("#E0F2FE");
-        drawCenterPill(canvas, badgeText, 252f, badgeBg, badgeStroke, badgeFg, fontBold, isBn ? 28f : 24f);
+        drawCenterPill(canvas, badgeText, 250f, badgeBg, badgeStroke, badgeFg, fontBold, isBn ? 28f : 24f);
 
         // District Name + Division
         String districtName = data.place.getDisplayName(isBn);
@@ -123,21 +124,21 @@ public final class WeatherCardRenderer {
             titleSize -= 4f;
             titlePaint.setTextSize(titleSize);
         }
-        canvas.drawText(districtName, CARD_W / 2f, 386f, titlePaint);
+        canvas.drawText(districtName, CARD_W / 2f, 380f, titlePaint);
 
         Paint subPaint = makePaint(Color.parseColor("#CCE2F8FF"), 31f, fontRegular, Paint.Align.CENTER);
-        canvas.drawText(divisionLine, CARD_W / 2f, 444f, subPaint);
+        canvas.drawText(divisionLine, CARD_W / 2f, 436f, subPaint);
 
         // Center Hero Temperature Glass Panel
-        RectF heroPanel = new RectF(PAD, 498f, CARD_W - PAD, 826f);
+        RectF heroPanel = new RectF(PAD, 484f, CARD_W - PAD, 834f);
         drawFrostedPanel(canvas, heroPanel, 40f, Color.parseColor("#1FFFFFFF"), Color.parseColor("#40FFFFFF"));
 
         // Weather Icon on Right inside hero panel
         Drawable icon = ContextCompat.getDrawable(context, WeatherFormatter.weatherIconRes(data.weatherCode));
         if (icon != null) {
-            int iconSize = 192;
-            int ix = (int) (heroPanel.right - 70 - iconSize);
-            int iy = (int) (heroPanel.centerY() - iconSize / 2f);
+            int iconSize = 188;
+            int ix = (int) (heroPanel.right - 66 - iconSize);
+            int iy = (int) (heroPanel.centerY() - iconSize / 2f - 8f);
             icon.setBounds(ix, iy, ix + iconSize, iy + iconSize);
             icon.draw(canvas);
         }
@@ -151,45 +152,64 @@ public final class WeatherCardRenderer {
                     : (isBn ? "বর্তমান লাইভ সর্বনিম্ন" : "LIVE LOWEST NOW");
         } else {
             heroLabel = isHighest
-                    ? (isBn ? "২৪ ঘণ্টার সর্বোচ্চ" : "24-HOUR PEAK HIGH")
-                    : (isBn ? "২৪ ঘণ্টার সর্বনিম্ন" : "24-HOUR LOWEST");
+                    ? (isBn ? "১২ ঘণ্টার সর্বোচ্চ" : "12-HOUR PEAK HIGH")
+                    : (isBn ? "১২ ঘণ্টার সর্বনিম্ন" : "12-HOUR LOWEST");
         }
         Paint heroLabelPaint = makePaint(badgeFg, 28f, fontBold, Paint.Align.LEFT);
-        canvas.drawText(heroLabel, heroPanel.left + 58f, heroPanel.top + 82f, heroLabelPaint);
+        canvas.drawText(heroLabel, heroPanel.left + 56f, heroPanel.top + 74f, heroLabelPaint);
 
         String heroTempStr = formatTempExactCard(heroTempC, prefs, isBn);
-        Paint heroTempPaint = makePaint(Color.WHITE, 124f, fontBold, Paint.Align.LEFT);
-        canvas.drawText(heroTempStr, heroPanel.left + 52f, heroPanel.top + 220f, heroTempPaint);
+        Paint heroTempPaint = makePaint(Color.WHITE, 122f, fontBold, Paint.Align.LEFT);
+        canvas.drawText(heroTempStr, heroPanel.left + 50f, heroPanel.top + 204f, heroTempPaint);
 
         String condStr = WeatherFormatter.weatherDescription(data.weatherCode, isBn);
-        Paint condPaint = makePaint(Color.parseColor("#E6F2FF"), 32f, fontRegular, Paint.Align.LEFT);
-        canvas.drawText(condStr, heroPanel.left + 58f, heroPanel.bottom - 38f, condPaint);
+        Paint condPaint = makePaint(Color.parseColor("#E6F2FF"), 30f, fontRegular, Paint.Align.LEFT);
+        canvas.drawText(condStr, heroPanel.left + 56f, heroPanel.top + 264f, condPaint);
 
-        // Dual Stat Pills Row
+        // Explicit Recorded / Live Timestamp inside Hero Panel
+        long heroRecordTs = isLive
+                ? data.recordedAtUtcMillis
+                : (isHighest
+                        ? (data.recordedMaxUtcMillis > 0L ? data.recordedMaxUtcMillis : data.recordedAtUtcMillis)
+                        : (data.recordedMinUtcMillis > 0L ? data.recordedMinUtcMillis : data.recordedAtUtcMillis));
+        String recordedHeroStr = formatRecordedHeroLine(heroRecordTs, isHighest, isLive, isBn);
+        Paint recHeroPaint = makePaint(
+                isHighest ? Color.parseColor("#FDE68A") : Color.parseColor("#BAE6FD"),
+                isBn ? 23.5f : 22f,
+                fontBold,
+                Paint.Align.LEFT
+        );
+        canvas.drawText(recordedHeroStr, heroPanel.left + 56f, heroPanel.bottom - 30f, recHeroPaint);
+
+        // Dual Stat Pills Row with exact Max & Min recording timestamps
         float rowTop = 860f;
-        float rowH = 122f;
+        float rowH = 128f;
         float gap = 24f;
         float halfW = (CARD_W - 2 * PAD - gap) / 2f;
 
         drawTempStatTile(
                 canvas,
                 new RectF(PAD, rowTop, PAD + halfW, rowTop + rowH),
-                isBn ? "২৪ ঘণ্টার সর্বোচ্চ" : "24h High",
+                isBn ? "১২ ঘণ্টার সর্বোচ্চ" : "12h High",
                 formatTempExactCard(data.maxTempC, prefs, isBn),
+                formatTileDateLabel(data.recordedMaxUtcMillis, isBn),
+                formatClockBst(data.recordedMaxUtcMillis, true, isBn),
                 Color.parseColor("#FDBA74"),
                 fontRegular, fontBold
         );
         drawTempStatTile(
                 canvas,
                 new RectF(PAD + halfW + gap, rowTop, CARD_W - PAD, rowTop + rowH),
-                isBn ? "২৪ ঘণ্টার সর্বনিম্ন" : "24h Low",
+                isBn ? "১২ ঘণ্টার সর্বনিম্ন" : "12h Low",
                 formatTempExactCard(data.minTempC, prefs, isBn),
+                formatTileDateLabel(data.recordedMinUtcMillis, isBn),
+                formatClockBst(data.recordedMinUtcMillis, false, isBn),
                 Color.parseColor("#7DD3FC"),
                 fontRegular, fontBold
         );
 
         // Weather Summary Card
-        RectF sumRect = new RectF(PAD, 1016f, CARD_W - PAD, 1226f);
+        RectF sumRect = new RectF(PAD, 1018f, CARD_W - PAD, 1228f);
         drawSummaryBox(
                 canvas,
                 sumRect,
@@ -265,7 +285,7 @@ public final class WeatherCardRenderer {
         // Top Subtitle Pill
         String tag = isLive
                 ? (isBn ? "লাইভ আবহাওয়া আপডেট" : "LIVE WEATHER UPDATE")
-                : (isBn ? "গত ২৪ ঘণ্টার আবহাওয়া আপডেট" : "24-HOUR WEATHER SUMMARY");
+                : (isBn ? "গত ১২ ঘণ্টার আবহাওয়া আপডেট" : "12-HOUR WEATHER SUMMARY");
         drawCenterPill(canvas, tag, 244f, Color.parseColor("#29FFFFFF"), Color.parseColor("#55FFFFFF"),
                 Color.parseColor("#E0F2FE"), fontBold, isBn ? 28f : 24f);
 
@@ -276,63 +296,76 @@ public final class WeatherCardRenderer {
                 : place.divisionEn + " Division, Bangladesh";
 
         Paint titlePaint = makePaint(Color.WHITE, isBn ? 74f : 70f, fontBold, Paint.Align.CENTER);
-        canvas.drawText(districtName, CARD_W / 2f, 360f, titlePaint);
+        canvas.drawText(districtName, CARD_W / 2f, 358f, titlePaint);
 
         Paint subPaint = makePaint(Color.parseColor("#D6EAF8"), 30f, fontRegular, Paint.Align.CENTER);
-        canvas.drawText(divisionLine, CARD_W / 2f, 412f, subPaint);
+        canvas.drawText(divisionLine, CARD_W / 2f, 408f, subPaint);
 
         // Hero Weather Block
-        RectF heroPanel = new RectF(PAD, 456f, CARD_W - PAD, 738f);
+        RectF heroPanel = new RectF(PAD, 450f, CARD_W - PAD, 738f);
         drawFrostedPanel(canvas, heroPanel, 40f, Color.parseColor("#1EFFFFFF"), Color.parseColor("#3DFFFFFF"));
 
         Drawable icon = ContextCompat.getDrawable(context, WeatherFormatter.weatherIconRes(snapshot.weatherCode));
         if (icon != null) {
-            int iconSize = 188;
-            int ix = (int) (heroPanel.right - 68 - iconSize);
-            int iy = (int) (heroPanel.centerY() - iconSize / 2f);
+            int iconSize = 184;
+            int ix = (int) (heroPanel.right - 66 - iconSize);
+            int iy = (int) (heroPanel.centerY() - iconSize / 2f - 6f);
             icon.setBounds(ix, iy, ix + iconSize, iy + iconSize);
             icon.draw(canvas);
         }
 
         if (isLive) {
             String currentTemp = formatTempExactCard(liveC, prefs, isBn);
-            Paint tempPaint = makePaint(Color.WHITE, 124f, fontBold, Paint.Align.LEFT);
-            canvas.drawText(currentTemp, heroPanel.left + 56f, heroPanel.top + 158f, tempPaint);
+            Paint tempPaint = makePaint(Color.WHITE, 122f, fontBold, Paint.Align.LEFT);
+            canvas.drawText(currentTemp, heroPanel.left + 56f, heroPanel.top + 152f, tempPaint);
         } else {
             String rangeText = formatTempExactShort(max24h, prefs, isBn) + " / " + formatTempExactShort(min24h, prefs, isBn);
             Paint tempPaint = makePaint(Color.WHITE, 92f, fontBold, Paint.Align.LEFT);
-            canvas.drawText(rangeText, heroPanel.left + 54f, heroPanel.top + 148f, tempPaint);
+            canvas.drawText(rangeText, heroPanel.left + 54f, heroPanel.top + 144f, tempPaint);
         }
 
         String condStr = WeatherFormatter.weatherDescription(snapshot.weatherCode, isBn);
-        Paint condPaint = makePaint(Color.parseColor("#F0F9FF"), 34f, fontBold, Paint.Align.LEFT);
-        canvas.drawText(condStr, heroPanel.left + 58f, heroPanel.top + 220f, condPaint);
+        Paint condPaint = makePaint(Color.parseColor("#F0F9FF"), 33f, fontBold, Paint.Align.LEFT);
+        canvas.drawText(condStr, heroPanel.left + 58f, heroPanel.top + 212f, condPaint);
+
+        long distMaxTs = (batch24h != null && batch24h.recordedMaxUtcMillis > 0L)
+                ? batch24h.recordedMaxUtcMillis : snapshot.recordedMaxAtMillis;
+        long distMinTs = (batch24h != null && batch24h.recordedMinUtcMillis > 0L)
+                ? batch24h.recordedMinUtcMillis : snapshot.recordedMinAtMillis;
+        long distLiveTs = (batch24h != null && batch24h.recordedAtUtcMillis > 0L)
+                ? batch24h.recordedAtUtcMillis
+                : (snapshot.recordedObsAtMillis > 0L ? snapshot.recordedObsAtMillis : snapshot.fetchedAtMillis);
 
         String subHeroLine = isLive
-                ? ((isBn ? "অনুভূত তাপমাত্রা: " : "Feels like ") + formatTempCard(snapshot.feelsLikeC, prefs, isBn))
+                ? ((isBn ? "অনুভূত: " : "Feels like ") + formatTempCard(snapshot.feelsLikeC, prefs, isBn)
+                        + "  •  " + formatRecordedHeroLine(distLiveTs, false, true, isBn))
                 : ((isBn ? "বর্তমান লাইভ তাপমাত্রা: " : "Current live temp: ") + formatTempExactCard(liveC, prefs, isBn));
-        Paint feelsPaint = makePaint(Color.parseColor("#CBD5E1"), 25f, fontRegular, Paint.Align.LEFT);
+        Paint feelsPaint = makePaint(Color.parseColor("#D8ECFA"), 24f, fontRegular, Paint.Align.LEFT);
         canvas.drawText(subHeroLine, heroPanel.left + 58f, heroPanel.bottom - 24f, feelsPaint);
 
-        // 24h Max & Min Row
-        float statTop = 768f;
-        float statH = 118f;
+        // 12h Max & Min Row with exact recorded timestamps
+        float statTop = 764f;
+        float statH = 124f;
         float gap = 24f;
         float halfW = (CARD_W - 2 * PAD - gap) / 2f;
 
         drawTempStatTile(
                 canvas,
                 new RectF(PAD, statTop, PAD + halfW, statTop + statH),
-                isBn ? "২৪ ঘণ্টার সর্বোচ্চ" : "24h Max Temp",
+                isBn ? "১২ ঘণ্টার সর্বোচ্চ" : "12h Max Temp",
                 formatTempExactCard(max24h, prefs, isBn),
+                formatTileDateLabel(distMaxTs, isBn),
+                formatClockBst(distMaxTs, true, isBn),
                 Color.parseColor("#FDBA74"),
                 fontRegular, fontBold
         );
         drawTempStatTile(
                 canvas,
                 new RectF(PAD + halfW + gap, statTop, CARD_W - PAD, statTop + statH),
-                isBn ? "২৪ ঘণ্টার সর্বনিম্ন" : "24h Min Temp",
+                isBn ? "১২ ঘণ্টার সর্বনিম্ন" : "12h Min Temp",
                 formatTempExactCard(min24h, prefs, isBn),
+                formatTileDateLabel(distMinTs, isBn),
+                formatClockBst(distMinTs, false, isBn),
                 Color.parseColor("#7DD3FC"),
                 fontRegular, fontBold
         );
@@ -429,18 +462,18 @@ public final class WeatherCardRenderer {
                 : division.nameEn + " Division";
         String divSubtitle = isLive
                 ? (isBn ? "সকল জেলার লাইভ তাপমাত্রা" : "Live District Temperatures")
-                : (isBn ? "সকল জেলার গত ২৪ ঘণ্টার তাপমাত্রা" : "24-Hour District Min & Max");
+                : (isBn ? "সকল জেলার গত ১২ ঘণ্টার তাপমাত্রা" : "12-Hour District Min & Max");
 
-        Paint titlePaint = makePaint(Color.WHITE, isBn ? 66f : 62f, fontBold, Paint.Align.CENTER);
-        canvas.drawText(divTitle, CARD_W / 2f, 290f, titlePaint);
+        Paint titlePaint = makePaint(Color.WHITE, isBn ? 64f : 60f, fontBold, Paint.Align.CENTER);
+        canvas.drawText(divTitle, CARD_W / 2f, 282f, titlePaint);
 
-        Paint subPaint = makePaint(Color.parseColor("#CFE8FA"), 29f, fontRegular, Paint.Align.CENTER);
-        canvas.drawText(divSubtitle, CARD_W / 2f, 342f, subPaint);
+        Paint subPaint = makePaint(Color.parseColor("#CFE8FA"), 28f, fontRegular, Paint.Align.CENTER);
+        canvas.drawText(divSubtitle, CARD_W / 2f, 330f, subPaint);
 
         // Minimal Legend Bar
-        float legendY = 398f;
+        float legendY = 378f;
         Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Paint legendPaint = makePaint(Color.parseColor("#E2F1FC"), 24f, fontRegular, Paint.Align.LEFT);
+        Paint legendPaint = makePaint(Color.parseColor("#E2F1FC"), 23f, fontRegular, Paint.Align.LEFT);
 
         if (isLive) {
             String liveLegend = isBn ? "বর্তমান লাইভ তাপমাত্রা" : "Current Live Temp";
@@ -450,8 +483,8 @@ public final class WeatherCardRenderer {
             canvas.drawCircle(startX + 8f, legendY - 8f, 8f, dotPaint);
             canvas.drawText(liveLegend, startX + 24f, legendY, legendPaint);
         } else {
-            String maxLegend = isBn ? "২৪ ঘণ্টার সর্বোচ্চ" : "24h Max";
-            String minLegend = isBn ? "২৪ ঘণ্টার সর্বনিম্ন" : "24h Min";
+            String maxLegend = isBn ? "১২ ঘণ্টার সর্বোচ্চ" : "12h Max";
+            String minLegend = isBn ? "১২ ঘণ্টার সর্বনিম্ন" : "12h Min";
             float w1 = legendPaint.measureText(maxLegend);
             float w2 = legendPaint.measureText(minLegend);
             float totalLegendW = 24f + w1 + 52f + 24f + w2;
@@ -467,13 +500,18 @@ public final class WeatherCardRenderer {
             canvas.drawText(minLegend, x2 + 24f, legendY, legendPaint);
         }
 
+        // Recorded / Updated Timestamp Line
+        String divRecLine = formatDivisionRecordedLine(districts, isLive, isBn);
+        Paint divRecPaint = makePaint(Color.parseColor("#B6DCF5"), isBn ? 21.5f : 20f, fontBold, Paint.Align.CENTER);
+        canvas.drawText(divRecLine, CARD_W / 2f, 418f, divRecPaint);
+
         // Clean 2-Column District Temperature Grid
         if (districts != null && !districts.isEmpty()) {
             int count = districts.size();
             int cols = 2;
             int rows = (int) Math.ceil(count / (double) cols);
 
-            float gridTop = 438f;
+            float gridTop = 446f;
             float gridBottom = 1236f;
             float availH = gridBottom - gridTop;
 
@@ -638,7 +676,7 @@ public final class WeatherCardRenderer {
         boolean isLive = (mode == CardTempMode.LIVE_CURRENT);
         String statusText = isLive
                 ? (isBn ? "লাইভ আপডেট" : "LIVE UPDATE")
-                : (isBn ? "২৪ ঘণ্টার রিপোর্ট" : "24H REPORT");
+                : (isBn ? "১২ ঘণ্টার রিপোর্ট" : "12H REPORT");
         String dateText = formatCompactHeaderDate(isBn);
 
         Paint livePaint = makePaint(Color.parseColor("#D8F3FF"), isBn ? 18.5f : 17.5f, fontBold, Paint.Align.LEFT);
@@ -712,6 +750,8 @@ public final class WeatherCardRenderer {
             RectF rect,
             String label,
             String value,
+            String recordDate,
+            String recordClock,
             int accentColor,
             Typeface fontRegular,
             Typeface fontBold
@@ -724,10 +764,19 @@ public final class WeatherCardRenderer {
         canvas.drawRoundRect(new RectF(rect.left + 22f, rect.top + 26f, rect.left + 32f, rect.bottom - 26f),
                 5f, 5f, barPaint);
 
-        Paint lblPaint = makePaint(Color.parseColor("#D6EAF8"), 23f, fontRegular, Paint.Align.LEFT);
-        Paint valPaint = makePaint(Color.WHITE, 46f, fontBold, Paint.Align.LEFT);
-        canvas.drawText(label, rect.left + 50f, rect.top + 46f, lblPaint);
-        canvas.drawText(value, rect.left + 50f, rect.bottom - 24f, valPaint);
+        Paint lblPaint = makePaint(Color.parseColor("#D6EAF8"), 22f, fontRegular, Paint.Align.LEFT);
+        Paint valPaint = makePaint(Color.WHITE, 45f, fontBold, Paint.Align.LEFT);
+        canvas.drawText(label, rect.left + 50f, rect.top + 43f, lblPaint);
+        canvas.drawText(value, rect.left + 50f, rect.bottom - 22f, valPaint);
+
+        if (recordClock != null && !recordClock.isEmpty()) {
+            if (recordDate != null && !recordDate.isEmpty()) {
+                Paint datePaint = makePaint(Color.parseColor("#A9D2EB"), 18.5f, fontRegular, Paint.Align.RIGHT);
+                canvas.drawText(recordDate, rect.right - 24f, rect.bottom - 52f, datePaint);
+            }
+            Paint clkPaint = makePaint(Color.parseColor("#E6F4FF"), 21f, fontBold, Paint.Align.RIGHT);
+            canvas.drawText(recordClock, rect.right - 24f, rect.bottom - 24f, clkPaint);
+        }
     }
 
     private static void drawMiniMetric(
@@ -860,22 +909,143 @@ public final class WeatherCardRenderer {
         return isBn ? CardSummaryGenerator.toBanglaDigits(raw) : raw;
     }
 
+    private static final TimeZone BD_TZ = TimeZone.getTimeZone("Asia/Dhaka");
+    private static final String[] BN_SHORT_MONTHS = {
+            "জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন",
+            "জুলাই", "আগস্ট", "সেপ্টে", "অক্টো", "নভে", "ডিসে"
+    };
+
     private static String formatCompactHeaderDate(boolean isBn) {
         Date now = new Date();
         if (!isBn) {
-            return new SimpleDateFormat("dd MMM yyyy", Locale.US).format(now);
+            SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy", Locale.US);
+            sdf.setTimeZone(BD_TZ);
+            return sdf.format(now);
         }
         String[] bnMonths = {
                 "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
                 "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"
         };
-        Calendar cal = Calendar.getInstance();
+        Calendar cal = Calendar.getInstance(BD_TZ);
         int day = cal.get(Calendar.DAY_OF_MONTH);
         int month = cal.get(Calendar.MONTH);
         int year = cal.get(Calendar.YEAR);
         return CardSummaryGenerator.toBanglaDigits(String.format(Locale.US, "%02d", day))
                 + " " + bnMonths[month] + " "
                 + CardSummaryGenerator.toBanglaDigits(String.valueOf(year));
+    }
+
+    private static String formatBanglaClockBst(Calendar cal) {
+        int hour24 = cal.get(Calendar.HOUR_OF_DAY);
+        int minute = cal.get(Calendar.MINUTE);
+        String part;
+        if (hour24 < 4) part = "রাত";
+        else if (hour24 < 6) part = "ভোর";
+        else if (hour24 < 12) part = "সকাল";
+        else if (hour24 < 15) part = "দুপুর";
+        else if (hour24 < 18) part = "বিকেল";
+        else if (hour24 < 20) part = "সন্ধ্যা";
+        else part = "রাত";
+
+        int hour12 = hour24 % 12;
+        if (hour12 == 0) hour12 = 12;
+        return part + " " + CardSummaryGenerator.toBanglaDigits(
+                String.format(Locale.US, "%02d:%02d", hour12, minute));
+    }
+
+    private static String formatEnglishClockBst(Calendar cal) {
+        SimpleDateFormat sdf = new SimpleDateFormat("hh:mm a", Locale.US);
+        sdf.setTimeZone(BD_TZ);
+        return sdf.format(cal.getTime());
+    }
+
+    private static String formatShortDateBst(long utcMillis, boolean isBn) {
+        if (utcMillis <= 0L) return "";
+        Calendar cal = Calendar.getInstance(BD_TZ);
+        cal.setTimeInMillis(utcMillis);
+        if (isBn) {
+            return CardSummaryGenerator.toBanglaDigits(
+                    String.format(Locale.US, "%02d", cal.get(Calendar.DAY_OF_MONTH)))
+                    + " " + BN_SHORT_MONTHS[cal.get(Calendar.MONTH)];
+        }
+        SimpleDateFormat sdf = new SimpleDateFormat("dd MMM", Locale.US);
+        sdf.setTimeZone(BD_TZ);
+        return sdf.format(cal.getTime());
+    }
+
+    private static String formatTileDateLabel(long utcMillis, boolean isBn) {
+        if (utcMillis > 0L) {
+            return (isBn ? "রেকর্ড • " : "Rec • ") + formatShortDateBst(utcMillis, isBn);
+        }
+        return isBn ? "রেকর্ড সময়" : "Recorded";
+    }
+
+    private static String formatClockBst(long utcMillis, boolean isHighestDefault, boolean isBn) {
+        if (utcMillis > 0L) {
+            Calendar cal = Calendar.getInstance(BD_TZ);
+            cal.setTimeInMillis(utcMillis);
+            return isBn ? formatBanglaClockBst(cal) : formatEnglishClockBst(cal);
+        }
+        if (isHighestDefault) {
+            return isBn ? "সন্ধ্যা ০৬:০০" : "06:00 PM";
+        }
+        return isBn ? "সকাল ০৯:০০" : "09:00 AM";
+    }
+
+    private static String formatRecordedHeroLine(long utcMillis, boolean isHighest, boolean isLive, boolean isBn) {
+        if (isLive) {
+            long ts = utcMillis > 0L ? utcMillis : System.currentTimeMillis();
+            Calendar cal = Calendar.getInstance(BD_TZ);
+            cal.setTimeInMillis(ts);
+            if (isBn) {
+                return "আপডেট: " + formatShortDateBst(ts, true) + ", " + formatBanglaClockBst(cal);
+            }
+            return "Updated: " + formatShortDateBst(ts, false) + ", " + formatEnglishClockBst(cal) + " BST";
+        }
+        if (utcMillis > 0L) {
+            Calendar cal = Calendar.getInstance(BD_TZ);
+            cal.setTimeInMillis(utcMillis);
+            if (isBn) {
+                return "রেকর্ড: " + formatShortDateBst(utcMillis, true) + ", " + formatBanglaClockBst(cal);
+            }
+            return "Recorded: " + formatShortDateBst(utcMillis, false) + ", " + formatEnglishClockBst(cal) + " BST";
+        }
+        if (isBn) {
+            return isHighest ? "রেকর্ড সময়: সন্ধ্যা ০৬:০০ (১২ ঘণ্টা)" : "রেকর্ড সময়: সকাল ০৯:০০ (১২ ঘণ্টা)";
+        }
+        return isHighest ? "Recorded: 06:00 PM BST (12h)" : "Recorded: 09:00 AM BST (12h)";
+    }
+
+    private static String formatDivisionRecordedLine(
+            List<BangladeshBatchWeatherClient.DistrictWeatherData> districts,
+            boolean isLive,
+            boolean isBn
+    ) {
+        if (isLive) {
+            long latest = 0L;
+            if (districts != null) {
+                for (BangladeshBatchWeatherClient.DistrictWeatherData d : districts) {
+                    if (d.recordedAtUtcMillis > latest) latest = d.recordedAtUtcMillis;
+                }
+            }
+            return formatRecordedHeroLine(latest, false, true, isBn);
+        }
+        long latestMaxTs = 0L;
+        long latestMinTs = 0L;
+        if (districts != null) {
+            for (BangladeshBatchWeatherClient.DistrictWeatherData d : districts) {
+                if (d.recordedMaxUtcMillis > latestMaxTs) latestMaxTs = d.recordedMaxUtcMillis;
+                if (d.recordedMinUtcMillis > latestMinTs) latestMinTs = d.recordedMinUtcMillis;
+            }
+        }
+        String maxClock = formatClockBst(latestMaxTs, true, isBn);
+        String minClock = formatClockBst(latestMinTs, false, isBn);
+        String maxDate = latestMaxTs > 0L ? (formatShortDateBst(latestMaxTs, isBn) + ", ") : "";
+        String minDate = latestMinTs > 0L ? (formatShortDateBst(latestMinTs, isBn) + ", ") : "";
+        if (isBn) {
+            return "সর্বোচ্চ রেকর্ড: " + maxDate + maxClock + "  •  সর্বনিম্ন রেকর্ড: " + minDate + minClock;
+        }
+        return "Max rec: " + maxDate + maxClock + "  •  Min rec: " + minDate + minClock + " BST";
     }
 
     private static String ellipsizeToWidth(String text, Paint paint, float maxWidth) {

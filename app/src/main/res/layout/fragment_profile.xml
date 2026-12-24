@@ -213,7 +213,9 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Manual Forecasts • Alerts • Moderation • API Config"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/profile_admin_entry_sub"
                         android:textColor="@color/md_on_surface_variant"
                         android:textSize="12sp" />
                 </LinearLayout>

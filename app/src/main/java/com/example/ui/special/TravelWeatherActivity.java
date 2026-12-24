@@ -7,6 +7,7 @@ import android.widget.ArrayAdapter;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.example.R;
 import com.example.data.model.BangladeshDirectory;
 import com.example.data.model.WeatherSnapshot;
 import com.example.data.prefs.PreferencesManager;
@@ -31,6 +32,7 @@ public class TravelWeatherActivity extends AppCompatActivity {
     private PreferencesManager prefs;
     private WeatherAdapters.SimpleCardAdapter adapter;
     private List<BangladeshDirectory.Place> cities;
+    private int activeRequestSeq = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,53 +46,82 @@ public class TravelWeatherActivity extends AppCompatActivity {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
 
         boolean isBn = prefs.isBengali();
-        binding.tvOriginLabel.setText(isBn ? "যাত্রার শুরু (Origin)" : "Origin City");
-        binding.tvDestLabel.setText(isBn ? "গন্তব্য শহর (Destination)" : "Destination City");
-        binding.btnCheckRoute.setText(isBn ? "রুট আবহাওয়া বিশ্লেষণ করুন" : "Analyze Route Weather");
+        binding.tvOriginLabel.setText(R.string.travel_origin_label);
+        binding.tvDestLabel.setText(R.string.travel_dest_label);
+        binding.btnCheckRoute.setText(R.string.travel_analyze_btn);
 
         cities = BangladeshDirectory.getAllBangladeshPlaces();
         List<String> labels = new ArrayList<>();
-        for (BangladeshDirectory.Place p : cities) {
-            labels.add(isBn ? (p.nameBn + " (" + p.nameEn + ")") : (p.nameEn + " (" + p.nameBn + ")"));
+        int activeOriginIdx = 0;
+        String activeLoc = prefs.getActiveLocationName() != null ? prefs.getActiveLocationName().trim() : "";
+        for (int i = 0; i < cities.size(); i++) {
+            BangladeshDirectory.Place p = cities.get(i);
+            labels.add(isBn ? p.nameBn : p.nameEn);
+            if (!activeLoc.isEmpty() && (p.nameEn.equalsIgnoreCase(activeLoc) || p.nameBn.equalsIgnoreCase(activeLoc))) {
+                activeOriginIdx = i;
+            }
         }
 
         ArrayAdapter<String> spAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels);
         binding.spinnerOrigin.setAdapter(spAdapter);
         binding.spinnerDestination.setAdapter(spAdapter);
-        if (cities.size() > 14) binding.spinnerDestination.setSelection(14); // Chattogram default
+
+        if (!cities.isEmpty()) {
+            binding.spinnerOrigin.setSelection(activeOriginIdx);
+            int destIdx = (activeOriginIdx == 0 && cities.size() > 14) ? 14 : (activeOriginIdx == 0 ? 0 : 0);
+            if (destIdx == activeOriginIdx && cities.size() > 1) {
+                destIdx = (activeOriginIdx + 1) % cities.size();
+            }
+            binding.spinnerDestination.setSelection(destIdx);
+        }
 
         adapter = new WeatherAdapters.SimpleCardAdapter();
         binding.rvTravelResults.setLayoutManager(new LinearLayoutManager(this));
         binding.rvTravelResults.setAdapter(adapter);
+
+        binding.btnSwapRoute.setOnClickListener(v -> {
+            if (cities == null || cities.isEmpty()) return;
+            int o = binding.spinnerOrigin.getSelectedItemPosition();
+            int d = binding.spinnerDestination.getSelectedItemPosition();
+            binding.spinnerOrigin.setSelection(Math.max(0, Math.min(d, cities.size() - 1)));
+            binding.spinnerDestination.setSelection(Math.max(0, Math.min(o, cities.size() - 1)));
+            analyzeRoute();
+        });
 
         binding.btnCheckRoute.setOnClickListener(v -> analyzeRoute());
         analyzeRoute();
     }
 
     private void analyzeRoute() {
+        if (cities == null || cities.isEmpty()) return;
         boolean isBn = prefs.isBengali();
-        BangladeshDirectory.Place origin = cities.get(binding.spinnerOrigin.getSelectedItemPosition());
-        BangladeshDirectory.Place dest = cities.get(binding.spinnerDestination.getSelectedItemPosition());
+        int originPos = Math.max(0, Math.min(binding.spinnerOrigin.getSelectedItemPosition(), cities.size() - 1));
+        int destPos = Math.max(0, Math.min(binding.spinnerDestination.getSelectedItemPosition(), cities.size() - 1));
+        BangladeshDirectory.Place origin = cities.get(originPos);
+        BangladeshDirectory.Place dest = cities.get(destPos);
         double midLat = (origin.lat + dest.lat) / 2.0;
         double midLon = (origin.lon + dest.lon) / 2.0;
 
+        final int seq = ++activeRequestSeq;
         binding.progressTravel.setVisibility(View.VISIBLE);
         WeatherSnapshot[] results = new WeatherSnapshot[3];
         int[] completed = {0};
 
-        String originTitle = isBn ? (origin.nameBn + " (যাত্রা শুরু)") : (origin.nameEn + " (Origin)");
-        String midTitle = isBn ? "মধ্যবর্তী রুট (Midpoint)" : "Route Midpoint";
-        String destTitle = isBn ? (dest.nameBn + " (গন্তব্য)") : (dest.nameEn + " (Destination)");
+        String originTitle = isBn ? (origin.nameBn + " • শুরু") : (origin.nameEn + " • Start");
+        String midTitle = isBn ? "মধ্যবর্তী পথ" : "Route Midpoint";
+        String destTitle = isBn ? (dest.nameBn + " • গন্তব্য") : (dest.nameEn + " • Destination");
 
-        fetchPoint(originTitle, origin.lat, origin.lon, 0, results, completed);
-        fetchPoint(midTitle, midLat, midLon, 1, results, completed);
-        fetchPoint(destTitle, dest.lat, dest.lon, 2, results, completed);
+        fetchPoint(originTitle, origin.lat, origin.lon, 0, seq, results, completed);
+        fetchPoint(midTitle, midLat, midLon, 1, seq, results, completed);
+        fetchPoint(destTitle, dest.lat, dest.lon, 2, seq, results, completed);
     }
 
-    private void fetchPoint(String label, double lat, double lon, int idx, WeatherSnapshot[] results, int[] completed) {
+    private void fetchPoint(String label, double lat, double lon, int idx, int seq,
+                            WeatherSnapshot[] results, int[] completed) {
         repository.loadWeather(label, "", "Bangladesh", lat, lon, new WeatherRepository.ResultCallback<WeatherSnapshot>() {
             @Override
             public void onSuccess(WeatherSnapshot data) {
+                if (isFinishing() || isDestroyed() || seq != activeRequestSeq) return;
                 results[idx] = data;
                 completed[0]++;
                 if (completed[0] >= 3) renderRoute(results);
@@ -98,6 +129,7 @@ public class TravelWeatherActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
+                if (isFinishing() || isDestroyed() || seq != activeRequestSeq) return;
                 completed[0]++;
                 if (completed[0] >= 3) renderRoute(results);
             }
@@ -105,28 +137,29 @@ public class TravelWeatherActivity extends AppCompatActivity {
     }
 
     private void renderRoute(WeatherSnapshot[] results) {
+        if (isFinishing() || isDestroyed()) return;
         binding.progressTravel.setVisibility(View.GONE);
         boolean isBn = prefs.isBengali();
         List<WeatherAdapters.SimpleCardItem> items = new ArrayList<>();
         for (WeatherSnapshot s : results) {
             if (s == null) continue;
             List<String> risks = new ArrayList<>();
-            if (s.visibilityKm < 2.0) risks.add(isBn ? "ঘন কুয়াশা / কম দৃষ্টিসীমা" : "Low Visibility / Fog Risk");
-            if (s.precipitationMm >= 2.0 || s.weatherCode >= 61) risks.add(isBn ? "ভেজা সড়ক / বৃষ্টির ঝুঁকি" : "Wet Road / Rain Risk");
+            if (s.visibilityKm < 2.0) risks.add(isBn ? "ঘন কুয়াশা" : "Dense Fog");
+            if (s.precipitationMm >= 2.0 || s.weatherCode >= 61) risks.add(isBn ? "ভেজা সড়ক ও বৃষ্টি" : "Wet Road / Rain");
             if (s.windGustKmh >= 40.0) risks.add(isBn ? "ঝোড়ো বাতাস" : "Strong Crosswind");
-            if (s.temperatureC >= 36.0) risks.add(isBn ? "তীব্র তাপদাহ" : "High Heat Exposure");
-            if (s.weatherCode >= 95) risks.add(isBn ? "বজ্রসহ ঝড়" : "Thunderstorm / Lightning");
+            if (s.temperatureC >= 36.0) risks.add(isBn ? "তীব্র গরম" : "High Heat");
+            if (s.weatherCode >= 95) risks.add(isBn ? "বজ্রঝড়" : "Thunderstorm");
 
             String riskBadge = risks.isEmpty()
-                    ? (isBn ? "স্বাভাবিক" : "LOW RISK")
+                    ? (isBn ? "নিরাপদ" : "CLEAR")
                     : (isBn ? "সতর্কতা" : "CAUTION");
             String sub = WeatherFormatter.formatTemp(s.temperatureC, prefs)
                     + " • " + WeatherFormatter.weatherDescription(s.weatherCode, isBn)
-                    + " • " + (isBn ? "দৃষ্টিসীমা " : "Vis ") + String.format(Locale.US, "%.1f km", s.visibilityKm)
-                    + " • " + (isBn ? "বাতাস " : "Wind ") + WeatherFormatter.formatWind(s.windSpeedKmh, prefs);
+                    + "\n" + (isBn ? "দৃষ্টিসীমা " : "Visibility ") + String.format(Locale.US, "%.1f km", s.visibilityKm)
+                    + "  •  " + (isBn ? "বাতাস " : "Wind ") + WeatherFormatter.formatWind(s.windSpeedKmh, prefs);
             String footer = risks.isEmpty()
-                    ? (isBn ? "সড়ক ও মহাসড়কের আবহাওয়া ভ্রমণের জন্য অনুকূল রয়েছে।" : "Road & highway weather conditions appear favorable.")
-                    : (isBn ? "ভ্রমণ ঝুঁকি: " : "Travel risks: ") + String.join(", ", risks);
+                    ? (isBn ? "যাত্রার জন্য আবহাওয়া অনুকূল।" : "Conditions look favorable for travel.")
+                    : (isBn ? "সতর্কতা: " : "Watch for: ") + String.join(" • ", risks);
 
             items.add(new WeatherAdapters.SimpleCardItem(s.locationName, sub, riskBadge, footer, null, null, null, null, null));
         }

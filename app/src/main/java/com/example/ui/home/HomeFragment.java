@@ -287,11 +287,14 @@ public class HomeFragment extends Fragment {
                         : getString(R.string.meteorologist_forecast_badge));
                 binding.tvMeteoTitle.setText(matched.title);
                 binding.tvMeteoBody.setText(matched.description);
+                boolean isBn = prefs.isBengali();
                 String meta = matched.targetLocation + " • " + matched.forecastDate
                         + " • " + Math.round(matched.minTemp) + "°–" + Math.round(matched.maxTemp) + "°C"
-                        + " • Rain " + matched.rainProbability + "% • By " + matched.authorName;
+                        + " • " + (isBn ? "বৃষ্টি " : "Rain ") + matched.rainProbability + "%"
+                        + (matched.authorName != null && !matched.authorName.trim().isEmpty()
+                        ? (" • " + matched.authorName) : "");
                 if (matched.overrideAutomated && matched.overrideReason != null && !matched.overrideReason.isEmpty()) {
-                    meta += "\nOverride note: " + matched.overrideReason;
+                    meta += (isBn ? "\nবিশেষ নোট: " : "\nNote: ") + matched.overrideReason;
                 }
                 binding.tvMeteoMeta.setText(meta);
             } else {
@@ -430,8 +433,8 @@ public class HomeFragment extends Fragment {
         binding.tvDailyBriefing.setText(WeatherSummaryEngine.generateDailyBriefing(s, prefs));
 
         // Atmosphere & Sun Strip
-        binding.tvMAqi.setText(WeatherFormatter.aqiLabel(s.usAqi, isBn));
-        binding.tvMUv.setText(String.format(Locale.US, "%.1f", s.uvIndex));
+        binding.tvMAqi.setText(WeatherFormatter.aqiCompactLabel(s.usAqi, isBn));
+        binding.tvMUv.setText(String.format(Locale.US, "%.1f • %s", s.uvIndex, WeatherFormatter.uvCategoryLabel(s.uvIndex, isBn)));
         binding.tvMPressure.setText(WeatherFormatter.formatPressure(s.pressureHpa, prefs));
         binding.tvMVisibility.setText(String.format(Locale.US, "%.1f km", s.visibilityKm));
         binding.tvMSunrise.setText(formatSunClock(s.sunrise, prefs));

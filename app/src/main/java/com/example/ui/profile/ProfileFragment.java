@@ -78,22 +78,25 @@ public class ProfileFragment extends Fragment {
             GoogleAuthHelper.signInInteractive(requireActivity(), new GoogleAuthHelper.AuthCallback() {
                 @Override
                 public void onSuccess(FirebaseUser user) {
-                    if (binding == null) return;
+                    if (binding == null || !isAdded()) return;
                     binding.btnGoogleSignIn.setEnabled(true);
                     renderAccountState();
                     viewModel.refreshCloudDataIfSignedIn();
-                    Toast.makeText(requireContext(), "Signed in as " + user.getDisplayName(), Toast.LENGTH_SHORT).show();
+                    String name = user.getDisplayName() != null ? user.getDisplayName() : "";
+                    Toast.makeText(requireContext(),
+                            prefs.isBengali() ? "সাইন ইন সম্পন্ন: " + name : "Signed in as " + name,
+                            Toast.LENGTH_SHORT).show();
                 }
 
                 @Override
                 public void onCancelled() {
-                    if (binding == null) return;
+                    if (binding == null || !isAdded()) return;
                     binding.btnGoogleSignIn.setEnabled(true);
                 }
 
                 @Override
                 public void onError(String message) {
-                    if (binding == null) return;
+                    if (binding == null || !isAdded()) return;
                     binding.btnGoogleSignIn.setEnabled(true);
                     Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
                 }
@@ -101,10 +104,12 @@ public class ProfileFragment extends Fragment {
         });
 
         binding.btnSignOut.setOnClickListener(v -> GoogleAuthHelper.signOut(requireContext(), () -> {
-            if (binding == null) return;
+            if (binding == null || !isAdded()) return;
             renderAccountState();
             viewModel.refreshCloudDataIfSignedIn();
-            Toast.makeText(requireContext(), "Signed out", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(),
+                    prefs.isBengali() ? "সাইন আউট সম্পন্ন" : "Signed out",
+                    Toast.LENGTH_SHORT).show();
         }));
 
         binding.cardAdminEntry.setOnClickListener(v ->

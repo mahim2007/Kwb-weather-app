@@ -56,7 +56,11 @@ public class MainActivity extends AppCompatActivity {
                         || Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_COARSE_LOCATION))) {
                     fetchGpsLocation();
                 } else {
-                    Toast.makeText(this, "Location permission denied. Select a city manually.", Toast.LENGTH_SHORT).show();
+                    boolean isBn = new PreferencesManager(this).isBengali();
+                    Toast.makeText(this,
+                            isBn ? "লোকেশন অনুমতি দেওয়া হয়নি। ম্যানুয়ালি শহর নির্বাচন করুন।"
+                                    : "Location permission denied. Select a city manually.",
+                            Toast.LENGTH_SHORT).show();
                 }
             });
 

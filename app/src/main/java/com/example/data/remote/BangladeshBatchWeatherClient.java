@@ -39,8 +39,8 @@ public final class BangladeshBatchWeatherClient {
     public static class DistrictWeatherData {
         public final BangladeshDirectory.Place place;
         public final double currentTempC;
-        public final double maxTempC; // Official recorded 24h max (or rolling 24h fallback)
-        public final double minTempC; // Official recorded 24h min (or rolling 24h fallback)
+        public final double maxTempC; // Official recorded 12h max (or rolling fallback)
+        public final double minTempC; // Official recorded 12h min (or rolling fallback)
         public final int weatherCode;
         public final int humidity;
         public final double windSpeedKmh;
@@ -49,13 +49,15 @@ public final class BangladeshBatchWeatherClient {
         public final int cloudCover;
         public final boolean fromRecordedStation;
         public final long recordedAtUtcMillis;
+        public final long recordedMaxUtcMillis;
+        public final long recordedMinUtcMillis;
 
         public DistrictWeatherData(BangladeshDirectory.Place place, double currentTempC,
                                    double maxTempC, double minTempC, int weatherCode,
                                    int humidity, double windSpeedKmh, int rainProbMax,
                                    double precipitationSumMm, int cloudCover) {
             this(place, currentTempC, maxTempC, minTempC, weatherCode, humidity,
-                    windSpeedKmh, rainProbMax, precipitationSumMm, cloudCover, false, 0L);
+                    windSpeedKmh, rainProbMax, precipitationSumMm, cloudCover, false, 0L, 0L, 0L);
         }
 
         public DistrictWeatherData(BangladeshDirectory.Place place, double currentTempC,
@@ -63,6 +65,17 @@ public final class BangladeshBatchWeatherClient {
                                    int humidity, double windSpeedKmh, int rainProbMax,
                                    double precipitationSumMm, int cloudCover,
                                    boolean fromRecordedStation, long recordedAtUtcMillis) {
+            this(place, currentTempC, maxTempC, minTempC, weatherCode, humidity,
+                    windSpeedKmh, rainProbMax, precipitationSumMm, cloudCover,
+                    fromRecordedStation, recordedAtUtcMillis, 0L, 0L);
+        }
+
+        public DistrictWeatherData(BangladeshDirectory.Place place, double currentTempC,
+                                   double maxTempC, double minTempC, int weatherCode,
+                                   int humidity, double windSpeedKmh, int rainProbMax,
+                                   double precipitationSumMm, int cloudCover,
+                                   boolean fromRecordedStation, long recordedAtUtcMillis,
+                                   long recordedMaxUtcMillis, long recordedMinUtcMillis) {
             this.place = place;
             this.currentTempC = currentTempC;
             this.maxTempC = maxTempC;
@@ -75,6 +88,8 @@ public final class BangladeshBatchWeatherClient {
             this.cloudCover = cloudCover;
             this.fromRecordedStation = fromRecordedStation;
             this.recordedAtUtcMillis = recordedAtUtcMillis;
+            this.recordedMaxUtcMillis = recordedMaxUtcMillis;
+            this.recordedMinUtcMillis = recordedMinUtcMillis;
         }
     }
 
@@ -244,6 +259,8 @@ public final class BangladeshBatchWeatherClient {
             SynopObservationClient.StationObservation obs = match.observation;
             double maxC = obs.recordedMaxC != null ? obs.recordedMaxC : d.maxTempC;
             double minC = obs.recordedMinC != null ? obs.recordedMinC : d.minTempC;
+            long maxTs = obs.recordedMaxC != null ? obs.recordedMaxUtcMillis : 0L;
+            long minTs = obs.recordedMinC != null ? obs.recordedMinUtcMillis : 0L;
             double liveC = d.currentTempC;
             long obsAge = nowMs - obs.latestObsUtcMillis;
             if (match.distanceKm <= 28.0 && obs.latestTempC != null
@@ -255,15 +272,18 @@ public final class BangladeshBatchWeatherClient {
                 double tmp = maxC;
                 maxC = minC;
                 minC = tmp;
+                long tmpTs = maxTs;
+                maxTs = minTs;
+                minTs = tmpTs;
             }
             int hum = (obs.humidityPct != null && match.distanceKm <= 28.0) ? obs.humidityPct : d.humidity;
             double wind = (obs.windSpeedKmh != null && match.distanceKm <= 28.0) ? obs.windSpeedKmh : d.windSpeedKmh;
             double precip = obs.rainfall24hMm != null ? Math.max(obs.rainfall24hMm, d.precipitationSumMm) : d.precipitationSumMm;
-            long ts = obs.recordedMinUtcMillis > 0L ? obs.recordedMinUtcMillis : obs.latestObsUtcMillis;
+            long ts = obs.latestObsUtcMillis > 0L ? obs.latestObsUtcMillis : (minTs > 0L ? minTs : maxTs);
 
             fused.add(new DistrictWeatherData(
                     d.place, liveC, maxC, minC, d.weatherCode, hum, wind,
-                    d.rainProbMax, precip, d.cloudCover, true, ts
+                    d.rainProbMax, precip, d.cloudCover, true, ts, maxTs, minTs
             ));
         }
         return fused;
@@ -300,7 +320,8 @@ public final class BangladeshBatchWeatherClient {
 
         return new DistrictWeatherData(
                 obs.station.toPlace(), curC, maxC, minC, wCode, hum, wind,
-                rainProb, rainMm, cloud, true, obsTs
+                rainProb, rainMm, cloud, true, obsTs,
+                obs.recordedMaxUtcMillis, obs.recordedMinUtcMillis
         );
     }
 
