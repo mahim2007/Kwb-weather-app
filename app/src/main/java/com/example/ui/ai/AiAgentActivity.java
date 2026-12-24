@@ -90,6 +90,7 @@ public class AiAgentActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         AppCheckHelper.ensureInitialized(this);
+        com.example.data.ai.CloudflareProxyAiClient.warmUpAsync();
         EdgeToEdge.enable(this);
         binding = ActivityAiAgentBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());

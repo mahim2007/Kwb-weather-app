@@ -347,16 +347,38 @@ public final class MeghdootAiClient {
         });
     }
 
+    private static final long APP_CHECK_FORCE_REFRESH_COOLDOWN_MS = 90_000L;
+    private static final AtomicLong lastAppCheckForceRefreshMs = new AtomicLong(0L);
+
     @Nullable
     private static String tryForceRefreshAppCheckToken() {
         try {
-            Tasks.await(FirebaseAppCheck.getInstance().getAppCheckToken(true), 12, TimeUnit.SECONDS);
+            // First try cached token (forceRefresh = false) to avoid triggering unnecessary
+            // reCAPTCHA Enterprise attestation calls that cause "Too many attempts."
+            Tasks.await(FirebaseAppCheck.getInstance().getAppCheckToken(false), 8, TimeUnit.SECONDS);
             return null;
-        } catch (Exception e) {
-            Throwable cause = e.getCause() != null ? e.getCause() : e;
-            String detail = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
-            Log.e(TAG, "Forced App Check token refresh failed (" + AppCheckHelper.getActiveProviderName() + "): " + detail, cause);
-            return detail;
+        } catch (Exception cachedErr) {
+            long now = System.currentTimeMillis();
+            long prev = lastAppCheckForceRefreshMs.get();
+            if ((now - prev) < APP_CHECK_FORCE_REFRESH_COOLDOWN_MS) {
+                Throwable cause = cachedErr.getCause() != null ? cachedErr.getCause() : cachedErr;
+                String detail = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+                Log.w(TAG, "Skipping forced App Check refresh during cooldown (" + AppCheckHelper.getActiveProviderName() + "): " + detail);
+                return detail;
+            }
+            if (!lastAppCheckForceRefreshMs.compareAndSet(prev, now)) {
+                Throwable cause = cachedErr.getCause() != null ? cachedErr.getCause() : cachedErr;
+                return cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+            }
+            try {
+                Tasks.await(FirebaseAppCheck.getInstance().getAppCheckToken(true), 10, TimeUnit.SECONDS);
+                return null;
+            } catch (Exception e) {
+                Throwable cause = e.getCause() != null ? e.getCause() : e;
+                String detail = cause.getMessage() != null ? cause.getMessage() : cause.getClass().getSimpleName();
+                Log.e(TAG, "Forced App Check token refresh failed (" + AppCheckHelper.getActiveProviderName() + "): " + detail, cause);
+                return detail;
+            }
         }
     }
 

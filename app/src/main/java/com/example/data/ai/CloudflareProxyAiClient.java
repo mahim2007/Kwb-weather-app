@@ -129,6 +129,33 @@ public final class CloudflareProxyAiClient {
         return s;
     }
 
+    private static final java.util.concurrent.ExecutorService WARMUP_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final java.util.concurrent.atomic.AtomicBoolean discoveryInFlight =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    /**
+     * Pre-warms the HTTP/2 TLS connection and caches Worker capabilities asynchronously
+     * when the AI screen opens so the user's first message streams immediately.
+     */
+    public static void warmUpAsync() {
+        String baseUrl = getProxyBaseUrl();
+        if (baseUrl == null) return;
+        long now = System.currentTimeMillis();
+        if (capabilityCheckedAt > 0L && (now - capabilityCheckedAt) < CAPABILITY_TTL_MS) {
+            return;
+        }
+        if (discoveryInFlight.compareAndSet(false, true)) {
+            WARMUP_EXECUTOR.execute(() -> {
+                try {
+                    ensureCapabilitiesDiscovered(baseUrl);
+                } finally {
+                    discoveryInFlight.set(false);
+                }
+            });
+        }
+    }
+
     private static void ensureCapabilitiesDiscovered(@NonNull String baseUrl) {
         long now = System.currentTimeMillis();
         if (capabilityCheckedAt > 0L && (now - capabilityCheckedAt) < CAPABILITY_TTL_MS) {
@@ -188,7 +215,8 @@ public final class CloudflareProxyAiClient {
             return;
         }
 
-        ensureCapabilitiesDiscovered(baseUrl);
+        // Never block the user's message on a synchronous GET / round-trip; refresh in background
+        warmUpAsync();
 
         String targetModel = (!preferFastModel && workerSupportsGemini4)
                 ? MODEL_LATEST_PRIMARY
