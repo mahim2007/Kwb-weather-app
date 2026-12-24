@@ -1304,12 +1304,80 @@
                         </LinearLayout>
 
                         <View
+                            android:id="@+id/divider_app_update"
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginStart="72dp"
                             android:background="@color/admin_divider" />
 
-                        <!-- Row 4: Security Audit Logs -->
+                        <!-- Row 4: App Update & Force Update Control (Admin / Super Admin) -->
+                        <LinearLayout
+                            android:id="@+id/btn_admin_app_update"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="68dp"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="12dp">
+
+                            <FrameLayout
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_cards_bg">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_download"
+                                    app:tint="@color/dock_cards_fg" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/admin_app_update_title"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="14.5sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="@string/admin_app_update_sub"
+                                    android:textColor="@color/md_on_surface_variant"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/md_on_surface_variant" />
+                        </LinearLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="72dp"
+                            android:background="@color/admin_divider" />
+
+                        <!-- Row 5: Security Audit Logs -->
                         <LinearLayout
                             android:id="@+id/btn_admin_audit_log"
                             android:layout_width="match_parent"

@@ -456,4 +456,14 @@ public class PreferencesManager {
             toRemove--;
         }
     }
+
+    private static final String KEY_CACHED_APP_RELEASE_JSON = "cached_app_release_config_v1";
+
+    public String getCachedAppReleaseConfigJson() {
+        return prefs.getString(KEY_CACHED_APP_RELEASE_JSON, "");
+    }
+
+    public void setCachedAppReleaseConfigJson(String json) {
+        prefs.edit().putString(KEY_CACHED_APP_RELEASE_JSON, json != null ? json : "").apply();
+    }
 }

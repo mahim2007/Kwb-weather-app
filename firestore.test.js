@@ -601,5 +601,82 @@ test("User CRM profile fields (Phone Hint, occupation, consent, GPS) & Super Adm
   await assertSucceeds(superAdminDb.collection("users").limit(200).get());
 });
 
+test("App release & force-update config: public single-doc get for release, admin-only write, strict schema", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  const validReleasePayload = {
+    latestVersionCode: 2,
+    minRequiredVersionCode: 2,
+    latestVersionName: "2.0",
+    forceUpdate: true,
+    downloadUrl: "https://kaktarua.org/download",
+    titleBn: "নতুন আপডেট উপলব্ধ (v2.0)",
+    titleEn: "New Update Available (v2.0)",
+    messageBn: "নতুন ভার্সন ইনস্টল করে নিরবচ্ছিন্ন সেবা উপভোগ করুন।",
+    messageEn: "Install the latest version to continue using Kaktarua.",
+    updatedBy: SUPER_ADMIN_UID,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Ordinary user and unauthenticated user cannot write or list app_config
+  await assertFails(unauthDb.collection("app_config").doc("release").set(validReleasePayload));
+  await assertFails(
+    aliceDb.collection("app_config").doc("release").set({
+      ...validReleasePayload,
+      updatedBy: ALICE_UID,
+    })
+  );
+  await assertFails(unauthDb.collection("app_config").get());
+  await assertFails(aliceDb.collection("app_config").get());
+
+  // Invalid download URL or minRequiredVersionCode > latestVersionCode rejected even for Super Admin
+  await assertFails(
+    superAdminDb.collection("app_config").doc("release").set({
+      ...validReleasePayload,
+      downloadUrl: "javascript:alert(1)",
+    })
+  );
+  await assertFails(
+    superAdminDb.collection("app_config").doc("release").set({
+      ...validReleasePayload,
+      minRequiredVersionCode: 5,
+    })
+  );
+
+  // Super Admin creates /app_config/release
+  await assertSucceeds(
+    superAdminDb.collection("app_config").doc("release").set(validReleasePayload)
+  );
+
+  // Both guest (unauthenticated) and signed-in users can read the single release document
+  await assertSucceeds(unauthDb.collection("app_config").doc("release").get());
+  await assertSucceeds(aliceDb.collection("app_config").doc("release").get());
+
+  // Other document IDs in app_config remain denied
+  await assertFails(unauthDb.collection("app_config").doc("secret_config").get());
+
+  // Super Admin partial update succeeds (preserving createdAt)
+  await assertSucceeds(
+    superAdminDb.collection("app_config").doc("release").update({
+      latestVersionCode: 3,
+      minRequiredVersionCode: 2,
+      latestVersionName: "3.0",
+      forceUpdate: false,
+      updatedBy: SUPER_ADMIN_UID,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Deleting /app_config/release is forbidden even for Super Admin
+  await assertFails(superAdminDb.collection("app_config").doc("release").delete());
+});
+
 
 

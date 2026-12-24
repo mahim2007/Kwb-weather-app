@@ -32,7 +32,10 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".ui.onboarding.OnboardingActivity" android:exported="false" />
+        <activity
+            android:name=".ui.onboarding.OnboardingActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.main.MainActivity" android:exported="false" />
         <activity android:name=".ui.location.LocationSearchActivity" android:exported="false" />
         <activity android:name=".ui.location.SavedLocationsActivity" android:exported="false" />
@@ -64,6 +67,7 @@
         <activity android:name=".ui.admin.AdminUserDirectoryActivity" android:exported="false" />
         <activity android:name=".ui.admin.ApiConfigActivity" android:exported="false" />
         <activity android:name=".ui.admin.AuditLogActivity" android:exported="false" />
+        <activity android:name=".ui.admin.AppUpdateControlActivity" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -4,7 +4,7 @@
     android:id="@+id/onboarding_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_background"
+    android:background="@drawable/bg_onboarding_canvas"
     android:fillViewport="true">
 
     <LinearLayout
@@ -12,23 +12,24 @@
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingHorizontal="28dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="28dp">
+        android:paddingHorizontal="22dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="24dp">
 
-        <!-- Minimal Top Bar: Subtle Back Button + 4-Segment Progress Pills -->
+        <!-- Refined Top Bar: 48dp Back Button + 4-Segment Progress Pills + Step Counter Pill -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="52dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <ImageButton
                 android:id="@+id/btn_step_back"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/btn_next"
+                android:contentDescription="@string/cd_back"
+                android:padding="12dp"
                 android:src="@drawable/ic_back"
                 android:visibility="invisible"
                 app:tint="@color/md_on_surface" />
@@ -36,7 +37,7 @@
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
+                android:layout_marginHorizontal="14dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:orientation="horizontal">
@@ -44,14 +45,14 @@
                 <View
                     android:id="@+id/step_bar_1"
                     android:layout_width="0dp"
-                    android:layout_height="4dp"
+                    android:layout_height="5dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_step_pill_active" />
 
                 <View
                     android:id="@+id/step_bar_2"
                     android:layout_width="0dp"
-                    android:layout_height="4dp"
+                    android:layout_height="5dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_step_pill_inactive" />
@@ -59,7 +60,7 @@
                 <View
                     android:id="@+id/step_bar_3"
                     android:layout_width="0dp"
-                    android:layout_height="4dp"
+                    android:layout_height="5dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_step_pill_inactive" />
@@ -67,556 +68,1257 @@
                 <View
                     android:id="@+id/step_bar_4"
                     android:layout_width="0dp"
-                    android:layout_height="4dp"
+                    android:layout_height="5dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_step_pill_inactive" />
             </LinearLayout>
 
-            <View
-                android:layout_width="40dp"
-                android:layout_height="40dp" />
-        </LinearLayout>
-
-        <!-- Airy Top Breathing Space -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="0.45"
-            android:minHeight="28dp" />
-
-        <!-- Minimal Brand Logo Anchor (Step 1) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_step_brand_logo"
-            android:layout_width="84dp"
-            android:layout_height="84dp"
-            app:cardBackgroundColor="@color/md_surface"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="3dp"
-            app:strokeColor="@color/home_card_stroke"
-            app:strokeWidth="1dp">
-
-            <ImageView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/app_name"
-                android:scaleType="centerCrop"
-                android:src="@drawable/img_meghdoot_icon_fg" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Minimal Iconic Squircle Anchor (Steps 2, 3, 4) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_step_icon_badge"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:visibility="gone"
-            app:cardBackgroundColor="@color/md_primary_container"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp">
-
-            <ImageView
-                android:id="@+id/img_step_icon"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_gravity="center"
-                android:contentDescription="@string/app_name"
-                android:src="@drawable/ic_phone"
-                app:tint="@color/md_primary" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Crisp Centered Title & Concise 1-Line Subtitle -->
-        <TextView
-            android:id="@+id/tv_onboarding_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:gravity="center"
-            android:letterSpacing="-0.015"
-            android:text="@string/brand_title"
-            android:textColor="@color/md_on_background"
-            android:textSize="25sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tv_onboarding_desc"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:lineSpacingExtra="3dp"
-            android:paddingHorizontal="12dp"
-            android:text="@string/onboarding_lang_subtitle"
-            android:textColor="@color/md_on_surface_variant"
-            android:textSize="14.5sp" />
-
-        <!-- =============================================================== -->
-        <!-- STEP 1: Clean Language Selection                                -->
-        <!-- =============================================================== -->
-        <LinearLayout
-            android:id="@+id/layout_language_selector"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
-            android:orientation="vertical">
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/toggle_onboarding_language"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:baselineAligned="false"
-                app:selectionRequired="true"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_lang_bn"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:text="@string/lang_bengali"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_lang_en"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:text="@string/lang_english"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-        </LinearLayout>
-
-        <!-- =============================================================== -->
-        <!-- STEP 2: Minimal 1-Tap Google Sign-In                            -->
-        <!-- =============================================================== -->
-        <LinearLayout
-            android:id="@+id/layout_google_signin_step"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_onboarding_google_signin"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:ellipsize="end"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:maxLines="1"
-                android:text="@string/sign_in_google"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:cornerRadius="28dp" />
-
-            <LinearLayout
-                android:id="@+id/layout_google_loading"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+            <TextView
+                android:id="@+id/tv_step_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:background="@drawable/bg_onboarding_step_pill"
                 android:gravity="center"
-                android:orientation="horizontal"
+                android:minWidth="48dp"
+                android:paddingHorizontal="12dp"
+                android:text="1 / 4"
+                android:textColor="@color/onboarding_step_badge_text"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Animated Step Content Wrapper -->
+        <LinearLayout
+            android:id="@+id/layout_step_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="18dp">
+
+            <!-- Brand Logo Anchor (Step 1) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_step_brand_logo"
+                android:layout_width="92dp"
+                android:layout_height="92dp"
+                app:cardBackgroundColor="@color/onboarding_card_bg"
+                app:cardCornerRadius="28dp"
+                app:cardElevation="6dp"
+                app:strokeColor="@color/onboarding_emblem_stroke"
+                app:strokeWidth="1.5dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/img_meghdoot_icon_fg" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Glowing Squircle Icon Anchor (Steps 2, 3, 4) -->
+            <FrameLayout
+                android:id="@+id/frame_step_icon_badge"
+                android:layout_width="82dp"
+                android:layout_height="82dp"
+                android:background="@drawable/bg_onboarding_emblem_ring"
                 android:visibility="gone">
 
-                <com.google.android.material.progressindicator.CircularProgressIndicator
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:indeterminate="true"
-                    app:indicatorSize="20dp"
-                    app:trackThickness="2.5dp" />
+                <ImageView
+                    android:id="@+id/img_step_icon"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/ic_phone"
+                    app:tint="@color/md_primary" />
+            </FrameLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:text="@string/onboarding_google_signing_in"
-                    android:textColor="@color/md_primary"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Verified Google Account Pill -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_google_verified"
+            <!-- Crisp Centered Title & Friendly Subtitle -->
+            <TextView
+                android:id="@+id/tv_onboarding_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/md_surface"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/home_card_stroke"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="20dp"
+                android:gravity="center"
+                android:letterSpacing="-0.02"
+                android:text="@string/brand_title"
+                android:textColor="@color/md_on_background"
+                android:textSize="25sp"
+                android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/tv_onboarding_desc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:paddingHorizontal="10dp"
+                android:text="@string/onboarding_lang_subtitle"
+                android:textColor="@color/md_on_surface_variant"
+                android:textSize="14.5sp" />
+
+            <!-- =============================================================== -->
+            <!-- STEP 1: Welcoming Highlights + Tactile Language Cards           -->
+            <!-- =============================================================== -->
+            <LinearLayout
+                android:id="@+id/layout_language_selector"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical">
+
+                <!-- 3 Compact Value Highlights Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/onboarding_card_bg"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/onboarding_card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_cards_bg">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_weather_partly_cloudy"
+                                    app:tint="@color/dock_cards_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_feat_forecast"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_agri_bg">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_agriculture"
+                                    app:tint="@color/dock_agri_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_feat_agri"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_radar_bg">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_ai_spark"
+                                    app:tint="@color/dock_radar_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_feat_radar"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="10dp"
+                    android:paddingStart="4dp"
+                    android:text="@string/onboarding_lang_section_label"
+                    android:textColor="@color/md_on_surface_variant"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <!-- 2 Side-by-Side Tactile Language Cards -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="14dp">
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
 
                     <com.google.android.material.card.MaterialCardView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        app:cardBackgroundColor="@color/md_primary_container"
-                        app:cardCornerRadius="22dp"
-                        app:cardElevation="0dp"
-                        app:strokeWidth="0dp">
-
-                        <ImageView
-                            android:id="@+id/img_google_avatar"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:contentDescription="@string/nav_profile"
-                            android:scaleType="centerCrop"
-                            android:src="@drawable/img_meghdoot_icon_fg" />
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <LinearLayout
+                        android:id="@+id/card_lang_bn"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="82dp"
+                        app:cardBackgroundColor="@color/onboarding_card_selected_bg"
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/onboarding_card_selected_stroke"
+                        app:strokeWidth="2dp">
 
-                        <TextView
-                            android:id="@+id/tv_google_name"
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="@color/md_on_surface"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical"
+                            android:padding="14dp">
 
-                        <TextView
-                            android:id="@+id/tv_google_email"
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tv_lang_bn_title"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="বাংলা"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="17sp"
+                                    android:textStyle="bold" />
+
+                                <ImageView
+                                    android:id="@+id/img_lang_bn_check"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_shield_check"
+                                    app:tint="@color/md_primary" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/onboarding_lang_bn_sub"
+                                android:textColor="@color/md_on_surface_variant"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_lang_en"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="82dp"
+                        app:cardBackgroundColor="@color/onboarding_card_bg"
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/onboarding_card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="@color/md_on_surface_variant"
-                            android:textSize="12.5sp" />
-                    </LinearLayout>
+                            android:orientation="vertical"
+                            android:padding="14dp">
 
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:contentDescription="@string/onboarding_google_verified_badge"
-                        android:src="@drawable/ic_shield_check"
-                        app:tint="@color/agri_green" />
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tv_lang_en_title"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="@string/lang_english"
+                                    android:textColor="@color/md_on_surface"
+                                    android:textSize="17sp"
+                                    android:textStyle="bold" />
+
+                                <ImageView
+                                    android:id="@+id/img_lang_en_check"
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_shield_check"
+                                    android:visibility="invisible"
+                                    app:tint="@color/md_primary" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/onboarding_lang_en_sub"
+                                android:textColor="@color/md_on_surface_variant"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
+            </LinearLayout>
 
-        <!-- =============================================================== -->
-        <!-- STEP 3: Minimal 1-Tap Role + Strict Mandatory SIM Number        -->
-        <!-- =============================================================== -->
-        <LinearLayout
-            android:id="@+id/layout_phone_occupation_step"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/toggle_occupation"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:baselineAligned="false"
-                app:selectionRequired="false"
-                app:singleSelection="true">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_occ_farmer"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:paddingHorizontal="6dp"
-                    android:text="@string/occupation_farmer"
-                    android:textSize="13.5sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_occ_general"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:paddingHorizontal="6dp"
-                    android:text="@string/occupation_general"
-                    android:textSize="13.5sp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_occ_business"
-                    style="?attr/materialButtonOutlinedStyle"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:maxLines="1"
-                    android:paddingHorizontal="6dp"
-                    android:text="@string/occupation_business"
-                    android:textSize="13.5sp" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-            <!-- 1-Tap Google Phone Number Hint Trigger -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_pick_sim_number"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginTop="16dp"
-                android:ellipsize="end"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:maxLines="1"
-                android:text="@string/btn_pick_sim_number"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:cornerRadius="28dp"
-                app:icon="@drawable/ic_phone"
-                app:iconGravity="textStart" />
-
-            <!-- Verified SIM Number Pill -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_phone_verified"
+            <!-- =============================================================== -->
+            <!-- STEP 2: Welcoming 1-Tap Google Sign-In                          -->
+            <!-- =============================================================== -->
+            <LinearLayout
+                android:id="@+id/layout_google_signin_step"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/md_surface"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/home_card_stroke"
-                app:strokeWidth="1dp">
+                android:layout_marginTop="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
 
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/onboarding_card_bg"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/onboarding_card_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_cards_bg">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_shield_check"
+                                    app:tint="@color/dock_cards_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_google_perk_sync"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_compare_bg">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_notifications"
+                                    app:tint="@color/dock_compare_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_google_perk_alerts"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_community_bg">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_community"
+                                    app:tint="@color/dock_community_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_google_perk_ai"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_onboarding_google_signin"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="20dp"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:text="@string/sign_in_google"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="28dp"
+                    app:icon="@drawable/ic_nav_profile"
+                    app:iconGravity="textStart" />
+
+                <LinearLayout
+                    android:id="@+id/layout_google_loading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:indeterminate="true"
+                        app:indicatorSize="20dp"
+                        app:trackThickness="2.5dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/onboarding_google_signing_in"
+                        android:textColor="@color/md_primary"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Verified Google Account Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_google_verified"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/onboarding_card_bg"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/agri_green"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            app:cardBackgroundColor="@color/md_primary_container"
+                            app:cardCornerRadius="24dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:id="@+id/img_google_avatar"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:contentDescription="@string/nav_profile"
+                                android:scaleType="centerCrop"
+                                android:src="@drawable/img_meghdoot_icon_fg" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_google_name"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_google_email"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="@color/md_on_surface_variant"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:contentDescription="@string/onboarding_google_verified_badge"
+                            android:src="@drawable/ic_shield_check"
+                            app:tint="@color/agri_green" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- =============================================================== -->
+            <!-- STEP 3: Visual Role Cards + Clean SIM Number Verification Card  -->
+            <!-- =============================================================== -->
+            <LinearLayout
+                android:id="@+id/layout_phone_occupation_step"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:paddingStart="4dp"
+                    android:text="@string/onboarding_occupation_label"
+                    android:textColor="@color/md_on_surface_variant"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <!-- 3 Tactile Role Cards -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp">
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
 
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:contentDescription="@string/phone_verified_sim_badge"
-                        android:src="@drawable/ic_shield_check"
-                        app:tint="@color/agri_green" />
-
-                    <LinearLayout
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_occ_farmer"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="6dp"
                         android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="94dp"
+                        app:cardBackgroundColor="@color/onboarding_card_bg"
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/onboarding_card_stroke"
+                        app:strokeWidth="1dp">
 
-                        <TextView
-                            android:id="@+id/tv_selected_phone_number"
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="@color/md_on_surface"
-                            android:textSize="15.5sp"
-                            android:textStyle="bold" />
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="14dp">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                            <FrameLayout
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_agri_bg">
+
+                                <ImageView
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_agriculture"
+                                    app:tint="@color/dock_agri_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:id="@+id/tv_occ_farmer"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/occupation_farmer"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_occ_general"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="3dp"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="94dp"
+                        app:cardBackgroundColor="@color/onboarding_card_bg"
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/onboarding_card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/phone_verified_sim_badge"
-                            android:textColor="@color/agri_green"
-                            android:textSize="11.5sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="14dp">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_change_sim_number"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="44dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:minWidth="0dp"
-                        android:paddingHorizontal="10dp"
-                        android:text="@string/btn_change_sim_number"
-                        android:textSize="13sp" />
+                            <FrameLayout
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_cards_bg">
+
+                                <ImageView
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_nav_profile"
+                                    app:tint="@color/dock_cards_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:id="@+id/tv_occ_general"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/occupation_general"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_occ_business"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="94dp"
+                        app:cardBackgroundColor="@color/onboarding_card_bg"
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/onboarding_card_stroke"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="14dp">
+
+                            <FrameLayout
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_community_bg">
+
+                                <ImageView
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_travel"
+                                    app:tint="@color/dock_community_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:id="@+id/tv_occ_business"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/occupation_business"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- Clear Inline Prompt (when popup is dismissed OR no SIM MSISDN auto-detected) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_phone_hint_notice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/severity_advisory_bg"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
-
-                <TextView
-                    android:id="@+id/tv_phone_hint_notice"
+                <!-- Sleek Mobile Verification Section Card -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:lineSpacingExtra="2dp"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp"
-                    android:text="@string/phone_hint_dismissed_inline"
-                    android:textColor="@color/severity_advisory_text"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </com.google.android.material.card.MaterialCardView>
+                    android:layout_marginTop="16dp"
+                    app:cardBackgroundColor="@color/onboarding_card_bg"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/onboarding_card_stroke"
+                    app:strokeWidth="1dp">
 
-            <!-- Strictly hidden by default; revealed ONLY when Play Services reports blank SIM MSISDN -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_manual_phone_fallback"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/phone_fallback_input_hint"
-                android:visibility="gone"
-                app:boxCornerRadiusBottomEnd="18dp"
-                app:boxCornerRadiusBottomStart="18dp"
-                app:boxCornerRadiusTopEnd="18dp"
-                app:boxCornerRadiusTopStart="18dp"
-                app:startIconDrawable="@drawable/ic_phone">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_manual_phone_fallback"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:imeOptions="actionDone"
-                    android:inputType="phone"
-                    android:maxLength="16"
-                    android:maxLines="1"
-                    android:textSize="15.5sp" />
-            </com.google.android.material.textfield.TextInputLayout>
-        </LinearLayout>
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-        <!-- =============================================================== -->
-        <!-- STEP 4: Minimal Mandatory GPS Location                          -->
-        <!-- =============================================================== -->
-        <LinearLayout
-            android:id="@+id/layout_location_step"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="36dp"
-            android:orientation="vertical"
-            android:visibility="gone">
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_phone_label"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="14.5sp"
+                                android:textStyle="bold" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_allow_gps"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:ellipsize="end"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:maxLines="1"
-                android:text="@string/btn_allow_location"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                app:cornerRadius="28dp"
-                app:icon="@drawable/ic_gps"
-                app:iconGravity="textStart" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="24dp"
+                                android:background="@drawable/bg_onboarding_step_pill"
+                                android:gravity="center"
+                                android:paddingHorizontal="10dp"
+                                android:text="@string/onboarding_one_tap_chip"
+                                android:textColor="@color/onboarding_step_badge_text"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
-            <LinearLayout
-                android:id="@+id/layout_gps_loading"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:visibility="gone">
+                        <!-- 1-Tap Google Phone Number Hint Trigger -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_pick_sim_number"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="54dp"
+                            android:layout_marginTop="14dp"
+                            android:ellipsize="end"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:maxLines="1"
+                            android:text="@string/btn_pick_sim_number"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            app:cornerRadius="27dp"
+                            app:icon="@drawable/ic_phone"
+                            app:iconGravity="textStart" />
 
-                <com.google.android.material.progressindicator.CircularProgressIndicator
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:indeterminate="true"
-                    app:indicatorSize="20dp"
-                    app:trackThickness="2.5dp" />
+                        <!-- Checking Play Services SIM Loading Row -->
+                        <LinearLayout
+                            android:id="@+id/layout_phone_loading"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:text="@string/onboarding_gps_detecting"
-                    android:textColor="@color/md_primary"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
+                            <com.google.android.material.progressindicator.CircularProgressIndicator
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:indeterminate="true"
+                                app:indicatorSize="18dp"
+                                app:trackThickness="2.5dp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:text="@string/btn_picking_sim_number"
+                                android:textColor="@color/md_primary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Verified Phone Card -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_phone_verified"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:visibility="gone"
+                            app:cardBackgroundColor="@color/onboarding_card_selected_bg"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/agri_green"
+                            app:strokeWidth="1.2dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingStart="14dp"
+                                android:paddingTop="10dp"
+                                android:paddingEnd="8dp"
+                                android:paddingBottom="10dp">
+
+                                <ImageView
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:contentDescription="@string/phone_verified_sim_badge"
+                                    android:src="@drawable/ic_shield_check"
+                                    app:tint="@color/agri_green" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tv_selected_phone_number"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:textColor="@color/md_on_surface"
+                                        android:textSize="16sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tv_phone_verified_badge"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/phone_verified_sim_badge"
+                                        android:textColor="@color/agri_green"
+                                        android:textSize="11.5sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_change_sim_number"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="48dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:minWidth="48dp"
+                                    android:paddingHorizontal="12dp"
+                                    android:text="@string/btn_change_sim_number"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Calm, Refined Inline Info Card (replaces harsh brown warning block) -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_phone_hint_notice"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:visibility="gone"
+                            app:cardBackgroundColor="@color/onboarding_info_bg"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/onboarding_info_stroke"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="10dp">
+
+                                <ImageView
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_info_outline"
+                                    app:tint="@color/onboarding_info_text" />
+
+                                <TextView
+                                    android:id="@+id/tv_phone_hint_notice"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:layout_weight="1"
+                                    android:lineSpacingExtra="2dp"
+                                    android:text="@string/phone_hint_dismissed_inline"
+                                    android:textColor="@color/onboarding_info_text"
+                                    android:textSize="12.5sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Manual Fallback Input (revealed ONLY when Play Services reports no SIM MSISDN) -->
+                        <LinearLayout
+                            android:id="@+id/layout_manual_phone_wrap"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                android:id="@+id/til_manual_phone_fallback"
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/phone_fallback_input_hint"
+                                app:boxCornerRadiusBottomEnd="16dp"
+                                app:boxCornerRadiusBottomStart="16dp"
+                                app:boxCornerRadiusTopEnd="16dp"
+                                app:boxCornerRadiusTopStart="16dp"
+                                app:startIconDrawable="@drawable/ic_phone">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/et_manual_phone_fallback"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:imeOptions="actionDone"
+                                    android:inputType="phone"
+                                    android:maxLength="16"
+                                    android:maxLines="1"
+                                    android:textSize="15.5sp" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_cancel_phone_edit"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:layout_gravity="end"
+                                android:layout_marginTop="4dp"
+                                android:text="@string/btn_cancel_edit"
+                                android:visibility="gone" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_gps_required_note"
+            <!-- =============================================================== -->
+            <!-- STEP 4: Local Weather GPS Setup                                 -->
+            <!-- =============================================================== -->
+            <LinearLayout
+                android:id="@+id/layout_location_step"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/severity_advisory_bg"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                android:layout_marginTop="24dp"
+                android:orientation="vertical"
+                android:visibility="gone">
 
-                <TextView
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp"
-                    android:text="@string/onboarding_gps_required_note"
-                    android:textColor="@color/severity_advisory_text"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </com.google.android.material.card.MaterialCardView>
+                    app:cardBackgroundColor="@color/onboarding_card_bg"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="@color/onboarding_card_stroke"
+                    app:strokeWidth="1dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_open_app_settings"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="12dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/btn_open_app_settings"
-                android:visibility="gone"
-                app:cornerRadius="25dp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_cards_bg">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_location_pin"
+                                    app:tint="@color/dock_cards_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_gps_perk_local"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_compare_bg">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_weather_storm"
+                                    app:tint="@color/dock_compare_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_gps_perk_alerts"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_agri_bg">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_search"
+                                    app:tint="@color/dock_agri_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:text="@string/onboarding_gps_perk_manual"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_allow_gps"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="20dp"
+                    android:ellipsize="end"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:text="@string/btn_allow_location"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="28dp"
+                    app:icon="@drawable/ic_gps"
+                    app:iconGravity="textStart" />
+
+                <LinearLayout
+                    android:id="@+id/layout_gps_loading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <com.google.android.material.progressindicator.CircularProgressIndicator
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:indeterminate="true"
+                        app:indicatorSize="20dp"
+                        app:trackThickness="2.5dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:text="@string/onboarding_gps_detecting"
+                        android:textColor="@color/md_primary"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_gps_required_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/onboarding_info_bg"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/onboarding_info_stroke"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="12dp">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_info_outline"
+                            app:tint="@color/onboarding_info_text" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:text="@string/onboarding_gps_required_note"
+                            android:textColor="@color/onboarding_info_text"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_open_app_settings"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="12dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/btn_open_app_settings"
+                    android:visibility="gone"
+                    app:cornerRadius="26dp" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Bottom Flexible Spacer -->
@@ -624,7 +1326,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:minHeight="28dp" />
+            android:minHeight="24dp" />
 
         <!-- Clean Pinned Primary Pill CTA -->
         <com.google.android.material.button.MaterialButton

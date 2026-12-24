@@ -432,34 +432,53 @@
     <string name="alert_status_unread">নতুন</string>
     <string name="alert_status_read">পড়া হয়েছে</string>
 
-    <!-- Minimal 4-Step Onboarding (Language, Google Sign-In, Occupation & Mandatory SIM, Mandatory GPS) -->
-    <string name="onboarding_lang_subtitle">শুরু করতে আপনার ভাষা বেছে নিন</string>
-    <string name="onboarding_google_title">Google সাইন ইন</string>
-    <string name="onboarding_google_desc">১ ট্যাপে আপনার Google অ্যাকাউন্ট যুক্ত করুন।</string>
-    <string name="onboarding_google_signing_in">সাইন ইন হচ্ছে...</string>
+    <!-- Modern 4-Step Onboarding (Language, Google Sign-In, Occupation & Mandatory SIM, Mandatory GPS) -->
+    <string name="onboarding_step_counter">%1$s / ৪</string>
+    <string name="onboarding_lang_subtitle">কৃষকের বন্ধু • সারা বাংলাদেশের নির্ভরযোগ্য আবহাওয়া ও আগাম সতর্কতা</string>
+    <string name="onboarding_lang_section_label">অ্যাপের ভাষা বেছে নিন</string>
+    <string name="onboarding_lang_bn_sub">বাংলাদেশ • ডিফল্ট</string>
+    <string name="onboarding_lang_en_sub">International</string>
+    <string name="onboarding_feat_forecast">৬৪ জেলার নির্ভুল লাইভ পূর্বাভাস ও তাপমাত্রা</string>
+    <string name="onboarding_feat_agri">ফসলভিত্তিক কৃষি পরামর্শ ও দুর্যোগ সতর্কতা</string>
+    <string name="onboarding_feat_radar">লাইভ রাডার, স্যাটেলাইট ম্যাপ ও কাকতাড়ুয়া AI</string>
+    <string name="onboarding_google_title">নিরাপদ অ্যাকাউন্ট সংযোগ</string>
+    <string name="onboarding_google_desc">১ ট্যাপে আপনার Google অ্যাকাউন্ট যুক্ত করে পার্সোনাল আবহাওয়া সেবা চালু করুন।</string>
+    <string name="onboarding_google_perk_sync">সংরক্ষিত এলাকা ও সেটিংস ক্লাউডে সিঙ্ক থাকবে</string>
+    <string name="onboarding_google_perk_alerts">ঘূর্ণিঝড়, কালবৈশাখী ও বৃষ্টির তাৎক্ষণিক সতর্কতা</string>
+    <string name="onboarding_google_perk_ai">কাকতাড়ুয়া AI ও কমিউনিটি রিপোর্ট সুবিধা আনলক</string>
+    <string name="onboarding_google_signing_in">Google অ্যাকাউন্ট যুক্ত হচ্ছে...</string>
     <string name="onboarding_google_verified_badge">সংযুক্ত</string>
     <string name="onboarding_google_required_toast">এগিয়ে যেতে Google দিয়ে সাইন ইন করুন।</string>
     <string name="onboarding_step2_title">আপনার পরিচয় ও নম্বর</string>
-    <string name="onboarding_step2_desc">পেশা বাছাই করে ১ ট্যাপে সিম নম্বর সিলেক্ট করুন।</string>
-    <string name="onboarding_occupation_label">পেশা</string>
+    <string name="onboarding_step2_desc">আপনার পেশা বেছে নিন এবং ১ ট্যাপে সিম নম্বর যাচাই করুন।</string>
+    <string name="onboarding_occupation_label">আপনার পেশা বেছে নিন</string>
     <string name="occupation_farmer">কৃষক</string>
     <string name="occupation_general">সাধারণ</string>
     <string name="occupation_business">ব্যবসায়ী</string>
     <string name="occupation_unspecified">নির্ধারিত নয়</string>
-    <string name="onboarding_phone_label">মোবাইল নম্বর</string>
+    <string name="onboarding_phone_label">মোবাইল নম্বর যাচাই</string>
+    <string name="onboarding_one_tap_chip">১ ট্যাপ সিম</string>
     <string name="btn_pick_sim_number">সিম নম্বর সিলেক্ট করুন</string>
+    <string name="btn_picking_sim_number">সিম নম্বর খোঁজা হচ্ছে...</string>
     <string name="btn_change_sim_number">বদলান</string>
-    <string name="phone_verified_sim_badge">সিম যাচাইকৃত</string>
-    <string name="phone_no_sim_device_note">এই ফোনের সিম থেকে স্বয়ংক্রিয়ভাবে নম্বর পাওয়া যায়নি। নিচে আপনার মোবাইল নম্বর দিন বা আবার চেষ্টা করুন।</string>
+    <string name="btn_cancel_edit">বাতিল</string>
+    <string name="phone_verified_sim_badge">Google সিম যাচাইকৃত</string>
+    <string name="phone_saved_account_badge">অ্যাকাউন্টে সংরক্ষিত নম্বর</string>
+    <string name="phone_manual_saved_badge">মোবাইল নম্বর সংরক্ষিত</string>
+    <string name="phone_no_sim_device_note">আপনার সিম কার্ডে নম্বর সংরক্ষিত না থাকায় Google পপআপ আসেনি। নিচে আপনার ১১ সংখ্যার মোবাইল নম্বর লিখুন বা আবার চেষ্টা করুন।</string>
+    <string name="phone_play_services_note">এই ডিভাইসে Google সিম পিকার চালু করা যায়নি। এগিয়ে যেতে নিচে আপনার ১১ সংখ্যার মোবাইল নম্বর লিখুন।</string>
     <string name="phone_fallback_input_hint">মোবাইল নম্বর (যেমন: 017XXXXXXXX)</string>
     <string name="phone_fallback_invalid_error">সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)</string>
-    <string name="phone_hint_required_toast">এগিয়ে যেতে পপআপ থেকে আপনার ফোন নম্বর সিলেক্ট করুন।</string>
-    <string name="phone_hint_dismissed_inline">পরবর্তী ধাপে যেতে পপআপ থেকে আপনার সিম নম্বর সিলেক্ট করা বাধ্যতামূলক।</string>
+    <string name="phone_hint_required_toast">এগিয়ে যেতে পপআপ থেকে আপনার সিম নম্বর সিলেক্ট করুন।</string>
+    <string name="phone_hint_dismissed_inline">পপআপটি বন্ধ হয়ে গেছে। উপরের বাটনে ট্যাপ করে Google পপআপ থেকে আপনার সিম নম্বর বাছাই করুন।</string>
     <string name="occupation_required_toast">কৃষক, সাধারণ অথবা ব্যবসায়ী নির্বাচন করুন।</string>
-    <string name="onboarding_step3_title">বর্তমান লোকেশন</string>
-    <string name="onboarding_step3_desc">আপনার এলাকার সঠিক আবহাওয়া জানতে লোকেশন অনুমতি দিন।</string>
-    <string name="onboarding_gps_detecting">লোকেশন শনাক্ত হচ্ছে...</string>
-    <string name="onboarding_gps_required_note">এগিয়ে যেতে লোকেশন অনুমতি দেওয়া আবশ্যক।</string>
+    <string name="onboarding_step3_title">এলাকার লাইভ আবহাওয়া</string>
+    <string name="onboarding_step3_desc">আপনার এলাকার নিখুঁত পূর্বাভাস ও আগাম সতর্কতা পেতে লোকেশন অনুমতি দিন।</string>
+    <string name="onboarding_gps_perk_local">আপনার উপজেলা ও এলাকার একদম সঠিক তাপমাত্রা</string>
+    <string name="onboarding_gps_perk_alerts">কাছাকাছি ঝড়, বৃষ্টি ও বজ্রপাতের তাৎক্ষণিক অ্যালার্ট</string>
+    <string name="onboarding_gps_perk_manual">পরে যেকোনো সময় অন্য জেলা বা শহর যোগ করতে পারবেন</string>
+    <string name="onboarding_gps_detecting">আপনার বর্তমান অবস্থান শনাক্ত হচ্ছে...</string>
+    <string name="onboarding_gps_required_note">আপনার এলাকার আবহাওয়া চালু করতে লোকেশন অনুমতি দেওয়া প্রয়োজন।</string>
     <string name="btn_open_app_settings">সেটিংস খুলুন</string>
 
     <!-- Admin User Directory & CSV Export -->
@@ -583,4 +602,17 @@
     <string name="travel_dest_label">গন্তব্য</string>
     <string name="travel_swap_desc">শুরু ও গন্তব্য বদলান</string>
     <string name="travel_analyze_btn">যাত্রাপথের আবহাওয়া দেখুন</string>
+
+    <!-- Remote App Update & Force Update Control -->
+    <string name="admin_app_update_title">অ্যাপ আপডেট কন্ট্রোল</string>
+    <string name="admin_app_update_sub">সব ভবিষ্যৎ ভার্সনের বাধ্যতামূলক পপআপ ও APK লিংক নিয়ন্ত্রণ</string>
+    <string name="update_required_badge">বাধ্যতামূলক আপডেট</string>
+    <string name="update_available_badge">নতুন ভার্সন উপলব্ধ</string>
+    <string name="update_required_title">অ্যাপ আপডেট করা জরুরি</string>
+    <string name="update_available_title">নতুন আপডেট এসেছে</string>
+    <string name="update_apk_hint">আমাদের ওয়েবসাইট থেকে নতুন APK ডাউনলোড করে ইনস্টল করুন — আপনার কোনো তথ্য মুছে যাবে না।</string>
+    <string name="update_btn_now">এখনই আপডেট করুন</string>
+    <string name="update_btn_exit">অ্যাপ বন্ধ করুন</string>
+    <string name="update_btn_later">পরে করবো</string>
+    <string name="update_open_link_error">ব্রাউজার খোলা যায়নি। অনুগ্রহ করে %1$s ভিজিট করুন।</string>
 </resources>

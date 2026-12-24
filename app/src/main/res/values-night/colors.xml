@@ -131,4 +131,21 @@
     <color name="admin_kpi_ok_text">#86EFAC</color>
     <color name="admin_surface_subtle">#101C33</color>
     <color name="admin_divider">#1F314F</color>
+
+    <!-- Modern 4-Step Onboarding Tokens (Dark) -->
+    <color name="onboarding_bg_top">#091C3B</color>
+    <color name="onboarding_bg_mid">#0B152A</color>
+    <color name="onboarding_bg_bottom">#080F1E</color>
+    <color name="onboarding_card_bg">#12203A</color>
+    <color name="onboarding_card_stroke">#223659</color>
+    <color name="onboarding_card_selected_bg">#12345B</color>
+    <color name="onboarding_card_selected_stroke">#38BDF8</color>
+    <color name="onboarding_info_bg">#132744</color>
+    <color name="onboarding_info_stroke">#2A4D7C</color>
+    <color name="onboarding_info_text">#BAE6FD</color>
+    <color name="onboarding_step_badge_bg">#142B4D</color>
+    <color name="onboarding_step_badge_text">#7DD3FC</color>
+    <color name="onboarding_emblem_start">#143B66</color>
+    <color name="onboarding_emblem_end">#0E2544</color>
+    <color name="onboarding_emblem_stroke">#27598F</color>
 </resources>

@@ -47,6 +47,8 @@ public class MainActivity extends AppCompatActivity {
 
     private ActivityMainBinding binding;
     private MainWeatherViewModel viewModel;
+    private final com.example.ui.common.AppUpdateManager appUpdateManager =
+            new com.example.ui.common.AppUpdateManager();
     private int activeTabId = 0;
     private long lastDispatchedSnapshotMillis = -1L;
 
@@ -256,9 +258,16 @@ public class MainActivity extends AppCompatActivity {
         if (redirectToOnboardingIfIncomplete()) {
             return;
         }
+        appUpdateManager.checkForUpdates(this);
         viewModel.loadActiveLocationWeatherIfStale();
         updateAlertsNavBadge();
         com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
+    }
+
+    @Override
+    protected void onDestroy() {
+        appUpdateManager.dismissActiveDialog();
+        super.onDestroy();
     }
 
     private boolean redirectToOnboardingIfIncomplete() {

@@ -12,7 +12,10 @@ import androidx.annotation.Nullable;
 
 import com.google.android.gms.auth.api.identity.GetPhoneNumberHintIntentRequest;
 import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.ConnectionResult;
+import com.google.android.gms.common.GoogleApiAvailability;
 import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
 
 /**
  * Zero-permission helper for Google Play Services Phone Number Hint API.
@@ -22,13 +25,18 @@ public final class PhoneNumberHintHelper {
 
     private static final String TAG = "PhoneNumberHintHelper";
 
+    public enum UnavailableReason {
+        /** Play Services confirmed no SIM MSISDN / verified device phone number is stored on this device. */
+        NO_SIM_NUMBER_ON_DEVICE,
+        /** Google Play Services is missing, disabled, or outdated. */
+        PLAY_SERVICES_UNAVAILABLE,
+        /** Transient error / interrupted launch; user can safely retry. */
+        TRANSIENT_FAILURE
+    }
+
     public interface LaunchCallback {
         void onLaunched();
-        /**
-         * Called when Play Services cannot offer a SIM number hint (e.g. Wi-Fi tablet, no SIM,
-         * or Play Services unavailable) vs transient failure.
-         */
-        void onUnavailable(boolean noSimOrUnsupported, @NonNull String reason);
+        void onUnavailable(@NonNull UnavailableReason reason, @NonNull String detail);
     }
 
     private PhoneNumberHintHelper() {}
@@ -38,30 +46,65 @@ public final class PhoneNumberHintHelper {
             @NonNull ActivityResultLauncher<IntentSenderRequest> launcher,
             @NonNull LaunchCallback callback
     ) {
+        if (activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+
+        int playStatus = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity);
+        if (playStatus != ConnectionResult.SUCCESS) {
+            Log.w(TAG, "Google Play Services unavailable for Phone Number Hint: status=" + playStatus);
+            callback.onUnavailable(
+                    UnavailableReason.PLAY_SERVICES_UNAVAILABLE,
+                    "Google Play Services unavailable (code " + playStatus + ")"
+            );
+            return;
+        }
+
         try {
             GetPhoneNumberHintIntentRequest request = GetPhoneNumberHintIntentRequest.builder().build();
             Identity.getSignInClient(activity)
                     .getPhoneNumberHintIntent(request)
-                    .addOnSuccessListener(pendingIntent -> {
+                    .addOnSuccessListener(activity, pendingIntent -> {
+                        if (activity.isFinishing() || activity.isDestroyed()) {
+                            return;
+                        }
+                        if (pendingIntent == null) {
+                            callback.onUnavailable(
+                                    UnavailableReason.NO_SIM_NUMBER_ON_DEVICE,
+                                    "Empty Phone Number Hint PendingIntent."
+                            );
+                            return;
+                        }
                         try {
                             IntentSenderRequest senderRequest =
-                                    new IntentSenderRequest.Builder(pendingIntent.getIntentSender()).build();
+                                    new IntentSenderRequest.Builder(pendingIntent).build();
                             launcher.launch(senderRequest);
                             callback.onLaunched();
                         } catch (Exception e) {
                             Log.w(TAG, "Failed to launch Phone Number Hint IntentSender", e);
-                            callback.onUnavailable(true, "Unable to launch SIM picker.");
+                            callback.onUnavailable(
+                                    UnavailableReason.TRANSIENT_FAILURE,
+                                    "Unable to launch SIM number picker."
+                            );
                         }
                     })
-                    .addOnFailureListener(e -> {
+                    .addOnFailureListener(activity, e -> {
+                        if (activity.isFinishing() || activity.isDestroyed()) {
+                            return;
+                        }
                         Log.w(TAG, "Phone Number Hint unavailable: " + e.getMessage(), e);
-                        boolean noSimOrUnsupported = isNoSimOrUnsupported(e);
-                        String msg = e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "No SIM phone number found.";
-                        callback.onUnavailable(noSimOrUnsupported, msg);
+                        UnavailableReason reason = classifyFailure(e);
+                        String msg = e.getLocalizedMessage() != null
+                                ? e.getLocalizedMessage()
+                                : "No SIM phone number found on this device.";
+                        callback.onUnavailable(reason, msg);
                     });
         } catch (Exception e) {
             Log.w(TAG, "Phone Number Hint initialization failed", e);
-            callback.onUnavailable(true, "Google Play Services Phone Hint unavailable.");
+            callback.onUnavailable(
+                    UnavailableReason.PLAY_SERVICES_UNAVAILABLE,
+                    "Google Play Services Phone Hint unavailable."
+            );
         }
     }
 
@@ -133,22 +176,42 @@ public final class PhoneNumberHintHelper {
         return null;
     }
 
-    private static boolean isNoSimOrUnsupported(Exception e) {
-        if (e instanceof ApiException) {
-            int code = ((ApiException) e).getStatusCode();
-            // 16 = CANCELED / "No phone number is found on this device"
-            // 17 = API_NOT_CONNECTED, 10 = DEVELOPER_ERROR, 8 = INTERNAL_ERROR
-            if (code == 16 || code == 17 || code == 10 || code == 8) {
-                return true;
-            }
+    @NonNull
+    private static UnavailableReason classifyFailure(@Nullable Exception e) {
+        if (e == null) {
+            return UnavailableReason.TRANSIENT_FAILURE;
         }
         String msg = e.getMessage();
-        if (msg == null) return true;
-        String lower = msg.toLowerCase();
-        return lower.contains("no phone")
-                || lower.contains("not found")
-                || lower.contains("unavailable")
-                || lower.contains("not supported")
-                || lower.contains("16:");
+        String lower = msg != null ? msg.toLowerCase() : "";
+
+        // Play Services explicitly returns status 16 ("16: No phone number is found on this device.")
+        // when the SIM EF_MSISDN slot is empty and no Play Services verified number exists.
+        if (lower.contains("no phone") || lower.contains("not found") || lower.contains("no hint")) {
+            return UnavailableReason.NO_SIM_NUMBER_ON_DEVICE;
+        }
+
+        if (e instanceof ApiException) {
+            int code = ((ApiException) e).getStatusCode();
+            if (code == CommonStatusCodes.CANCELED) {
+                // Status 16 without "no phone" text can still mean empty SIM MSISDN on some OEMs
+                return UnavailableReason.NO_SIM_NUMBER_ON_DEVICE;
+            }
+            if (code == CommonStatusCodes.API_NOT_CONNECTED
+                    || code == CommonStatusCodes.DEVELOPER_ERROR
+                    || code == CommonStatusCodes.SERVICE_VERSION_UPDATE_REQUIRED
+                    || code == CommonStatusCodes.SERVICE_DISABLED) {
+                return UnavailableReason.PLAY_SERVICES_UNAVAILABLE;
+            }
+            if (code == CommonStatusCodes.INTERNAL_ERROR
+                    || code == CommonStatusCodes.TIMEOUT
+                    || code == CommonStatusCodes.INTERRUPTED) {
+                return UnavailableReason.TRANSIENT_FAILURE;
+            }
+        }
+
+        if (lower.contains("unavailable") || lower.contains("not supported")) {
+            return UnavailableReason.PLAY_SERVICES_UNAVAILABLE;
+        }
+        return UnavailableReason.NO_SIM_NUMBER_ON_DEVICE;
     }
 }

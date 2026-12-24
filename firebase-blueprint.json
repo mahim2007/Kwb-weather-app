@@ -222,6 +222,26 @@
         "createdAt": { "type": "string", "format": "date-time", "description": "Immutable server timestamp (FieldValue.serverTimestamp())." }
       },
       "required": ["actorId", "actorEmail", "action", "targetCollection", "targetId", "details", "createdAt"]
+    },
+    "AppReleaseConfig": {
+      "title": "AppReleaseConfig",
+      "description": "Public non-PII remote app version policy and website APK download configuration managed by admins.",
+      "type": "object",
+      "properties": {
+        "latestVersionCode": { "type": "integer", "description": "Latest published Android versionCode (e.g., 1, 2, 3)." },
+        "minRequiredVersionCode": { "type": "integer", "description": "Minimum allowed versionCode; older versions are forced to update." },
+        "latestVersionName": { "type": "string", "description": "Human-readable latest version name (e.g., 2.0)." },
+        "forceUpdate": { "type": "boolean", "description": "When true, blocks app usage until users update to latestVersionCode." },
+        "downloadUrl": { "type": "string", "description": "Official HTTPS website or APK download link." },
+        "titleBn": { "type": "string", "description": "Optional Bengali update dialog title." },
+        "titleEn": { "type": "string", "description": "Optional English update dialog title." },
+        "messageBn": { "type": "string", "description": "Bengali release notes and update instructions." },
+        "messageEn": { "type": "string", "description": "English release notes and update instructions." },
+        "updatedBy": { "type": "string", "description": "UID of the admin who updated the release policy." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable creation server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["latestVersionCode", "minRequiredVersionCode", "latestVersionName", "forceUpdate", "downloadUrl", "messageBn", "messageEn", "updatedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -268,6 +288,10 @@
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Immutable administrative and meteorological audit trail."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppReleaseConfig" },
+      "description": "Public remote app release & mandatory update policy (document ID: release)."
     }
   }
 }

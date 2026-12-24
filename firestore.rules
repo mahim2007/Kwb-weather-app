@@ -219,6 +219,21 @@ service cloud.firestore {
              isValidTimestamp(data.createdAt);
     }
 
+    function isValidAppReleaseConfig(data) {
+      return data.latestVersionCode is int && data.latestVersionCode >= 1 && data.latestVersionCode <= 100000 &&
+             data.minRequiredVersionCode is int && data.minRequiredVersionCode >= 1 && data.minRequiredVersionCode <= data.latestVersionCode &&
+             data.latestVersionName is string && data.latestVersionName.size() >= 1 && data.latestVersionName.size() <= 32 &&
+             data.forceUpdate is bool &&
+             data.downloadUrl is string && data.downloadUrl.size() >= 8 && data.downloadUrl.size() <= 500 &&
+             data.downloadUrl.matches('^https?://.+') &&
+             (!('titleBn' in data) || data.titleBn == null || (data.titleBn is string && data.titleBn.size() <= 120)) &&
+             (!('titleEn' in data) || data.titleEn == null || (data.titleEn is string && data.titleEn.size() <= 120)) &&
+             data.messageBn is string && data.messageBn.size() >= 1 && data.messageBn.size() <= 1000 &&
+             data.messageEn is string && data.messageEn.size() >= 1 && data.messageEn.size() <= 1000 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
     // --- 1. USERS & PRIVATE SUBCOLLECTIONS ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -502,6 +517,32 @@ service cloud.firestore {
                        isMeteorologist();
 
       allow update, delete: if false;
+    }
+
+    // --- 8. PUBLIC APP RELEASE & FORCE-UPDATE CONFIG ---
+    match /app_config/{configId} {
+      // Single public non-PII config document readable by all app clients (including guest users on v1)
+      allow get: if configId == 'release';
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       configId == 'release' &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'messageBn', 'messageEn', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'titleBn', 'titleEn', 'messageBn', 'messageEn', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidAppReleaseConfig(incoming()) &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       configId == 'release' &&
+                       isValidAppReleaseConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'titleBn', 'titleEn', 'messageBn', 'messageEn', 'updatedBy', 'updatedAt']) &&
+                       isAdmin();
+
+      allow delete: if false;
     }
   }
 }

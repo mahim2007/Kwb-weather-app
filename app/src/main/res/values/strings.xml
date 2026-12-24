@@ -432,34 +432,53 @@
     <string name="alert_status_unread">Unread</string>
     <string name="alert_status_read">Read</string>
 
-    <!-- Minimal 4-Step Onboarding (Language, Google Sign-In, Occupation & Mandatory SIM, Mandatory GPS) -->
-    <string name="onboarding_lang_subtitle">Choose your language to begin</string>
-    <string name="onboarding_google_title">Sign in with Google</string>
-    <string name="onboarding_google_desc">Continue in 1 tap with your Google account.</string>
-    <string name="onboarding_google_signing_in">Signing in...</string>
+    <!-- Modern 4-Step Onboarding (Language, Google Sign-In, Occupation & Mandatory SIM, Mandatory GPS) -->
+    <string name="onboarding_step_counter">%1$s / 4</string>
+    <string name="onboarding_lang_subtitle">Trusted weather intelligence &amp; early alerts across Bangladesh</string>
+    <string name="onboarding_lang_section_label">Choose App Language</string>
+    <string name="onboarding_lang_bn_sub">Bangladesh • Default</string>
+    <string name="onboarding_lang_en_sub">International</string>
+    <string name="onboarding_feat_forecast">Hyperlocal 64-district live forecasts &amp; alerts</string>
+    <string name="onboarding_feat_agri">Crop-smart farmer guidance &amp; storm warnings</string>
+    <string name="onboarding_feat_radar">Live radar, satellite maps &amp; Kaktarua AI</string>
+    <string name="onboarding_google_title">Connect Your Account</string>
+    <string name="onboarding_google_desc">Sign in with Google in 1 tap to personalize and protect your weather profile.</string>
+    <string name="onboarding_google_perk_sync">Cloud sync for saved cities &amp; preferences</string>
+    <string name="onboarding_google_perk_alerts">Timely cyclone, storm &amp; rain notifications</string>
+    <string name="onboarding_google_perk_ai">Access Kaktarua AI &amp; community reports</string>
+    <string name="onboarding_google_signing_in">Connecting your Google account...</string>
     <string name="onboarding_google_verified_badge">Connected</string>
     <string name="onboarding_google_required_toast">Please sign in with Google to continue.</string>
-    <string name="onboarding_step2_title">Quick Setup</string>
-    <string name="onboarding_step2_desc">Pick your role and select your SIM number in 1 tap.</string>
-    <string name="onboarding_occupation_label">Role</string>
+    <string name="onboarding_step2_title">Role &amp; Mobile Number</string>
+    <string name="onboarding_step2_desc">Tell us who you are and verify your mobile number in 1 tap.</string>
+    <string name="onboarding_occupation_label">Choose Your Role</string>
     <string name="occupation_farmer">Farmer</string>
     <string name="occupation_general">General</string>
     <string name="occupation_business">Business</string>
     <string name="occupation_unspecified">Unspecified</string>
     <string name="onboarding_phone_label">Mobile Number</string>
+    <string name="onboarding_one_tap_chip">1-Tap SIM</string>
     <string name="btn_pick_sim_number">Select SIM Number</string>
+    <string name="btn_picking_sim_number">Checking SIM...</string>
     <string name="btn_change_sim_number">Change</string>
-    <string name="phone_verified_sim_badge">Verified SIM</string>
-    <string name="phone_no_sim_device_note">SIM number could not be auto-detected on this phone. Enter your mobile number below or retry SIM picker.</string>
+    <string name="btn_cancel_edit">Cancel</string>
+    <string name="phone_verified_sim_badge">Verified via Google SIM</string>
+    <string name="phone_saved_account_badge">Saved on your account</string>
+    <string name="phone_manual_saved_badge">Mobile number saved</string>
+    <string name="phone_no_sim_device_note">Your SIM card does not have a stored number for the Google popup. Enter your 11-digit mobile number below or retry SIM picker.</string>
+    <string name="phone_play_services_note">Google SIM picker is unavailable on this device. Enter your 11-digit mobile number below to continue.</string>
     <string name="phone_fallback_input_hint">Mobile Number (e.g. 017XXXXXXXX)</string>
     <string name="phone_fallback_invalid_error">Enter a valid 11-digit mobile number (e.g. 017XXXXXXXX)</string>
-    <string name="phone_hint_required_toast">Please select your phone number from the popup to continue.</string>
-    <string name="phone_hint_dismissed_inline">A phone number is required. Please select your number from the popup.</string>
+    <string name="phone_hint_required_toast">Please select your mobile number from the popup to continue.</string>
+    <string name="phone_hint_dismissed_inline">Popup closed. Tap Select SIM Number above to choose your number from Google.</string>
     <string name="occupation_required_toast">Please select Farmer, General, or Business.</string>
-    <string name="onboarding_step3_title">Enable Location</string>
-    <string name="onboarding_step3_desc">Allow GPS access for accurate local weather in your area.</string>
-    <string name="onboarding_gps_detecting">Detecting location...</string>
-    <string name="onboarding_gps_required_note">Location permission is required to continue.</string>
+    <string name="onboarding_step3_title">Enable Local Weather</string>
+    <string name="onboarding_step3_desc">Allow GPS access so Kaktarua can deliver accurate forecasts and alerts for your exact area.</string>
+    <string name="onboarding_gps_perk_local">Exact upazila &amp; neighborhood temperature</string>
+    <string name="onboarding_gps_perk_alerts">Instant thunderstorm &amp; rain risk alerts</string>
+    <string name="onboarding_gps_perk_manual">Switch or add any district anytime later</string>
+    <string name="onboarding_gps_detecting">Detecting your current location...</string>
+    <string name="onboarding_gps_required_note">Location permission is required to set up your local weather.</string>
     <string name="btn_open_app_settings">Open Settings</string>
 
     <!-- Admin User Directory & CSV Export -->
@@ -583,4 +602,17 @@
     <string name="travel_dest_label">To</string>
     <string name="travel_swap_desc">Swap cities</string>
     <string name="travel_analyze_btn">Check Route Weather</string>
+
+    <!-- Remote App Update & Force Update Control -->
+    <string name="admin_app_update_title">App Update Control</string>
+    <string name="admin_app_update_sub">Manage mandatory update popup &amp; APK link for all future versions</string>
+    <string name="update_required_badge">REQUIRED UPDATE</string>
+    <string name="update_available_badge">NEW VERSION AVAILABLE</string>
+    <string name="update_required_title">Update Required</string>
+    <string name="update_available_title">New Update Available</string>
+    <string name="update_apk_hint">Download the latest APK from our official website and install it — your saved settings and data stay safe.</string>
+    <string name="update_btn_now">Update Now</string>
+    <string name="update_btn_exit">Exit App</string>
+    <string name="update_btn_later">Later</string>
+    <string name="update_open_link_error">Could not open browser. Visit %1$s manually.</string>
 </resources>

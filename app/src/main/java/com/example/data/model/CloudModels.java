@@ -180,4 +180,23 @@ public final class CloudModels {
 
         public UserProfileRecord() {}
     }
+
+    @Keep
+    @IgnoreExtraProperties
+    public static class AppReleaseConfig implements Serializable {
+        public int latestVersionCode = 1;
+        public int minRequiredVersionCode = 1;
+        public String latestVersionName = "1.0";
+        public boolean forceUpdate = false;
+        public String downloadUrl = "https://kaktarua.org";
+        public String titleBn = "";
+        public String titleEn = "";
+        public String messageBn = "";
+        public String messageEn = "";
+        public String updatedBy = "";
+        public transient Timestamp createdAt;
+        public transient Timestamp updatedAt;
+
+        public AppReleaseConfig() {}
+    }
 }

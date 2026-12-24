@@ -60,10 +60,14 @@ public class FirestoreRepository {
 
     public void syncUserProfile(String language, String themeMode, String tempUnit, String windUnit, String pressureUnit) {
         syncUserProfileFull(language, themeMode, tempUnit, windUnit, pressureUnit,
-                null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null);
     }
 
     public void syncUserProfile(PreferencesManager prefs) {
+        syncUserProfile(prefs, null);
+    }
+
+    public void syncUserProfile(PreferencesManager prefs, Runnable onProfileHydrated) {
         if (prefs == null) return;
         syncUserProfileFull(
                 prefs.getLanguage(),
@@ -80,7 +84,8 @@ public class FirestoreRepository {
                 prefs.getActiveLocationCountry(),
                 prefs.getActiveLat(),
                 prefs.getActiveLon(),
-                prefs
+                prefs,
+                onProfileHydrated
         );
     }
 
@@ -99,7 +104,8 @@ public class FirestoreRepository {
             String country,
             Double latitude,
             Double longitude,
-            PreferencesManager hydratePrefs
+            PreferencesManager hydratePrefs,
+            Runnable onProfileHydrated
     ) {
         if (!isSignedIn()) return;
         FirebaseUser u = auth.getCurrentUser();
@@ -123,6 +129,7 @@ public class FirestoreRepository {
                 }
             }
             String effectiveOccupation = normalizeOccupation(localOccupation);
+            boolean hydratedAny = false;
 
             if (snapshot.exists()) {
                 String cloudPhone = snapshot.getString("phoneNumber");
@@ -133,6 +140,7 @@ public class FirestoreRepository {
                             ? cloudSrc : "NONE";
                     if (hydratePrefs != null) {
                         hydratePrefs.setUserPhoneNumber(effectivePhone, effectivePhoneSource);
+                        hydratedAny = true;
                     }
                 }
                 String cloudOcc = snapshot.getString("occupation");
@@ -142,9 +150,14 @@ public class FirestoreRepository {
                         effectiveOccupation = normalizedCloudOcc;
                         if (hydratePrefs != null) {
                             hydratePrefs.setUserOccupation(effectiveOccupation);
+                            hydratedAny = true;
                         }
                     }
                 }
+            }
+
+            if (hydratedAny && onProfileHydrated != null) {
+                onProfileHydrated.run();
             }
 
             Map<String, Object> map = new HashMap<>();
@@ -773,6 +786,113 @@ public class FirestoreRepository {
 
         ref.set(map).addOnFailureListener(e ->
                 FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path));
+    }
+
+    // --- REMOTE APP RELEASE & FORCE UPDATE POLICY ---
+
+    /**
+     * Reads /app_config/release (public single non-PII config document) so BOTH signed-in and
+     * guest users on older APK versions immediately receive mandatory or optional update prompts.
+     */
+    public void fetchAppReleaseConfig(Callback<CloudModels.AppReleaseConfig> callback) {
+        String path = "app_config/release";
+        db.collection("app_config").document("release")
+                .get()
+                .addOnSuccessListener(snap -> {
+                    if (snap != null && snap.exists()) {
+                        CloudModels.AppReleaseConfig cfg = snap.toObject(
+                                CloudModels.AppReleaseConfig.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        );
+                        callback.onSuccess(cfg);
+                    } else {
+                        callback.onSuccess(null);
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
+                    callback.onError("Unable to check app update config.");
+                });
+    }
+
+    /**
+     * Admin-only write to /app_config/release. Preserves immutable createdAt on updates and
+     * enforces exact schema parity with firestore.rules.
+     */
+    public void saveAppReleaseConfig(CloudModels.AppReleaseConfig config, Callback<Void> callback) {
+        if (!isSignedIn()) {
+            callback.onError("Sign in required.");
+            return;
+        }
+        String uid = requireUserId();
+        int latestCode = Math.max(1, Math.min(100000, config.latestVersionCode));
+        int minCode = Math.max(1, Math.min(latestCode, config.minRequiredVersionCode));
+        String versionName = trimMax(config.latestVersionName, 32);
+        if (versionName.isEmpty()) versionName = latestCode + ".0";
+        String url = trimMax(config.downloadUrl, 500);
+        if (!url.startsWith("https://") && !url.startsWith("http://")) {
+            callback.onError("Download URL must start with https:// or http://");
+            return;
+        }
+        String msgBn = trimMax(config.messageBn, 1000);
+        if (msgBn.isEmpty()) {
+            msgBn = "নতুন ভার্সন উপলব্ধ হয়েছে। নিরবচ্ছিন্ন সেবা পেতে এখনই আপডেট করুন।";
+        }
+        String msgEn = trimMax(config.messageEn, 1000);
+        if (msgEn.isEmpty()) {
+            msgEn = "A new version is available. Please update now to continue using Kaktarua.";
+        }
+
+        String path = "app_config/release";
+        DocumentReference ref = db.collection("app_config").document("release");
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("latestVersionCode", latestCode);
+        map.put("minRequiredVersionCode", minCode);
+        map.put("latestVersionName", versionName);
+        map.put("forceUpdate", config.forceUpdate);
+        map.put("downloadUrl", url);
+        if (config.titleBn != null && !config.titleBn.trim().isEmpty()) {
+            map.put("titleBn", trimMax(config.titleBn, 120));
+        }
+        if (config.titleEn != null && !config.titleEn.trim().isEmpty()) {
+            map.put("titleEn", trimMax(config.titleEn, 120));
+        }
+        map.put("messageBn", msgBn);
+        map.put("messageEn", msgEn);
+        map.put("updatedBy", uid);
+        map.put("updatedAt", FieldValue.serverTimestamp());
+
+        final String auditSummary = "v" + versionName + " (code " + latestCode + ", min " + minCode
+                + ", force=" + config.forceUpdate + ")";
+
+        ref.get().addOnSuccessListener(existing -> {
+            if (existing != null && existing.exists()) {
+                ref.update(map)
+                        .addOnSuccessListener(v -> {
+                            writeAuditLog("UPDATE_APP_RELEASE", "app_config", "release", "Updated release policy: " + auditSummary);
+                            callback.onSuccess(null);
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                            callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Update failed (Admin required).");
+                        });
+            } else {
+                map.put("createdAt", FieldValue.serverTimestamp());
+                ref.set(map)
+                        .addOnSuccessListener(v -> {
+                            writeAuditLog("UPDATE_APP_RELEASE", "app_config", "release", "Published release policy: " + auditSummary);
+                            callback.onSuccess(null);
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                            callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Publish failed (Admin required).");
+                        });
+            }
+        }).addOnFailureListener(e -> {
+            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
+            callback.onError("Unable to reach cloud config.");
+        });
     }
 
     private long computeExpirationMillis(String eventType) {

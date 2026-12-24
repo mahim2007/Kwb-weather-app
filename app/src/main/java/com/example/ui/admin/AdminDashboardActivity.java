@@ -159,6 +159,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private void applyRoleUi() {
         boolean isSuper = "SUPER_ADMIN".equals(verifiedRole);
+        boolean isAdminRole = isSuper || "ADMIN".equals(verifiedRole);
+        binding.btnAdminAppUpdate.setVisibility(isAdminRole ? View.VISIBLE : View.GONE);
+        binding.dividerAppUpdate.setVisibility(isAdminRole ? View.VISIBLE : View.GONE);
         if (isSuper) {
             binding.tvAdminRolePill.setText(R.string.admin_role_super_admin);
             binding.btnAdminUserDirectory.setVisibility(View.VISIBLE);
@@ -226,6 +229,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 startActivity(new Intent(this, UserManagementActivity.class)));
         binding.btnAdminApiConfig.setOnClickListener(v ->
                 startActivity(new Intent(this, ApiConfigActivity.class)));
+        binding.btnAdminAppUpdate.setOnClickListener(v ->
+                startActivity(new Intent(this, AppUpdateControlActivity.class)));
         binding.btnAdminAuditLog.setOnClickListener(v ->
                 startActivity(new Intent(this, AuditLogActivity.class)));
 
@@ -517,6 +522,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         if (upper.contains("MODERATE_REPORT_VERIFIED")) return isBn ? "কমিউনিটি রিপোর্ট অনুমোদন" : "Verified Report";
         if (upper.contains("MODERATE_REPORT")) return isBn ? "রিপোর্ট মডারেশন" : "Moderated Report";
         if (upper.contains("ASSIGN_ROLE")) return isBn ? "অ্যাডমিন রোল নির্ধারণ" : "Assigned Role";
+        if (upper.contains("APP_RELEASE")) return isBn ? "অ্যাপ আপডেট পলিসি হালনাগাদ" : "Updated App Release Policy";
         if (upper.startsWith("STATUS_")) return isBn ? "পূর্বাভাস স্ট্যাটাস পরিবর্তন" : "Forecast Status Changed";
         return action.replace('_', ' ');
     }
