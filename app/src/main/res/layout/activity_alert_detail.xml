@@ -216,9 +216,19 @@
                     android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:paddingHorizontal="10dp"
                     android:text="@string/alert_share_btn"
+                    android:textSize="13sp"
                     app:cornerRadius="14dp"
-                    app:icon="@drawable/ic_share_social" />
+                    app:icon="@drawable/ic_share_social"
+                    app:iconGravity="textStart"
+                    app:iconPadding="6dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_open_emergency_guide"
@@ -227,9 +237,19 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:paddingHorizontal="10dp"
                     android:text="@string/alert_helpline_btn"
+                    android:textSize="13sp"
                     app:cornerRadius="14dp"
-                    app:icon="@drawable/ic_phone" />
+                    app:icon="@drawable/ic_phone"
+                    app:iconGravity="textStart"
+                    app:iconPadding="6dp" />
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

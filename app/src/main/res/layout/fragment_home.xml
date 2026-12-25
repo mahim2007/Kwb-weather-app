@@ -360,57 +360,49 @@
                             android:paddingTop="14dp"
                             android:paddingBottom="14dp">
 
-                            <!-- Top Row: "বর্তমান আবহাওয়া" Pill + "আপডেট: 01:41 AM" Refresh Pill -->
+                            <!-- Top Row: "বর্তমান আবহাওয়া" Pill + Share + "আপডেট: HH:MM" Refresh Pill -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:baselineAligned="false"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal">
 
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
+                                <FrameLayout
+                                    android:layout_width="0dp"
                                     android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_hero_pill"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal"
-                                    android:paddingHorizontal="11dp"
-                                    android:paddingVertical="5dp">
+                                    android:layout_marginEnd="8dp"
+                                    android:layout_weight="1">
 
-                                    <ImageView
-                                        android:id="@+id/img_hero_pill_icon"
-                                        android:layout_width="16dp"
-                                        android:layout_height="16dp"
-                                        android:contentDescription="@string/wb_current_weather_pill"
-                                        android:src="@drawable/ic_weather_sun" />
-
-                                    <TextView
+                                    <LinearLayout
                                         android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="6dp"
-                                        android:ellipsize="end"
-                                        android:maxLines="1"
-                                        android:text="@string/wb_current_weather_pill"
-                                        android:textColor="@android:color/white"
-                                        android:textSize="12sp"
-                                        android:textStyle="bold" />
-                                </LinearLayout>
+                                        android:layout_height="32dp"
+                                        android:layout_gravity="start|center_vertical"
+                                        android:background="@drawable/bg_hero_pill"
+                                        android:gravity="center_vertical"
+                                        android:orientation="horizontal"
+                                        android:paddingHorizontal="10dp">
 
-                                <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="1dp"
-                                    android:layout_weight="1" />
+                                        <ImageView
+                                            android:id="@+id/img_hero_pill_icon"
+                                            android:layout_width="15dp"
+                                            android:layout_height="15dp"
+                                            android:contentDescription="@string/wb_current_weather_pill"
+                                            android:src="@drawable/ic_weather_sun" />
 
-                                <ImageButton
-                                    android:id="@+id/btn_hero_voice"
-                                    android:layout_width="32dp"
-                                    android:layout_height="32dp"
-                                    android:layout_marginEnd="6dp"
-                                    android:background="@drawable/bg_hero_pill"
-                                    android:contentDescription="@string/home_listen_briefing"
-                                    android:padding="7dp"
-                                    android:scaleType="centerInside"
-                                    android:src="@drawable/ic_volume_up"
-                                    app:tint="@android:color/white" />
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginStart="5dp"
+                                            android:ellipsize="end"
+                                            android:includeFontPadding="false"
+                                            android:maxLines="1"
+                                            android:text="@string/wb_current_weather_pill"
+                                            android:textColor="@android:color/white"
+                                            android:textSize="11.5sp"
+                                            android:textStyle="bold" />
+                                    </LinearLayout>
+                                </FrameLayout>
 
                                 <ImageButton
                                     android:id="@+id/btn_hero_share"
@@ -419,6 +411,7 @@
                                     android:layout_marginEnd="6dp"
                                     android:background="@drawable/bg_hero_pill"
                                     android:contentDescription="@string/home_share_weather"
+                                    android:foreground="?attr/selectableItemBackgroundBorderless"
                                     android:padding="7dp"
                                     android:scaleType="centerInside"
                                     android:src="@drawable/ic_share_social"
@@ -427,19 +420,17 @@
                                 <LinearLayout
                                     android:id="@+id/btn_hero_refresh"
                                     android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
+                                    android:layout_height="32dp"
                                     android:background="@drawable/bg_hero_pill"
                                     android:clickable="true"
                                     android:focusable="true"
                                     android:gravity="center_vertical"
-                                    android:minHeight="30dp"
                                     android:orientation="horizontal"
-                                    android:paddingHorizontal="10dp"
-                                    android:paddingVertical="5dp">
+                                    android:paddingHorizontal="10dp">
 
                                     <ImageView
-                                        android:layout_width="14dp"
-                                        android:layout_height="14dp"
+                                        android:layout_width="13dp"
+                                        android:layout_height="13dp"
                                         android:contentDescription="@string/btn_retry"
                                         android:src="@drawable/ic_refresh_small" />
 
@@ -449,10 +440,11 @@
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="5dp"
                                         android:ellipsize="end"
+                                        android:includeFontPadding="false"
                                         android:maxLines="1"
                                         android:text="--:--"
                                         android:textColor="@android:color/white"
-                                        android:textSize="11.5sp"
+                                        android:textSize="11sp"
                                         android:textStyle="bold" />
                                 </LinearLayout>
                             </LinearLayout>
@@ -530,6 +522,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="16dp"
                                 android:background="@drawable/bg_hero_glass_strip"
+                                android:baselineAligned="false"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal"
                                 android:paddingHorizontal="6dp"
@@ -545,8 +538,8 @@
                                     android:paddingHorizontal="2dp">
 
                                     <ImageView
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
                                         android:contentDescription="@string/metric_humidity"
                                         android:src="@drawable/ic_metric_humidity_drop" />
 
@@ -560,6 +553,7 @@
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:ellipsize="end"
+                                            android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:text="@string/metric_humidity"
                                             android:textColor="#D9E8FA"
@@ -569,11 +563,13 @@
                                             android:id="@+id/tv_hero_humidity"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
                                             android:ellipsize="end"
+                                            android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:text="--%"
                                             android:textColor="@android:color/white"
-                                            android:textSize="14.5sp"
+                                            android:textSize="14sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -581,6 +577,7 @@
                                 <View
                                     android:layout_width="1dp"
                                     android:layout_height="28dp"
+                                    android:layout_gravity="center_vertical"
                                     android:background="#33FFFFFF" />
 
                                 <!-- Wind -->
@@ -593,8 +590,8 @@
                                     android:paddingHorizontal="2dp">
 
                                     <ImageView
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
                                         android:contentDescription="@string/metric_wind"
                                         android:src="@drawable/ic_metric_wind_swirl" />
 
@@ -608,6 +605,7 @@
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:ellipsize="end"
+                                            android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:text="@string/metric_wind"
                                             android:textColor="#D9E8FA"
@@ -617,11 +615,13 @@
                                             android:id="@+id/tv_hero_wind"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
                                             android:ellipsize="end"
+                                            android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:text="--"
                                             android:textColor="@android:color/white"
-                                            android:textSize="14sp"
+                                            android:textSize="13.5sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -629,6 +629,7 @@
                                 <View
                                     android:layout_width="1dp"
                                     android:layout_height="28dp"
+                                    android:layout_gravity="center_vertical"
                                     android:background="#33FFFFFF" />
 
                                 <!-- Rain Chance -->
@@ -641,8 +642,8 @@
                                     android:paddingHorizontal="2dp">
 
                                     <ImageView
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
                                         android:contentDescription="@string/home_rain_chance"
                                         android:src="@drawable/ic_metric_rain_cloud" />
 
@@ -656,6 +657,7 @@
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:ellipsize="end"
+                                            android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:text="@string/home_rain_chance"
                                             android:textColor="#D9E8FA"
@@ -665,11 +667,13 @@
                                             android:id="@+id/tv_hero_rain"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
+                                            android:layout_marginTop="2dp"
                                             android:ellipsize="end"
+                                            android:includeFontPadding="false"
                                             android:maxLines="1"
                                             android:text="--%"
                                             android:textColor="@android:color/white"
-                                            android:textSize="14.5sp"
+                                            android:textSize="14sp"
                                             android:textStyle="bold" />
                                     </LinearLayout>
                                 </LinearLayout>
@@ -863,6 +867,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:baselineAligned="false"
                             android:clipChildren="false"
                             android:clipToPadding="false"
                             android:orientation="horizontal">
@@ -870,14 +875,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_weather_cards"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -904,6 +909,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_cards"
@@ -915,14 +921,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_agriculture"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -949,6 +955,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_agriculture"
@@ -960,23 +967,21 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_community"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
 
                                 <FrameLayout
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
-                                    android:clipChildren="false"
-                                    android:clipToPadding="false">
+                                    android:layout_width="54dp"
+                                    android:layout_height="48dp">
 
                                     <FrameLayout
                                         android:layout_width="48dp"
@@ -1000,8 +1005,6 @@
                                         android:layout_width="18dp"
                                         android:layout_height="18dp"
                                         android:layout_gravity="top|end"
-                                        android:layout_marginTop="-3dp"
-                                        android:layout_marginEnd="-3dp"
                                         android:background="@drawable/bg_lock_badge"
                                         android:elevation="4dp">
 
@@ -1021,6 +1024,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_community"
@@ -1032,14 +1036,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_travel"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -1066,6 +1070,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_travel"
@@ -1079,7 +1084,8 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
+                            android:layout_marginTop="2dp"
+                            android:baselineAligned="false"
                             android:clipChildren="false"
                             android:clipToPadding="false"
                             android:orientation="horizontal">
@@ -1087,23 +1093,21 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_seed_nursery"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
 
                                 <FrameLayout
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
-                                    android:clipChildren="false"
-                                    android:clipToPadding="false">
+                                    android:layout_width="54dp"
+                                    android:layout_height="48dp">
 
                                     <FrameLayout
                                         android:layout_width="48dp"
@@ -1127,8 +1131,6 @@
                                         android:layout_width="18dp"
                                         android:layout_height="18dp"
                                         android:layout_gravity="top|end"
-                                        android:layout_marginTop="-3dp"
-                                        android:layout_marginEnd="-3dp"
                                         android:background="@drawable/bg_lock_badge"
                                         android:elevation="4dp">
 
@@ -1148,6 +1150,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_seed_nursery"
@@ -1159,14 +1162,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_compare"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -1193,6 +1196,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_compare"
@@ -1204,14 +1208,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_calendar"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -1238,6 +1242,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_calendar"
@@ -1249,14 +1254,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_radar"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -1283,6 +1288,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_radar"
@@ -1303,14 +1309,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_fisheries"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -1337,6 +1343,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_fisheries"
@@ -1348,14 +1355,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_emergency"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -1382,6 +1389,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_emergency"
@@ -1393,14 +1401,14 @@
                             <LinearLayout
                                 android:id="@+id/card_hub_share_app"
                                 android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_margin="4.5dp"
+                                android:layout_height="match_parent"
+                                android:layout_margin="4dp"
                                 android:layout_weight="1"
                                 android:background="@drawable/bg_tool_tile"
                                 android:clickable="true"
                                 android:focusable="true"
                                 android:gravity="center"
-                                android:minHeight="84dp"
+                                android:minHeight="88dp"
                                 android:orientation="vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="11dp">
@@ -1427,6 +1435,7 @@
                                     android:layout_marginTop="7dp"
                                     android:ellipsize="end"
                                     android:gravity="center"
+                                    android:includeFontPadding="false"
                                     android:letterSpacing="-0.01"
                                     android:maxLines="1"
                                     android:text="@string/dock_share_app"
@@ -1477,16 +1486,20 @@
                                 <LinearLayout
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
+                                    android:baselineAligned="false"
                                     android:gravity="center_vertical"
                                     android:orientation="horizontal">
 
                                     <TextView
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
+                                        android:layout_marginEnd="6dp"
                                         android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
                                         android:text="@string/todays_summary_title"
                                         android:textColor="@color/home_link_blue"
-                                        android:textSize="13sp"
+                                        android:textSize="13.5sp"
                                         android:textStyle="bold" />
 
                                     <ProgressBar
@@ -1503,12 +1516,26 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:background="@drawable/bg_ai_summary_badge"
+                                        android:includeFontPadding="false"
                                         android:paddingHorizontal="8dp"
-                                        android:paddingVertical="2dp"
+                                        android:paddingVertical="3dp"
                                         android:text="@string/todays_summary_ai_badge"
                                         android:textColor="@color/home_link_blue"
                                         android:textSize="10.5sp"
                                         android:textStyle="bold" />
+
+                                    <ImageButton
+                                        android:id="@+id/btn_summary_voice"
+                                        android:layout_width="36dp"
+                                        android:layout_height="36dp"
+                                        android:layout_marginStart="6dp"
+                                        android:background="@drawable/bg_ai_summary_badge"
+                                        android:contentDescription="@string/home_listen_briefing"
+                                        android:foreground="?attr/selectableItemBackgroundBorderless"
+                                        android:padding="8dp"
+                                        android:scaleType="centerInside"
+                                        android:src="@drawable/ic_volume_up"
+                                        app:tint="@color/home_link_blue" />
                                 </LinearLayout>
 
                                 <TextView
@@ -1632,6 +1659,8 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:baselineAligned="false"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <LinearLayout
@@ -1643,6 +1672,8 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="@string/metric_aqi"
                                     android:textColor="@color/md_on_surface_variant"
                                     android:textSize="11.5sp" />
@@ -1663,6 +1694,7 @@
                             <View
                                 android:layout_width="1dp"
                                 android:layout_height="32dp"
+                                android:layout_gravity="center_vertical"
                                 android:layout_marginHorizontal="10dp"
                                 android:background="@color/home_vertical_divider" />
 
@@ -1675,6 +1707,8 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="@string/metric_uv"
                                     android:textColor="@color/md_on_surface_variant"
                                     android:textSize="11.5sp" />
@@ -1684,6 +1718,8 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="--"
                                     android:textColor="@color/md_on_surface"
                                     android:textSize="14sp"
@@ -1700,6 +1736,8 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:baselineAligned="false"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <LinearLayout
@@ -1711,6 +1749,8 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="@string/metric_pressure"
                                     android:textColor="@color/md_on_surface_variant"
                                     android:textSize="11.5sp" />
@@ -1720,6 +1760,8 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="--"
                                     android:textColor="@color/md_on_surface"
                                     android:textSize="14sp"
@@ -1729,6 +1771,7 @@
                             <View
                                 android:layout_width="1dp"
                                 android:layout_height="32dp"
+                                android:layout_gravity="center_vertical"
                                 android:layout_marginHorizontal="10dp"
                                 android:background="@color/home_vertical_divider" />
 
@@ -1741,6 +1784,8 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="@string/metric_visibility"
                                     android:textColor="@color/md_on_surface_variant"
                                     android:textSize="11.5sp" />
@@ -1750,6 +1795,8 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="--"
                                     android:textColor="@color/md_on_surface"
                                     android:textSize="14sp"
@@ -1766,6 +1813,8 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:baselineAligned="false"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal">
 
                             <LinearLayout
@@ -1777,15 +1826,19 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="@string/metric_sunrise"
                                     android:textColor="@color/md_on_surface_variant"
                                     android:textSize="11.5sp" />
 
                                 <TextView
                                     android:id="@+id/tv_m_sunrise"
-                                    android:layout_width="wrap_content"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="--:--"
                                     android:textColor="@color/md_on_surface"
                                     android:textSize="14sp"
@@ -1795,6 +1848,7 @@
                             <View
                                 android:layout_width="1dp"
                                 android:layout_height="32dp"
+                                android:layout_gravity="center_vertical"
                                 android:layout_marginHorizontal="10dp"
                                 android:background="@color/home_vertical_divider" />
 
@@ -1807,15 +1861,19 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="@string/metric_sunset"
                                     android:textColor="@color/md_on_surface_variant"
                                     android:textSize="11.5sp" />
 
                                 <TextView
                                     android:id="@+id/tv_m_sunset"
-                                    android:layout_width="wrap_content"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
                                     android:text="--:--"
                                     android:textColor="@color/md_on_surface"
                                     android:textSize="14sp"

@@ -625,6 +625,7 @@
 
     <!-- Voice Briefing & AI Speech Input -->
     <string name="home_listen_briefing">আবহাওয়া বার্তা শুনুন</string>
+    <string name="home_stop_briefing">আবহাওয়া বার্তা বন্ধ করুন</string>
     <string name="home_share_weather">আবহাওয়া শেয়ার করুন</string>
     <string name="ai_voice_input_desc">মুখে বলে প্রশ্ন করুন</string>
     <string name="ai_listen_reply">উত্তর শুনুন</string>

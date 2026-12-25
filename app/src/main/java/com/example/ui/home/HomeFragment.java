@@ -87,8 +87,10 @@ public class HomeFragment extends Fragment {
             @Override
             public void onSpeakingChanged(boolean speaking) {
                 if (binding == null || !isAdded()) return;
-                binding.btnHeroVoice.setImageResource(
+                binding.btnSummaryVoice.setImageResource(
                         speaking ? R.drawable.ic_stop_voice : R.drawable.ic_volume_up);
+                binding.btnSummaryVoice.setContentDescription(getString(
+                        speaking ? R.string.home_stop_briefing : R.string.home_listen_briefing));
             }
 
             @Override
@@ -98,13 +100,16 @@ public class HomeFragment extends Fragment {
             }
         });
 
-        binding.btnHeroVoice.setOnClickListener(v -> {
-            if (voiceHelper == null || latestSnapshot == null) return;
+        binding.btnSummaryVoice.setOnClickListener(v -> {
+            if (voiceHelper == null || binding == null) return;
             if (voiceHelper.isSpeaking()) {
                 voiceHelper.stop();
             } else {
-                String script = WeatherVoiceHelper.buildSpokenWeatherBriefing(latestSnapshot, prefs);
-                voiceHelper.speak(script, prefs.isBengali());
+                CharSequence raw = binding.tvTodaySummary.getText();
+                String summaryText = raw != null ? raw.toString().trim() : "";
+                if (!summaryText.isEmpty()) {
+                    voiceHelper.speak(summaryText, prefs.isBengali());
+                }
             }
         });
 

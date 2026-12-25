@@ -119,7 +119,7 @@
                     android:id="@+id/chip_fc_overview"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:checked="true"
                     android:text="@string/wb_forecast_tab_overview" />
 
@@ -127,21 +127,21 @@
                     android:id="@+id/chip_fc_hourly48"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:text="@string/tab_hourly" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_fc_history"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:text="@string/tab_history" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_fc_outdoor"
                     style="@style/Widget.Material3.Chip.Filter"
                     android:layout_width="wrap_content"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:text="@string/tab_outdoor" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>

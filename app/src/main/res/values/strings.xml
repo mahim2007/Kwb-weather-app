@@ -625,6 +625,7 @@
 
     <!-- Voice Briefing & AI Speech Input -->
     <string name="home_listen_briefing">Listen to weather briefing</string>
+    <string name="home_stop_briefing">Stop weather briefing</string>
     <string name="home_share_weather">Share live weather</string>
     <string name="ai_voice_input_desc">Speak your question</string>
     <string name="ai_listen_reply">Listen to reply</string>

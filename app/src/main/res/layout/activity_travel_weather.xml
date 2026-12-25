@@ -69,7 +69,7 @@
                         <Spinner
                             android:id="@+id/spinner_origin"
                             android:layout_width="match_parent"
-                            android:layout_height="46dp" />
+                            android:layout_height="48dp" />
                     </FrameLayout>
 
                     <TextView
@@ -92,7 +92,7 @@
                         <Spinner
                             android:id="@+id/spinner_destination"
                             android:layout_width="match_parent"
-                            android:layout_height="46dp" />
+                            android:layout_height="48dp" />
                     </FrameLayout>
                 </LinearLayout>
 
@@ -118,6 +118,8 @@
                 android:layout_height="48dp"
                 android:layout_marginTop="14dp"
                 android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:maxLines="1"

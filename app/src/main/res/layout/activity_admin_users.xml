@@ -64,9 +64,14 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_assign_role"
                         android:layout_width="match_parent"
-                        android:layout_height="50dp"
+                        android:layout_height="48dp"
                         android:layout_marginTop="12dp"
-                        android:text="Assign Role" />
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="Assign Role"
+                        app:cornerRadius="16dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

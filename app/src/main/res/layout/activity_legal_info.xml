@@ -4,13 +4,13 @@
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_background"
+    android:background="@drawable/bg_home_canvas"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="?attr/actionBarSize"
         android:background="@color/md_surface"
         app:navigationIcon="@drawable/ic_back"
         app:navigationIconTint="@color/md_on_surface"
@@ -26,9 +26,10 @@
     <com.google.android.material.button.MaterialButtonToggleGroup
         android:id="@+id/toggle_legal_tab"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="12dp"
+        android:baselineAligned="false"
         app:checkedButton="@id/btn_tab_privacy"
         app:selectionRequired="true"
         app:singleSelection="true">
@@ -37,8 +38,15 @@
             android:id="@+id/btn_tab_privacy"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
             android:text="@string/legal_tab_privacy"
             android:textSize="13sp" />
 
@@ -46,8 +54,15 @@
             android:id="@+id/btn_tab_terms"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:maxLines="1"
+            android:paddingHorizontal="8dp"
             android:text="@string/legal_tab_terms"
             android:textSize="13sp" />
     </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -106,8 +121,14 @@
                     android:id="@+id/btn_contact_kaktarua"
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="18dp"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
                     android:text="@string/legal_contact_btn"
                     app:cornerRadius="14dp" />
             </LinearLayout>

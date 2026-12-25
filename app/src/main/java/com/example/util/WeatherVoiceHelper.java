@@ -52,7 +52,7 @@ public final class WeatherVoiceHelper {
     }
 
     public void speak(@NonNull String rawText, boolean isBn) {
-        String clean = sanitizeForSpeech(rawText);
+        String clean = sanitizeForSpeech(rawText, isBn);
         if (clean.isEmpty()) return;
 
         if (tts == null) {
@@ -242,7 +242,14 @@ public final class WeatherVoiceHelper {
 
     @NonNull
     public static String sanitizeForSpeech(@Nullable String raw) {
+        return sanitizeForSpeech(raw, true);
+    }
+
+    @NonNull
+    public static String sanitizeForSpeech(@Nullable String raw, boolean isBn) {
         if (raw == null) return "";
+        String degC = isBn ? " ডিগ্রি সেলসিয়াস " : " degrees Celsius ";
+        String degF = isBn ? " ডিগ্রি ফারেনহাইট " : " degrees Fahrenheit ";
         String cleaned = raw
                 .replace("**", "")
                 .replace("__", "")
@@ -250,8 +257,8 @@ public final class WeatherVoiceHelper {
                 .replace("#", "")
                 .replace("`", "")
                 .replace("•", ", ")
-                .replace("°C", " ডিগ্রি সেলসিয়াস ")
-                .replace("°F", " ডিগ্রি ফারেনহাইট ")
+                .replace("°C", degC)
+                .replace("°F", degF)
                 .replaceAll("\\s+", " ")
                 .trim();
         if (cleaned.length() > 1600) {

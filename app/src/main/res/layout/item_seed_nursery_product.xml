@@ -68,9 +68,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_dock_icon_circle"
-                        android:paddingHorizontal="9dp"
-                        android:paddingVertical="3dp"
+                        android:background="@drawable/bg_badge_pill"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:maxLines="1"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
                         android:textSize="10.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -133,9 +136,13 @@
                 android:id="@+id/btn_add_item"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:includeFontPadding="false"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:maxLines="1"
                 android:minWidth="86dp"
                 android:paddingHorizontal="14dp"
                 android:text="@string/seed_add_to_bag"
@@ -149,26 +156,28 @@
             <LinearLayout
                 android:id="@+id/layout_qty_stepper"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:background="@drawable/bg_dock_icon_circle"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_badge_pill"
                 android:backgroundTint="@color/dock_nursery_bg"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="4dp"
+                android:paddingHorizontal="2dp"
                 android:visibility="gone">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_qty_minus"
                     style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:padding="0dp"
                     android:text="−"
                     android:textColor="@color/dock_nursery_fg"
-                    android:textSize="16sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -176,22 +185,25 @@
                     android:layout_width="28dp"
                     android:layout_height="wrap_content"
                     android:gravity="center"
+                    android:includeFontPadding="false"
                     android:textColor="@color/dock_nursery_fg"
-                    android:textSize="13.5sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_qty_plus"
                     style="@style/Widget.Material3.Button.TextButton"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:minWidth="0dp"
                     android:padding="0dp"
                     android:text="+"
                     android:textColor="@color/dock_nursery_fg"
-                    android:textSize="16sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

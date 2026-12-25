@@ -129,6 +129,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout
@@ -141,7 +143,7 @@
                             <TextView android:id="@+id/tv_d_feels" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -160,6 +162,8 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
@@ -167,7 +171,7 @@
                             <TextView android:id="@+id/tv_d_humidity" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_dew_point" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
@@ -181,6 +185,8 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
@@ -188,7 +194,7 @@
                             <TextView android:id="@+id/tv_d_wind" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_wind_gust" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
@@ -202,6 +208,8 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
@@ -209,7 +217,7 @@
                             <TextView android:id="@+id/tv_d_pressure" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_visibility" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
@@ -223,6 +231,8 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
@@ -230,7 +240,7 @@
                             <TextView android:id="@+id/tv_d_uv" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_cloud_cover" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
@@ -269,18 +279,20 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_sunrise" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
-                            <TextView android:id="@+id/tv_d_sunrise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tv_d_sunrise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_sunset" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
-                            <TextView android:id="@+id/tv_d_sunset" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tv_d_sunset" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -289,18 +301,20 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_moonrise" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
-                            <TextView android:id="@+id/tv_d_moonrise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tv_d_moonrise" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/metric_moonset" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
-                            <TextView android:id="@+id/tv_d_moonset" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tv_d_moonset" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14.5sp" android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -367,18 +381,20 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PM2.5" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
-                            <TextView android:id="@+id/tv_d_pm25" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tv_d_pm25" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="PM10" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
-                            <TextView android:id="@+id/tv_d_pm10" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tv_d_pm10" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
 
@@ -387,18 +403,20 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="O₃" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
-                            <TextView android:id="@+id/tv_d_ozone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tv_d_ozone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
                         </LinearLayout>
 
-                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
+                        <View android:layout_width="1dp" android:layout_height="34dp" android:layout_gravity="center_vertical" android:layout_marginHorizontal="10dp" android:background="@color/home_vertical_divider" />
 
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
                             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NO₂" android:textColor="@color/md_on_surface_variant" android:textSize="11.5sp" />
-                            <TextView android:id="@+id/tv_d_no2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
+                            <TextView android:id="@+id/tv_d_no2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="--" android:textColor="@color/md_on_surface" android:textSize="14sp" android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>

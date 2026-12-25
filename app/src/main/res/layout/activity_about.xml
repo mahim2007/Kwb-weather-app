@@ -771,6 +771,10 @@
                         android:layout_height="48dp"
                         android:layout_marginTop="14dp"
                         android:ellipsize="end"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:maxLines="1"
                         android:text="@string/about_visit_website"
                         app:cornerRadius="14dp" />
@@ -779,6 +783,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
+                        android:baselineAligned="false"
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
@@ -789,6 +794,10 @@
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:ellipsize="end"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:maxLines="1"
                             android:paddingHorizontal="8dp"
                             android:text="@string/about_email_us"
@@ -803,6 +812,10 @@
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:ellipsize="end"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
                             android:maxLines="1"
                             android:paddingHorizontal="8dp"
                             android:text="@string/about_call_us"
