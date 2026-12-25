@@ -3,6 +3,7 @@ package com.example.ui.settings;
 import android.Manifest;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -10,12 +11,17 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.R;
+import com.example.data.firebase.FirestoreRepository;
+import com.example.data.firebase.GoogleAuthHelper;
 import com.example.data.prefs.PreferencesManager;
 import com.example.data.repository.WeatherRepository;
 import com.example.databinding.ActivitySettingsBinding;
 import com.example.notifications.NotificationHelper;
 import com.example.notifications.WeatherSyncWorker;
 import com.example.ui.common.UiInsetsHelper;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -127,6 +133,72 @@ public class SettingsActivity extends AppCompatActivity {
         });
         binding.btnSettingsShare.setOnClickListener(v ->
                 com.example.util.WeatherShareHelper.shareAppInvite(this, prefs.isBengali()));
+
+        setupAccountManagementSection();
+    }
+
+    private void setupAccountManagementSection() {
+        boolean signedIn = FirebaseAuth.getInstance().getCurrentUser() != null;
+        binding.cardSettingsAccountManage.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        if (!signedIn) return;
+
+        binding.rowAccountManageToggle.setOnClickListener(v -> {
+            boolean expanded = binding.layoutAccountManageExpand.getVisibility() == View.VISIBLE;
+            binding.layoutAccountManageExpand.setVisibility(expanded ? View.GONE : View.VISIBLE);
+            binding.imgAccountManageChevron.animate().rotation(expanded ? 0f : 180f).setDuration(180).start();
+        });
+
+        binding.btnSettingsDeleteAccount.setOnClickListener(v -> confirmAccountDeletion());
+    }
+
+    private void confirmAccountDeletion() {
+        if (isFinishing() || isDestroyed()) return;
+        new MaterialAlertDialogBuilder(this)
+                .setIcon(R.drawable.ic_delete)
+                .setTitle(R.string.delete_account_confirm_title)
+                .setMessage(R.string.delete_account_confirm_msg)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.delete_account_confirm_action, (d, which) -> executeAccountDeletion())
+                .show();
+    }
+
+    private void executeAccountDeletion() {
+        if (binding == null || isFinishing()) return;
+        binding.btnSettingsDeleteAccount.setEnabled(false);
+
+        new FirestoreRepository(this).deleteCurrentUserAccount(this, new FirestoreRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                if (isFinishing() || isDestroyed()) return;
+                GoogleAuthHelper.signOut(SettingsActivity.this, () -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(SettingsActivity.this, R.string.delete_account_success, Toast.LENGTH_LONG).show();
+                    finish();
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                if (binding == null || isFinishing() || isDestroyed()) return;
+                binding.btnSettingsDeleteAccount.setEnabled(true);
+                if ("RECENT_LOGIN_REQUIRED".equals(message)) {
+                    Toast.makeText(SettingsActivity.this, R.string.delete_account_reauth_msg, Toast.LENGTH_LONG).show();
+                    GoogleAuthHelper.signInInteractive(SettingsActivity.this, new GoogleAuthHelper.AuthCallback() {
+                        @Override
+                        public void onSuccess(FirebaseUser user) {
+                            if (!isFinishing() && !isDestroyed()) {
+                                Toast.makeText(SettingsActivity.this, R.string.delete_account_reauth_ready, Toast.LENGTH_LONG).show();
+                            }
+                        }
+
+                        @Override public void onCancelled() {}
+                        @Override public void onError(String err) {}
+                    });
+                } else {
+                    Toast.makeText(SettingsActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
     }
 
     private void refreshFcmTopicSummary() {
