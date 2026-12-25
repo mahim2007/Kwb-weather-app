@@ -123,6 +123,12 @@ public class AlertDetailActivity extends AppCompatActivity {
                 ? actions
                 : (isBn ? "• নিরাপদ স্থানে অবস্থান করুন এবং নিয়মিত আবহাওয়া বার্তা অনুসরণ করুন।"
                         : "• Stay in a safe place and follow official weather advisories."));
+
+        final CloudModels.WeatherAlertItem finalAlert = alert;
+        binding.btnShareAlert.setOnClickListener(v ->
+                com.example.util.WeatherShareHelper.shareWeatherAlert(this, finalAlert, isBn));
+        binding.btnOpenEmergencyGuide.setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, com.example.ui.special.EmergencyGuideActivity.class)));
     }
 
     private static String safe(String v) {

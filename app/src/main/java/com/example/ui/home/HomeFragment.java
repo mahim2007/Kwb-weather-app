@@ -27,11 +27,16 @@ import com.example.ui.community.CommunityReportsActivity;
 import com.example.ui.location.LocationSearchActivity;
 import com.example.ui.location.SavedLocationsActivity;
 import com.example.ui.main.MainActivity;
+import com.example.ui.special.EmergencyGuideActivity;
+import com.example.ui.special.FisheriesMarineActivity;
 import com.example.ui.special.SeedNurseryActivity;
 import com.example.ui.special.TravelWeatherActivity;
 import com.example.ui.special.WeatherCalendarActivity;
 import com.example.ui.special.WeatherComparisonActivity;
 import com.example.ui.weather.CurrentWeatherDetailActivity;
+import com.example.util.NetworkStatusHelper;
+import com.example.util.WeatherShareHelper;
+import com.example.util.WeatherVoiceHelper;
 import com.example.viewmodel.MainWeatherViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -45,6 +50,7 @@ public class HomeFragment extends Fragment {
     private WeatherSnapshot latestSnapshot;
     private List<CloudModels.WeatherAlertItem> latestCloudAlerts;
     private HomeForecastViews.UniversalAlert activeUniversalAlert;
+    private WeatherVoiceHelper voiceHelper;
     private boolean briefingExpanded = false;
     private String activeSummaryKey = "";
 
@@ -74,6 +80,39 @@ public class HomeFragment extends Fragment {
 
         binding.btnRetryWeather.setOnClickListener(v -> viewModel.refreshAll());
         binding.btnHeroRefresh.setOnClickListener(v -> viewModel.refreshAll());
+        binding.cardOfflineBanner.setOnClickListener(v -> viewModel.refreshAll());
+
+        voiceHelper = new WeatherVoiceHelper(requireContext());
+        voiceHelper.setListener(new WeatherVoiceHelper.VoiceStateListener() {
+            @Override
+            public void onSpeakingChanged(boolean speaking) {
+                if (binding == null || !isAdded()) return;
+                binding.btnHeroVoice.setImageResource(
+                        speaking ? R.drawable.ic_stop_voice : R.drawable.ic_volume_up);
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+                if (!isAdded()) return;
+                android.widget.Toast.makeText(requireContext(), message, android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        binding.btnHeroVoice.setOnClickListener(v -> {
+            if (voiceHelper == null || latestSnapshot == null) return;
+            if (voiceHelper.isSpeaking()) {
+                voiceHelper.stop();
+            } else {
+                String script = WeatherVoiceHelper.buildSpokenWeatherBriefing(latestSnapshot, prefs);
+                voiceHelper.speak(script, prefs.isBengali());
+            }
+        });
+
+        binding.btnHeroShare.setOnClickListener(v -> {
+            if (latestSnapshot != null) {
+                WeatherShareHelper.shareCurrentWeather(requireContext(), latestSnapshot, prefs);
+            }
+        });
 
         View.OnClickListener openDetail = v -> {
             if (latestSnapshot != null) {
@@ -131,6 +170,12 @@ public class HomeFragment extends Fragment {
                 ((MainActivity) getActivity()).navigateToTab(R.id.nav_map);
             }
         });
+        binding.cardHubFisheries.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), FisheriesMarineActivity.class)));
+        binding.cardHubEmergency.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), EmergencyGuideActivity.class)));
+        binding.cardHubShareApp.setOnClickListener(v ->
+                WeatherShareHelper.shareAppInvite(requireContext(), prefs.isBengali()));
 
         attachTactilePressFeedback(
                 binding.cardHubWeatherCards,
@@ -141,6 +186,9 @@ public class HomeFragment extends Fragment {
                 binding.cardHubCompare,
                 binding.cardHubCalendar,
                 binding.cardHubRadar,
+                binding.cardHubFisheries,
+                binding.cardHubEmergency,
+                binding.cardHubShareApp,
                 binding.cardHomeAiAgent,
                 binding.cardHeroWeather
         );
@@ -358,12 +406,19 @@ public class HomeFragment extends Fragment {
         boolean isBn = prefs.isBengali();
         binding.tvTopLocation.setText(formatHeaderLocation(s.locationName, s.country));
 
-        if (s.fromCache || s.stale) {
+        boolean isOffline = !NetworkStatusHelper.isOnline(requireContext());
+        if (isOffline || s.fromCache || s.stale) {
             binding.cardOfflineBanner.setVisibility(View.VISIBLE);
-            String formattedTime = WeatherFormatter.formatClockTime(s.fetchedAtMillis, prefs);
-            binding.tvOfflineBanner.setText(s.stale
-                    ? getString(R.string.stale_data_banner, formattedTime)
-                    : getString(R.string.offline_mode_banner, formattedTime));
+            String ageText = NetworkStatusHelper.formatRelativeAge(s.fetchedAtMillis, isBn);
+            if (isOffline) {
+                binding.tvOfflineBanner.setText(isBn
+                        ? "অফলাইন মোড • সংরক্ষিত তথ্য (" + ageText + ") • রিফ্রেশ করতে ট্যাপ করুন"
+                        : "Offline Mode • Cached weather (" + ageText + ") • Tap to retry");
+            } else if (s.stale) {
+                binding.tvOfflineBanner.setText(getString(R.string.stale_data_banner, ageText));
+            } else {
+                binding.tvOfflineBanner.setText(getString(R.string.offline_mode_banner, ageText));
+            }
         } else {
             binding.cardOfflineBanner.setVisibility(View.GONE);
         }
@@ -475,7 +530,19 @@ public class HomeFragment extends Fragment {
     }
 
     @Override
+    public void onPause() {
+        super.onPause();
+        if (voiceHelper != null) {
+            voiceHelper.stop();
+        }
+    }
+
+    @Override
     public void onDestroyView() {
+        if (voiceHelper != null) {
+            voiceHelper.shutdown();
+            voiceHelper = null;
+        }
         super.onDestroyView();
         binding = null;
     }

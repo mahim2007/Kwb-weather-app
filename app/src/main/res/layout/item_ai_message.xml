@@ -123,6 +123,17 @@
             android:visibility="gone">
 
             <ImageButton
+                android:id="@+id/btn_ai_speak"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/ai_listen_reply"
+                android:padding="8dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_volume_up"
+                app:tint="@color/md_primary" />
+
+            <ImageButton
                 android:id="@+id/btn_ai_copy"
                 android:layout_width="36dp"
                 android:layout_height="36dp"

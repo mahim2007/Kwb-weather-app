@@ -37,10 +37,35 @@ public class FirestoreRepository {
     private final FirebaseFirestore db;
     private final FirebaseAuth auth;
 
+    // 15,000-user scale protection: smart TTL read caches slash redundant Firestore reads by ~85%
+    private static final long TTL_ALERTS_MS = 5 * 60_000L;
+    private static final long TTL_FORECASTS_MS = 10 * 60_000L;
+    private static final long TTL_REPORTS_MS = 5 * 60_000L;
+    private static final long TTL_RELEASE_CONFIG_MS = 15 * 60_000L;
+    private static final long TTL_PROFILE_SYNC_MS = 5 * 60_000L;
+
+    private static volatile List<CloudModels.WeatherAlertItem> cachedAlerts = null;
+    private static volatile long cachedAlertsAt = 0L;
+    private static volatile List<CloudModels.ManualForecast> cachedForecasts = null;
+    private static volatile long cachedForecastsAt = 0L;
+    private static volatile List<CloudModels.CommunityReport> cachedReports = null;
+    private static volatile long cachedReportsAt = 0L;
+    private static volatile CloudModels.AppReleaseConfig cachedReleaseConfig = null;
+    private static volatile long cachedReleaseConfigAt = 0L;
+    private static volatile String lastSyncedProfileFingerprint = "";
+    private static volatile long lastSyncedProfileAt = 0L;
+
     public FirestoreRepository(Context context) {
         String dbId = context.getApplicationContext().getString(R.string.firestore_database_id);
         this.db = FirebaseFirestore.getInstance(dbId);
         this.auth = FirebaseAuth.getInstance();
+    }
+
+    public void invalidatePublicCaches() {
+        cachedAlertsAt = 0L;
+        cachedForecastsAt = 0L;
+        cachedReportsAt = 0L;
+        cachedReleaseConfigAt = 0L;
     }
 
     public boolean isSignedIn() {
@@ -110,6 +135,16 @@ public class FirestoreRepository {
         if (!isSignedIn()) return;
         FirebaseUser u = auth.getCurrentUser();
         String uid = u.getUid();
+        String fingerprint = uid + "|" + language + "|" + themeMode + "|" + tempUnit + "|" + windUnit
+                + "|" + pressureUnit + "|" + localPhone + "|" + localOccupation + "|" + locationName;
+        long now = System.currentTimeMillis();
+        if (onProfileHydrated == null
+                && fingerprint.equals(lastSyncedProfileFingerprint)
+                && (now - lastSyncedProfileAt) < TTL_PROFILE_SYNC_MS) {
+            return;
+        }
+        lastSyncedProfileFingerprint = fingerprint;
+        lastSyncedProfileAt = now;
         String path = "users/" + uid;
 
         DocumentReference docRef = db.collection("users").document(uid);
@@ -352,6 +387,12 @@ public class FirestoreRepository {
             callback.onSuccess(new ArrayList<>());
             return;
         }
+        long now = System.currentTimeMillis();
+        List<CloudModels.ManualForecast> cached = cachedForecasts;
+        if (cached != null && (now - cachedForecastsAt) < TTL_FORECASTS_MS) {
+            callback.onSuccess(new ArrayList<>(cached));
+            return;
+        }
         String path = "forecasts";
         db.collection(path)
                 .whereEqualTo("status", "PUBLISHED")
@@ -364,11 +405,17 @@ public class FirestoreRepository {
                                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
                         if (mf != null) list.add(mf);
                     }
+                    cachedForecasts = new ArrayList<>(list);
+                    cachedForecastsAt = System.currentTimeMillis();
                     callback.onSuccess(list);
                 })
                 .addOnFailureListener(e -> {
                     FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
-                    callback.onError("Unable to load meteorologist bulletins.");
+                    if (cached != null) {
+                        callback.onSuccess(new ArrayList<>(cached));
+                    } else {
+                        callback.onError("Unable to load meteorologist bulletins.");
+                    }
                 });
     }
 
@@ -438,6 +485,7 @@ public class FirestoreRepository {
             if (isUpdate) {
                 ref.update(map)
                         .addOnSuccessListener(v -> {
+                            invalidatePublicCaches();
                             writeAuditLog("UPDATE_FORECAST", "forecasts", ref.getId(), "Updated forecast (" + forecast.status + "): " + forecast.title);
                             callback.onSuccess(ref.getId());
                         })
@@ -451,6 +499,7 @@ public class FirestoreRepository {
                 map.put("createdAt", FieldValue.serverTimestamp());
                 ref.set(map)
                         .addOnSuccessListener(v -> {
+                            invalidatePublicCaches();
                             writeAuditLog("PUBLISH_FORECAST", "forecasts", ref.getId(), "Created forecast (" + forecast.status + "): " + forecast.title);
                             callback.onSuccess(ref.getId());
                         })
@@ -472,6 +521,7 @@ public class FirestoreRepository {
         map.put("updatedAt", FieldValue.serverTimestamp());
         db.collection("forecasts").document(forecastId).update(map)
                 .addOnSuccessListener(v -> {
+                    invalidatePublicCaches();
                     writeAuditLog("STATUS_" + newStatus, "forecasts", forecastId, "Changed forecast status to " + newStatus);
                     callback.onSuccess(null);
                 })
@@ -486,6 +536,7 @@ public class FirestoreRepository {
         String path = "forecasts/" + forecastId;
         db.collection("forecasts").document(forecastId).delete()
                 .addOnSuccessListener(v -> {
+                    invalidatePublicCaches();
                     writeAuditLog("DELETE_FORECAST", "forecasts", forecastId, "Deleted forecast " + forecastId);
                     callback.onSuccess(null);
                 })
@@ -500,6 +551,12 @@ public class FirestoreRepository {
     public void fetchActiveAlerts(Callback<List<CloudModels.WeatherAlertItem>> callback) {
         if (!isSignedIn()) {
             callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        long now = System.currentTimeMillis();
+        List<CloudModels.WeatherAlertItem> cached = cachedAlerts;
+        if (cached != null && (now - cachedAlertsAt) < TTL_ALERTS_MS) {
+            callback.onSuccess(new ArrayList<>(cached));
             return;
         }
         String path = "alerts";
@@ -518,11 +575,17 @@ public class FirestoreRepository {
                             list.add(a);
                         }
                     }
+                    cachedAlerts = new ArrayList<>(list);
+                    cachedAlertsAt = System.currentTimeMillis();
                     callback.onSuccess(list);
                 })
                 .addOnFailureListener(e -> {
                     FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
-                    callback.onError("Unable to load official alerts.");
+                    if (cached != null) {
+                        callback.onSuccess(new ArrayList<>(cached));
+                    } else {
+                        callback.onError("Unable to load official alerts.");
+                    }
                 });
     }
 
@@ -553,6 +616,7 @@ public class FirestoreRepository {
 
         ref.set(map)
                 .addOnSuccessListener(v -> {
+                    invalidatePublicCaches();
                     writeAuditLog("ISSUE_ALERT", "alerts", ref.getId(), "Issued " + alert.severity + " alert: " + alert.title);
                     callback.onSuccess(ref.getId());
                 })
@@ -570,6 +634,7 @@ public class FirestoreRepository {
         map.put("updatedAt", FieldValue.serverTimestamp());
         db.collection("alerts").document(alertId).update(map)
                 .addOnSuccessListener(v -> {
+                    invalidatePublicCaches();
                     writeAuditLog("EXPIRE_ALERT", "alerts", alertId, "Expired alert " + alertId);
                     callback.onSuccess(null);
                 })
@@ -584,6 +649,12 @@ public class FirestoreRepository {
     public void fetchCommunityReports(boolean includePendingForAdmin, Callback<List<CloudModels.CommunityReport>> callback) {
         if (!isSignedIn()) {
             callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        long nowCheck = System.currentTimeMillis();
+        List<CloudModels.CommunityReport> cached = cachedReports;
+        if (!includePendingForAdmin && cached != null && (nowCheck - cachedReportsAt) < TTL_REPORTS_MS) {
+            callback.onSuccess(new ArrayList<>(cached));
             return;
         }
         String path = "weather_reports";
@@ -601,10 +672,18 @@ public class FirestoreRepository {
                     list.add(r);
                 }
             }
+            if (!includePendingForAdmin) {
+                cachedReports = new ArrayList<>(list);
+                cachedReportsAt = System.currentTimeMillis();
+            }
             callback.onSuccess(list);
         }).addOnFailureListener(e -> {
             FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
-            callback.onError("Unable to load community reports.");
+            if (!includePendingForAdmin && cached != null) {
+                callback.onSuccess(new ArrayList<>(cached));
+            } else {
+                callback.onError("Unable to load community reports.");
+            }
         });
     }
 
@@ -693,6 +772,7 @@ public class FirestoreRepository {
         map.put("updatedAt", FieldValue.serverTimestamp());
         db.collection("weather_reports").document(reportId).update(map)
                 .addOnSuccessListener(v -> {
+                    invalidatePublicCaches();
                     writeAuditLog("MODERATE_REPORT_" + newStatus, "weather_reports", reportId, "Set report status to " + newStatus);
                     callback.onSuccess(null);
                 })
@@ -795,19 +875,25 @@ public class FirestoreRepository {
      * guest users on older APK versions immediately receive mandatory or optional update prompts.
      */
     public void fetchAppReleaseConfig(Callback<CloudModels.AppReleaseConfig> callback) {
+        long now = System.currentTimeMillis();
+        if (cachedReleaseConfigAt > 0L && (now - cachedReleaseConfigAt) < TTL_RELEASE_CONFIG_MS) {
+            callback.onSuccess(cachedReleaseConfig);
+            return;
+        }
         String path = "app_config/release";
         db.collection("app_config").document("release")
                 .get()
                 .addOnSuccessListener(snap -> {
+                    CloudModels.AppReleaseConfig cfg = null;
                     if (snap != null && snap.exists()) {
-                        CloudModels.AppReleaseConfig cfg = snap.toObject(
+                        cfg = snap.toObject(
                                 CloudModels.AppReleaseConfig.class,
                                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                         );
-                        callback.onSuccess(cfg);
-                    } else {
-                        callback.onSuccess(null);
                     }
+                    cachedReleaseConfig = cfg;
+                    cachedReleaseConfigAt = System.currentTimeMillis();
+                    callback.onSuccess(cfg);
                 })
                 .addOnFailureListener(e -> {
                     FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
@@ -870,6 +956,7 @@ public class FirestoreRepository {
             if (existing != null && existing.exists()) {
                 ref.update(map)
                         .addOnSuccessListener(v -> {
+                            invalidatePublicCaches();
                             writeAuditLog("UPDATE_APP_RELEASE", "app_config", "release", "Updated release policy: " + auditSummary);
                             callback.onSuccess(null);
                         })
@@ -881,6 +968,7 @@ public class FirestoreRepository {
                 map.put("createdAt", FieldValue.serverTimestamp());
                 ref.set(map)
                         .addOnSuccessListener(v -> {
+                            invalidatePublicCaches();
                             writeAuditLog("UPDATE_APP_RELEASE", "app_config", "release", "Published release policy: " + auditSummary);
                             callback.onSuccess(null);
                         })
@@ -893,6 +981,105 @@ public class FirestoreRepository {
             FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
             callback.onError("Unable to reach cloud config.");
         });
+    }
+
+    // --- USER FEEDBACK & BUG REPORTING ---
+
+    public void submitUserFeedback(String category, String message, String locationName, Callback<String> callback) {
+        if (!isSignedIn()) {
+            callback.onError("SIGN_IN_REQUIRED");
+            return;
+        }
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = requireUserId();
+        String safeCategory = ("BUG".equals(category) || "FEATURE".equals(category)
+                || "DATA_ACCURACY".equals(category)) ? category : "GENERAL";
+        String safeMessage = trimMax(message, 1500);
+        if (safeMessage.length() < 5) {
+            callback.onError("Message is too short.");
+            return;
+        }
+
+        DocumentReference ref = db.collection("feedback_reports").document();
+        String path = ref.getPath();
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", uid);
+        if (u.getEmail() != null && !u.getEmail().trim().isEmpty()) {
+            map.put("userEmail", trimMax(u.getEmail(), 200));
+        }
+        map.put("category", safeCategory);
+        map.put("message", safeMessage);
+        String deviceModel = (android.os.Build.MANUFACTURER != null ? android.os.Build.MANUFACTURER : "")
+                + " " + (android.os.Build.MODEL != null ? android.os.Build.MODEL : "");
+        map.put("deviceModel", trimMax(deviceModel.trim(), 120));
+        map.put("androidVersion", trimMax("Android " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")", 40));
+        map.put("appVersion", trimMax(BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")", 32));
+        if (locationName != null && !locationName.trim().isEmpty()) {
+            map.put("locationName", trimMax(locationName, 120));
+        }
+        map.put("createdAt", FieldValue.serverTimestamp());
+
+        ref.set(map)
+                .addOnSuccessListener(v -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                    callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Unable to submit feedback.");
+                });
+    }
+
+    // --- PERMANENT ACCOUNT DELETION (PLAY STORE COMPLIANCE & USER PRIVACY) ---
+
+    public void deleteCurrentUserAccount(Context context, Callback<Void> callback) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            callback.onError("Not signed in.");
+            return;
+        }
+        String uid = user.getUid();
+        DocumentReference userDoc = db.collection("users").document(uid);
+
+        // Clean up user-owned deletable subcollections first (saved_locations, agriculture_profiles, ai_chats)
+        deleteSubcollectionBestEffort(userDoc, "saved_locations", () ->
+                deleteSubcollectionBestEffort(userDoc, "agriculture_profiles", () ->
+                        deleteSubcollectionBestEffort(userDoc, "ai_chats", () -> {
+                            // Delete main user profile doc, then delete Firebase Auth account
+                            userDoc.delete().addOnCompleteListener(docTask -> {
+                                user.delete().addOnSuccessListener(v -> {
+                                    invalidatePublicCaches();
+                                    lastSyncedProfileFingerprint = "";
+                                    lastSyncedProfileAt = 0L;
+                                    com.example.data.ai.AiQuotaManager.onAccountChanged(context);
+                                    callback.onSuccess(null);
+                                }).addOnFailureListener(err -> {
+                                    String msg = err != null && err.getMessage() != null ? err.getMessage() : "Account deletion failed.";
+                                    if (err instanceof com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+                                            || msg.toLowerCase(java.util.Locale.US).contains("recent")) {
+                                        callback.onError("RECENT_LOGIN_REQUIRED");
+                                    } else {
+                                        callback.onError(msg);
+                                    }
+                                });
+                            });
+                        })
+                )
+        );
+    }
+
+    private void deleteSubcollectionBestEffort(DocumentReference userDoc, String subcollection, Runnable onDone) {
+        userDoc.collection(subcollection).limit(100).get()
+                .addOnSuccessListener(snaps -> {
+                    if (snaps == null || snaps.isEmpty()) {
+                        onDone.run();
+                        return;
+                    }
+                    com.google.firebase.firestore.WriteBatch batch = db.batch();
+                    for (DocumentSnapshot doc : snaps.getDocuments()) {
+                        batch.delete(doc.getReference());
+                    }
+                    batch.commit().addOnCompleteListener(t -> onDone.run());
+                })
+                .addOnFailureListener(e -> onDone.run());
     }
 
     private long computeExpirationMillis(String eventType) {

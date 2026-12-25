@@ -615,4 +615,103 @@
     <string name="update_btn_exit">অ্যাপ বন্ধ করুন</string>
     <string name="update_btn_later">পরে করবো</string>
     <string name="update_open_link_error">ব্রাউজার খোলা যায়নি। অনুগ্রহ করে %1$s ভিজিট করুন।</string>
+
+    <!-- Common / Launch Utility Labels -->
+    <string name="btn_cancel">বাতিল</string>
+    <string name="loading_weather">লাইভ আবহাওয়া লোড হচ্ছে…</string>
+    <string name="label_wind">বাতাস</string>
+    <string name="label_pressure">বায়ুচাপ</string>
+    <string name="label_visibility">দৃষ্টিসীমা</string>
+
+    <!-- Voice Briefing & AI Speech Input -->
+    <string name="home_listen_briefing">আবহাওয়া বার্তা শুনুন</string>
+    <string name="home_share_weather">আবহাওয়া শেয়ার করুন</string>
+    <string name="ai_voice_input_desc">মুখে বলে প্রশ্ন করুন</string>
+    <string name="ai_listen_reply">উত্তর শুনুন</string>
+    <string name="ai_voice_prompt">কাকতাড়ুয়া AI-কে মুখে বলুন…</string>
+    <string name="ai_voice_not_supported">এই ফোনে ভয়েস টাইপিং সাপোর্ট পাওয়া যায়নি।</string>
+
+    <!-- Special Services Dock Row 3 -->
+    <string name="dock_fisheries">মৎস্য ও নৌ</string>
+    <string name="dock_emergency">জরুরি সেবা</string>
+    <string name="dock_share_app">অ্যাপ শেয়ার</string>
+
+    <!-- Fisheries, Aquaculture & Marine Advisory -->
+    <string name="fisheries_title">মৎস্য ও নৌ-নিরাপত্তা</string>
+    <string name="fisheries_port_signals_title">নদীবন্দর ও সমুদ্রবন্দর সংকেত</string>
+    <string name="fisheries_river_port_label">নদীবন্দর (১–৪)</string>
+    <string name="fisheries_sea_port_label">সমুদ্রবন্দর (১–১০)</string>
+    <string name="fisheries_signal_disclaimer">লাইভ বাতাস ও বায়ুচাপ বিশ্লেষণে আনুমানিক ধারণা। সর্বদা আবহাওয়া অধিদপ্তরের (BMD) আনুষ্ঠানিক সংকেত অনুসরণ করুন।</string>
+    <string name="fisheries_view_signal_guide">অফিশিয়াল সংকেত গাইড দেখুন (১–১০)</string>
+    <string name="fisheries_hide_signal_guide">সংকেত গাইড লুকান</string>
+    <string name="fisheries_signal_guide_body">নদীবন্দর সংকেত (১–৪):\n• ১ নম্বর নৌ-সতর্কতা সংকেত: ঘণ্টায় ৬১ কিমি পর্যন্ত ঝোড়ো হাওয়ার সম্ভাবনা। নৌযানগুলোকে সাবধানে চলতে হবে।\n• ২ নম্বর নৌ-হুঁশিয়ারি সংকেত: ৬১ কিমি+ দমকা ঝড়। ৬৫ ফুটের ছোট নৌযান নিরাপদ আশ্রয়ে থাকুন।\n• ৩ নম্বর নৌ-বিপদ সংকেত: ৬২–৮৮ কিমি/ঘণ্টা ঝড়। সব ধরনের নৌ-চলাচল বন্ধ রাখুন।\n• ৪ নম্বর নৌ-মহাবিপদ সংকেত: ৮৯ কিমি+ তীব্র ঘূর্ণিঝড়। সব নৌযান নিরাপদে বেঁধে রাখুন।\n\nসমুদ্রবন্দর সংকেত (১–১০):\n• ১–২ নম্বর দূরবর্তী সতর্ক সংকেত: গভীর সাগরে নিম্নচাপ বা ঝড় সৃষ্টি হয়েছে।\n• ৩ নম্বর স্থানীয় সতর্ক সংকেত: বন্দরে ঝোড়ো হাওয়া বইতে পারে; মাছ ধরার ট্রলার উপকূলের কাছাকাছি থাকুন।\n• ৪ নম্বর স্থানীয় হুঁশিয়ারি সংকেত: ঝড়ের ঝুঁকি রয়েছে; নিরাপদ আশ্রয়ের প্রস্তুতি নিন।\n• ৫–৭ নম্বর বিপদ সংকেত: ৬২–৮৮ কিমি বেগে ঘূর্ণিঝড় উপকূল অতিক্রম করতে পারে।\n• ৮–১০ নম্বর মহাবিপদ সংকেত: ৮৯ কিমি+ তীব্র ঘূর্ণিঝড় ও জলোচ্ছ্বাস — দ্রুত আশ্রয়কেন্দ্রে যান।</string>
+    <string name="fisheries_pond_health_title">পুকুর ও মৎস্যচাষ পরামর্শ</string>
+    <string name="fisheries_tips_title">আজকের করণীয় তালিকা</string>
+    <string name="fisheries_ask_ai">কাকতাড়ুয়া AI থেকে মৎস্য পরামর্শ নিন</string>
+
+    <!-- Offline Emergency Safety Guide & Helplines -->
+    <string name="emergency_title">জরুরি নিরাপত্তা ও হেল্পলাইন</string>
+    <string name="emergency_offline_ready">১০০% অফলাইন গাইড — ঝড় বা নেটওয়ার্ক না থাকলেও কাজ করবে</string>
+    <string name="emergency_helplines_section">১-ট্যাপ জাতীয় জরুরি হেল্পলাইন</string>
+    <string name="emergency_tap_call">কল করুন</string>
+    <string name="emergency_999_title">৯৯৯ — জাতীয় জরুরি সেবা</string>
+    <string name="emergency_999_sub">পুলিশ, ফায়ার সার্ভিস ও অ্যাম্বুলেন্স (২৪ ঘণ্টা টোল-ফ্রি)</string>
+    <string name="emergency_1090_title">১০৯০ — দুর্যোগের আগাম বার্তা</string>
+    <string name="emergency_1090_sub">ঘূর্ণিঝড়, বন্যা ও আবহাওয়ার স্বয়ংক্রিয় ভয়েস সতর্কতা</string>
+    <string name="emergency_16123_title">১৬১২৩ — কৃষি ও মৎস্য কল সেন্টার</string>
+    <string name="emergency_16123_sub">ফসল, মাছ চাষ ও প্রাণিসম্পদ বিশেষজ্ঞ পরামর্শ</string>
+    <string name="emergency_333_title">৩৩৩ — জাতীয় কল সেন্টার</string>
+    <string name="emergency_333_sub">সরকারি সেবা ও ত্রাণ সহায়তা</string>
+    <string name="emergency_16163_title">১৬১৬৩ — ফায়ার সার্ভিস</string>
+    <string name="emergency_16163_sub">উদ্ধার ও অগ্নি-নির্বাপণ হটলাইন</string>
+    <string name="emergency_checklists_section">অফলাইন দুর্যোগ প্রস্তুতি ও সুরক্ষা গাইড</string>
+    <string name="guide_lightning_title">⚡ বজ্রপাত ও কালবৈশাখী ঝড়</string>
+    <string name="guide_lightning_body">• আকাশে ঘন কালো মেঘ ও বজ্রধ্বনি শুনলেই দ্রুত পাকা ঘরের ভেতরে আশ্রয় নিন।\n• কখনোই ফাঁকা মাঠ, উঁচু একা গাছ, টিনের চাল বা বৈদ্যুতিক খুঁটির নিচে দাঁড়াবেন না।\n• বজ্রপাতের সময় পুকুর, নদী, খোলা নৌকা ও ধাতব কৃষি যন্ত্রপাতি থেকে দূরে থাকুন।\n• টিভি, চার্জার ও সেচ পাম্পের সংযোগ খুলে রাখুন এবং ধাতব জানালার পাশে থাকবেন না।\n• শেষ বজ্রধ্বনির অন্তত ৩০ মিনিট পর নিরাপদে বাইরে বের হন।</string>
+    <string name="guide_cyclone_title">🌀 ঘূর্ণিঝড় ও জলোচ্ছ্বাস</string>
+    <string name="guide_cyclone_body">• শুকনো খাবার (চিড়া, গুড়, বিস্কুট), বিশুদ্ধ পানি, টর্চলাইট, মোমবাতি ও প্রাথমিক ওষুধ মজুত রাখুন।\n• জাতীয় পরিচয়পত্র, জমির দলিল ও টাকা পলিথিনে মুড়ে নিরাপদে রাখুন।\n• আগেভাগেই মোবাইল ও পাওয়ার ব্যাংক চার্জ দিন এবং গবাদিপশু উঁচু স্থানে সরান।\n• ৫–১০ নম্বর বিপদ সংকেত ঘোষণা হলেই পরিবারসহ নিকটস্থ সাইক্লোন শেল্টারে চলে যান।\n• ঝড় হঠাৎ থেমে গেলে বাইরে বের হবেন না — ঘূর্ণিঝড়ের চোখ পার হওয়ার পর উল্টো দিক থেকে তীব্র বাতাস ফিরে আসে।</string>
+    <string name="guide_flood_title">🌊 বন্যা ও জলাবদ্ধতা</string>
+    <string name="guide_flood_body">• ঘরে বন্যার পানি ঢোকার আগেই বিদ্যুতের মেইন সুইচ বন্ধ করুন।\n• কেবল ফোটানো বা বিশুদ্ধকরণ ট্যাবলেটযুক্ত পানি পান করুন এবং খাবার স্যালাইন সাথে রাখুন।\n• পানির নিচে থাকা ছেঁড়া তার, খোলা ম্যানহোল এবং বিষধর সাপ থেকে সতর্ক থাকুন।\n• গোলায় থাকা ধান, বীজ ও গবাদিপশু উঁচু মাচা বা নিরাপদ স্থানে সরিয়ে রাখুন।\n• পুকুরের পাড় ঘিরে শক্ত জাল ও বাঁশের খুঁটি দিন যাতে মাছ ভেসে না যায়।</string>
+    <string name="guide_heat_cold_title">🌡️ তাপপ্রবাহ ও শৈত্যপ্রবাহ</string>
+    <string name="guide_heat_cold_body">তাপপ্রবাহে:\n• সকাল ১১:৩০ থেকে বিকেল ৩:৩০ পর্যন্ত কড়া রোদে ভারী কৃষিকাজ এড়িয়ে চলুন; হালকা সুতি কাপড় ও টুপি পরুন।\n• তৃষ্ণা না লাগলেও বারবার বিশুদ্ধ পানি ও খাবার স্যালাইন পান করুন।\n\nশৈত্যপ্রবাহে:\n• শিশু, বয়স্ক ও গবাদিপশুকে হিমেল রাতের বাতাস থেকে উষ্ণ রাখুন।\n• বোরো ধানের বীজতলা রাতে স্বচ্ছ পলিথিন দিয়ে ঢেকে রাখুন এবং দিনে রোদ উঠলে খুলে দিন।</string>
+
+    <!-- Alert Detail Sharing -->
+    <string name="alert_share_btn">সতর্কবার্তা শেয়ার</string>
+    <string name="alert_helpline_btn">হেল্পলাইন</string>
+
+    <!-- Share App, Feedback, Legal & Account Deletion -->
+    <string name="profile_share_app_title">পরিবার ও কৃষকদের সাথে অ্যাপ শেয়ার করুন</string>
+    <string name="profile_share_app_sub">সবাইকে বিনামূল্যে ঝড়ের সতর্কতা ও কৃষি আবহাওয়া জানতে সাহায্য করুন</string>
+    <string name="profile_feedback_title">সমস্যা জানান বা মতামত দিন</string>
+    <string name="profile_feedback_sub">অ্যাপের কোনো বাগ, পূর্বাভাসের মান বা নতুন ফিচার প্রস্তাব জানান</string>
+    <string name="profile_legal_sub">তথ্য সুরক্ষা, অনুমতি ও ব্যবহারের শর্তাবলি</string>
+    <string name="settings_support_legal_title">সহায়তা, মতামত ও নীতিমালা</string>
+
+    <string name="feedback_dialog_title">মতামত বা বাগ রিপোর্ট পাঠান</string>
+    <string name="feedback_category_label">বিষয় নির্বাচন করুন</string>
+    <string name="feedback_cat_bug">বাগ / সমস্যা</string>
+    <string name="feedback_cat_accuracy">আবহাওয়ার নির্ভুলতা</string>
+    <string name="feedback_cat_feature">নতুন ফিচার</string>
+    <string name="feedback_cat_general">সাধারণ মতামত</string>
+    <string name="feedback_message_hint">কী সমস্যা হয়েছে বা কী উন্নতি চান সংক্ষেপে লিখুন…</string>
+    <string name="feedback_submit_btn">পাঠান</string>
+    <string name="feedback_submitting">পাঠানো হচ্ছে…</string>
+    <string name="feedback_too_short">অনুগ্রহ করে অন্তত ৫টি অক্ষর লিখুন।</string>
+    <string name="feedback_sent_success">ধন্যবাদ! আপনার মতামত টিম কাকতাড়ুয়ার কাছে পৌঁছেছে।</string>
+    <string name="feedback_email_fallback_toast">মতামত পাঠাতে ইমেইল অ্যাপ খোলা হচ্ছে…</string>
+
+    <string name="legal_screen_title">গোপনীয়তা নীতি ও শর্তাবলি</string>
+    <string name="legal_tab_privacy">গোপনীয়তা নীতি</string>
+    <string name="legal_tab_terms">ব্যবহারের শর্তাবলি</string>
+    <string name="legal_last_updated">কার্যকর: ২০২৬ • কাকতাড়ুয়া ওয়েদারবার্ড (kaktarua.org)</string>
+    <string name="legal_contact_btn">টিম কাকতাড়ুয়ার সাথে যোগাযোগ (info@kaktarua.org)</string>
+    <string name="legal_privacy_body">১. আমাদের পরিচয়\nকাকতাড়ুয়া ওয়েদারবার্ড (kaktarua.org) একটি স্বেচ্ছাসেবী ও জনসেবামূলক আবহাওয়া এবং কৃষি তথ্য প্ল্যাটফর্ম, যা বাংলাদেশের কৃষক ও সাধারণ মানুষের হাতে নির্ভরযোগ্য আবহাওয়া তথ্য পৌঁছে দেওয়ার লক্ষ্যে কাজ করে।\n\n২. আমরা কী তথ্য সংগ্রহ করি ও কেন\n• অবস্থান (GPS বা নির্বাচিত জেলা): কেবল আপনার এলাকার নির্ভুল আবহাওয়া, রাডার, কৃষি/মৎস্য পরামর্শ ও জেলাভিত্তিক জরুরি সতর্কবার্তা দেখানোর জন্য ব্যবহৃত হয়।\n• Google অ্যাকাউন্ট (ঐচ্ছিক / AI ও সিঙ্ক): আপনি Google দিয়ে সাইন ইন করলে আপনার নাম, ইমেইল, সংরক্ষিত এলাকা, ফসলের প্রোফাইল ও AI চ্যাট হিস্ট্রি নিরাপদে Firebase-এ সংরক্ষিত থাকে।\n• মোবাইল নম্বর (ঐচ্ছিক): কেবল আপনি স্বেচ্ছায় প্রদান করলে জরুরি সমন্বয়ের জন্য সংরক্ষিত থাকে।\n• Sky Scan ছবি ও AI প্রশ্ন: কেবল আপনার তাৎক্ষণিক আবহাওয়া বিশ্লেষণের জন্য ব্যবহৃত হয়; আমরা কখনো আপনার ব্যক্তিগত ছবি বা তথ্য বিক্রি করি না।\n\n৩. অনুমতি ও নিরাপত্তা\nআমরা কেবল প্রয়োজনীয় অনুমতিই (লোকেশন ও নোটিফিকেশন) চাই। ভয়েস ইনপুট, জরুরি হেল্পলাইন (৯৯৯/১০৯০/১৬১২৩) এবং শেয়ারিং কোনো অতিরিক্ত মাইক্রোফোন বা কল পারমিশন ছাড়াই নিরাপদে কাজ করে।\n\n৪. তথ্য মুছে ফেলার অধিকার\nসব তথ্য HTTPS এনক্রিপশনে সুরক্ষিত। আপনি যেকোনো সময় প্রোফাইল → অ্যাকাউন্ট স্থায়ীভাবে মুছুন অপশন থেকে আপনার অ্যাকাউন্ট ও ক্লাউড তথ্য স্থায়ীভাবে মুছে ফেলতে পারেন অথবা info@kaktarua.org-এ ইমেইল করতে পারেন।</string>
+    <string name="legal_terms_body">১. শর্তাবলি গ্রহণ\nকাকতাড়ুয়া ওয়েদারবার্ড অ্যাপ ব্যবহারের মাধ্যমে আপনি এই ব্যবহারের শর্তাবলি মেনে নিতে সম্মত হচ্ছেন।\n\n২. আবহাওয়া ও পরামর্শ সংক্রান্ত দায়মুক্তি\nকাকতাড়ুয়া আধুনিক আবহাওয়া মডেল, স্যাটেলাইট/রাডার পর্যবেক্ষণ ও বৈজ্ঞানিক বিশ্লেষণের মাধ্যমে পূর্বাভাস ও কৃষি/মৎস্য পরামর্শ দেয়। প্রাকৃতিক আবহাওয়া দ্রুত পরিবর্তিত হতে পারে বিধায় এই তথ্যগুলো সহায়ক পরামর্শ হিসেবে ব্যবহৃত হবে। বড় ঘূর্ণিঝড়, বন্যা বা সামুদ্রিক দুর্যোগে সর্বদা বাংলাদেশ আবহাওয়া অধিদপ্তর (BMD) ও সরকারের আনুষ্ঠানিক নির্দেশনা অনুসরণ করুন।\n\n৩. ন্যায্য ব্যবহার\n• সবার জন্য দ্রুত ও বিনামূল্যে সেবা নিশ্চিত করতে কাকতাড়ুয়া AI-এ দৈনিক সীমা নির্ধারিত রয়েছে।\n• মিথ্যা দুর্যোগ তথ্য, স্প্যাম বা অশালীন বার্তা পাঠানো সম্পূর্ণ নিষিদ্ধ।\n\n৪. অ্যাপ আপডেট\nনিরাপত্তা ও নির্ভুল সেবার স্বার্থে পুরোনো ভার্সনে অফিশিয়াল ওয়েবসাইট (kaktarua.org) থেকে নতুন ভার্সন আপডেটের বার্তা দেখানো হতে পারে।\n\n৫. যোগাযোগ\nযেকোনো প্রশ্ন বা সহায়তার জন্য: info@kaktarua.org • https://kaktarua.org</string>
+
+    <string name="delete_account_btn">অ্যাকাউন্ট স্থায়ীভাবে মুছুন</string>
+    <string name="delete_account_confirm_title">অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলবেন?</string>
+    <string name="delete_account_confirm_msg">এতে আপনার কাকতাড়ুয়া প্রোফাইল, সংরক্ষিত এলাকা, ফসলের প্রোফাইল এবং ক্লাউড AI চ্যাট হিস্ট্রি স্থায়ীভাবে মুছে যাবে। এটি আর ফিরিয়ে আনা যাবে না।</string>
+    <string name="delete_account_confirm_action">স্থায়ীভাবে মুছুন</string>
+    <string name="delete_account_success">আপনার অ্যাকাউন্ট ও ক্লাউড তথ্য স্থায়ীভাবে মুছে ফেলা হয়েছে।</string>
+    <string name="delete_account_reauth_msg">নিরাপত্তার স্বার্থে অ্যাকাউন্ট মুছতে অনুগ্রহ করে আরেকবার Google দিয়ে সাইন ইন করুন।</string>
+    <string name="delete_account_reauth_ready">যাচাই সম্পন্ন হয়েছে। চূড়ান্তভাবে মুছতে আবার অ্যাকাউন্ট মুছুন বাটনে ট্যাপ করুন।</string>
 </resources>

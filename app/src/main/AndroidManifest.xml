@@ -50,6 +50,8 @@
         <activity android:name=".ui.special.TravelWeatherActivity" android:exported="false" />
         <activity android:name=".ui.special.SeedNurseryActivity" android:exported="false" />
         <activity android:name=".ui.special.WeatherCalendarActivity" android:exported="false" />
+        <activity android:name=".ui.special.FisheriesMarineActivity" android:exported="false" />
+        <activity android:name=".ui.special.EmergencyGuideActivity" android:exported="false" />
         <activity android:name=".ui.cards.WeatherCardStudioActivity" android:exported="false" />
         <activity
             android:name=".ui.ai.AiAgentActivity"
@@ -57,6 +59,7 @@
             android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.settings.SettingsActivity" android:exported="false" />
         <activity android:name=".ui.settings.AboutActivity" android:exported="false" />
+        <activity android:name=".ui.settings.LegalInfoActivity" android:exported="false" />
         <activity android:name=".ui.admin.AdminDashboardActivity" android:exported="false" />
         <activity android:name=".ui.admin.AdminForecastEditorActivity" android:exported="false" />
         <activity android:name=".ui.admin.ForecastPreviewActivity" android:exported="false" />

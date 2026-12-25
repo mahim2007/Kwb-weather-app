@@ -1,14 +1,17 @@
 package com.example.ui.ai;
 
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.ImageDecoder;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -48,6 +51,7 @@ import com.example.data.repository.WeatherRepository;
 import com.example.databinding.ActivityAiAgentBinding;
 import com.example.domain.MarkdownFormatter;
 import com.example.domain.WeatherFormatter;
+import com.example.util.WeatherVoiceHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -78,11 +82,29 @@ public class AiAgentActivity extends AppCompatActivity {
 
     private final List<ChatUiMessage> messages = new ArrayList<>();
     private ChatAdapter chatAdapter;
+    private WeatherVoiceHelper voiceHelper;
+    private int speakingPosition = RecyclerView.NO_POSITION;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> skyPhotoPicker =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
                 if (uri != null) {
                     loadBitmapFromUri(uri);
+                }
+            });
+
+    private final ActivityResultLauncher<Intent> voiceInputLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    ArrayList<String> matches = result.getData()
+                            .getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                    if (matches != null && !matches.isEmpty()) {
+                        String spoken = matches.get(0);
+                        if (spoken != null && !spoken.trim().isEmpty()) {
+                            binding.etPrompt.setText(spoken.trim());
+                            binding.etPrompt.setSelection(binding.etPrompt.length());
+                            submitTypedPrompt();
+                        }
+                    }
                 }
             });
 
@@ -105,9 +127,31 @@ public class AiAgentActivity extends AppCompatActivity {
         repository = WeatherRepository.getInstance(this);
         historyRepo = new AiChatHistoryRepository(this);
 
+        voiceHelper = new WeatherVoiceHelper(this);
+        voiceHelper.setListener(new WeatherVoiceHelper.VoiceStateListener() {
+            @Override
+            public void onSpeakingChanged(boolean speaking) {
+                if (isFinishing() || isDestroyed()) return;
+                if (!speaking && speakingPosition != RecyclerView.NO_POSITION) {
+                    int prev = speakingPosition;
+                    speakingPosition = RecyclerView.NO_POSITION;
+                    chatAdapter.setSpeakingPosition(RecyclerView.NO_POSITION);
+                    if (prev >= 0 && prev < messages.size()) {
+                        chatAdapter.notifyItemChanged(prev);
+                    }
+                }
+            }
+
+            @Override
+            public void onError(@NonNull String message) {
+                if (isFinishing() || isDestroyed()) return;
+                Toast.makeText(AiAgentActivity.this, message, Toast.LENGTH_SHORT).show();
+            }
+        });
+
         setupHeaderActions();
 
-        chatAdapter = new ChatAdapter(messages, this::retryLastPrompt, this::copyReplyToClipboard);
+        chatAdapter = new ChatAdapter(messages, this::retryLastPrompt, this::copyReplyToClipboard, this::toggleSpeakReply);
         LinearLayoutManager lm = new LinearLayoutManager(this);
         lm.setStackFromEnd(false);
         binding.rvChat.setLayoutManager(lm);
@@ -294,6 +338,22 @@ public class AiAgentActivity extends AppCompatActivity {
         syncCloudQuota(false);
     }
 
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (voiceHelper != null) {
+            voiceHelper.stop();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (voiceHelper != null) {
+            voiceHelper.shutdown();
+        }
+        super.onDestroy();
+    }
+
     private void refreshQuotaUi() {
         if (binding == null) return;
         boolean isBn = prefs.isBengali();
@@ -323,6 +383,7 @@ public class AiAgentActivity extends AppCompatActivity {
 
         binding.btnAttachSky.setOnClickListener(v -> launchSkyScanPicker());
         binding.chipSkyScan.setOnClickListener(v -> launchSkyScanPicker());
+        binding.btnVoiceInput.setOnClickListener(v -> launchVoiceInput());
 
         binding.btnRemoveImage.setOnClickListener(v -> clearPendingImage());
 
@@ -378,6 +439,45 @@ public class AiAgentActivity extends AppCompatActivity {
         skyPhotoPicker.launch(new PickVisualMediaRequest.Builder()
                 .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
                 .build());
+    }
+
+    private void launchVoiceInput() {
+        if (requestInFlight) {
+            Toast.makeText(this, R.string.ai_thinking, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (voiceHelper != null) {
+            voiceHelper.stop();
+        }
+        boolean isBn = prefs.isBengali();
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, isBn ? "bn-BD" : "en-US");
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.ai_voice_prompt));
+        try {
+            voiceInputLauncher.launch(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.ai_voice_not_supported, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void toggleSpeakReply(int position, @NonNull String replyText) {
+        if (voiceHelper == null) return;
+        int prev = speakingPosition;
+        if (voiceHelper.isSpeaking() && prev == position) {
+            voiceHelper.stop();
+            speakingPosition = RecyclerView.NO_POSITION;
+            chatAdapter.setSpeakingPosition(RecyclerView.NO_POSITION);
+            chatAdapter.notifyItemChanged(position);
+            return;
+        }
+        speakingPosition = position;
+        chatAdapter.setSpeakingPosition(position);
+        if (prev != RecyclerView.NO_POSITION && prev >= 0 && prev < messages.size()) {
+            chatAdapter.notifyItemChanged(prev);
+        }
+        chatAdapter.notifyItemChanged(position);
+        voiceHelper.speak(replyText, prefs.isBengali());
     }
 
     private void loadBitmapFromUri(Uri uri) {
@@ -678,17 +778,28 @@ public class AiAgentActivity extends AppCompatActivity {
         void onCopy(@NonNull String text);
     }
 
+    private interface SpeakListener {
+        void onSpeakToggle(int position, @NonNull String text);
+    }
+
     private static class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
         static final String PAYLOAD_STREAM_CHUNK = "stream_chunk";
 
         private final List<ChatUiMessage> items;
         private final Runnable onRetry;
         private final CopyListener onCopy;
+        private final SpeakListener onSpeak;
+        private int speakingPosition = RecyclerView.NO_POSITION;
 
-        ChatAdapter(List<ChatUiMessage> items, Runnable onRetry, CopyListener onCopy) {
+        ChatAdapter(List<ChatUiMessage> items, Runnable onRetry, CopyListener onCopy, SpeakListener onSpeak) {
             this.items = items;
             this.onRetry = onRetry;
             this.onCopy = onCopy;
+            this.onSpeak = onSpeak;
+        }
+
+        void setSpeakingPosition(int position) {
+            this.speakingPosition = position;
         }
 
         @NonNull
@@ -731,6 +842,16 @@ public class AiAgentActivity extends AppCompatActivity {
 
                 boolean showActions = !m.streaming && m.text != null && !m.text.trim().isEmpty();
                 h.layoutActions.setVisibility(showActions ? View.VISIBLE : View.GONE);
+                boolean isSpeakingHere = (position == speakingPosition);
+                h.btnSpeak.setVisibility(!m.error ? View.VISIBLE : View.GONE);
+                h.btnSpeak.setImageResource(isSpeakingHere ? R.drawable.ic_stop_voice : R.drawable.ic_volume_up);
+                h.btnSpeak.setOnClickListener(v -> {
+                    int adapterPos = h.getBindingAdapterPosition();
+                    if (adapterPos != RecyclerView.NO_POSITION) {
+                        onSpeak.onSpeakToggle(adapterPos, m.text);
+                    }
+                });
+
                 h.btnCopy.setVisibility(!m.error ? View.VISIBLE : View.GONE);
                 h.btnCopy.setOnClickListener(v -> onCopy.onCopy(m.text));
 
@@ -750,7 +871,7 @@ public class AiAgentActivity extends AppCompatActivity {
             final TextView tvUser, tvAi;
             final ImageView imgUser;
             final ProgressBar progress;
-            final ImageButton btnCopy;
+            final ImageButton btnSpeak, btnCopy;
             final MaterialButton btnRetry;
 
             VH(@NonNull View itemView) {
@@ -763,6 +884,7 @@ public class AiAgentActivity extends AppCompatActivity {
                 tvAi = itemView.findViewById(R.id.tv_ai_message);
                 imgUser = itemView.findViewById(R.id.img_user_attachment);
                 progress = itemView.findViewById(R.id.progress_ai_streaming);
+                btnSpeak = itemView.findViewById(R.id.btn_ai_speak);
                 btnCopy = itemView.findViewById(R.id.btn_ai_copy);
                 btnRetry = itemView.findViewById(R.id.btn_ai_retry);
             }

@@ -121,6 +121,7 @@ public class MainWeatherViewModel extends AndroidViewModel {
 
     public void selectLocation(String name, String adminArea, String country, double lat, double lon, boolean saveAsFavorite) {
         prefs.setActiveLocation(name, adminArea, country, lat, lon);
+        com.example.notifications.FcmTopicManager.syncSubscriptions(getApplication());
         if (saveAsFavorite) {
             repository.saveLocation(name, adminArea, country, lat, lon, true);
         }

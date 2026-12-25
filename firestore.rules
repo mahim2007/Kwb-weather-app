@@ -544,5 +544,31 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // --- 9. USER BUG REPORTS & FEEDBACK ---
+    function isValidFeedbackReport(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.category is string && data.category in ['BUG', 'FEATURE', 'DATA_ACCURACY', 'GENERAL'] &&
+             data.message is string && data.message.size() >= 5 && data.message.size() <= 1500 &&
+             (!('userEmail' in data) || data.userEmail == null || (data.userEmail is string && data.userEmail.size() <= 200)) &&
+             (!('deviceModel' in data) || data.deviceModel == null || (data.deviceModel is string && data.deviceModel.size() <= 120)) &&
+             (!('androidVersion' in data) || data.androidVersion == null || (data.androidVersion is string && data.androidVersion.size() <= 40)) &&
+             (!('appVersion' in data) || data.appVersion == null || (data.appVersion is string && data.appVersion.size() <= 32)) &&
+             (!('locationName' in data) || data.locationName == null || (data.locationName is string && data.locationName.size() <= 120)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    match /feedback_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isBootstrappedSuperAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll(['userId', 'category', 'message', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'category', 'message', 'deviceModel', 'androidVersion', 'appVersion', 'locationName', 'createdAt']) &&
+                       isValidFeedbackReport(incoming());
+
+      allow update, delete: if false;
+    }
   }
 }

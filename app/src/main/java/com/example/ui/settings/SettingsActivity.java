@@ -104,13 +104,34 @@ public class SettingsActivity extends AppCompatActivity {
             }
         });
 
-        binding.swNotifAlerts.setOnCheckedChangeListener((b, c) -> prefs.setNotifAlertsEnabled(c));
+        binding.swNotifAlerts.setOnCheckedChangeListener((b, c) -> {
+            prefs.setNotifAlertsEnabled(c);
+            com.example.notifications.FcmTopicManager.syncSubscriptions(this);
+            refreshFcmTopicSummary();
+        });
         binding.swNotifBulletins.setOnCheckedChangeListener((b, c) -> prefs.setNotifBulletinsEnabled(c));
         binding.swNotifRain.setOnCheckedChangeListener((b, c) -> prefs.setNotifRainEnabled(c));
         binding.swNotifCommunity.setOnCheckedChangeListener((b, c) -> prefs.setNotifCommunityEnabled(c));
         binding.swNotifSound.setOnCheckedChangeListener((b, c) -> prefs.setNotifSoundEnabled(c));
         binding.swNotifVibrate.setOnCheckedChangeListener((b, c) -> prefs.setNotifVibrateEnabled(c));
         binding.swQuietHours.setOnCheckedChangeListener((b, c) -> prefs.setQuietHoursEnabled(c));
+
+        refreshFcmTopicSummary();
+
+        binding.btnSettingsFeedback.setOnClickListener(v ->
+                com.example.ui.common.FeedbackDialogHelper.show(this));
+        binding.btnSettingsLegal.setOnClickListener(v -> {
+            android.content.Intent i = new android.content.Intent(this, LegalInfoActivity.class);
+            i.putExtra(LegalInfoActivity.EXTRA_TAB, LegalInfoActivity.TAB_PRIVACY);
+            startActivity(i);
+        });
+        binding.btnSettingsShare.setOnClickListener(v ->
+                com.example.util.WeatherShareHelper.shareAppInvite(this, prefs.isBengali()));
+    }
+
+    private void refreshFcmTopicSummary() {
+        binding.tvFcmTopicStatus.setText(
+                com.example.notifications.FcmTopicManager.getActiveDistrictDisplaySummary(this, prefs.isBengali()));
     }
 
     private void refreshHourlyQuickIfEnabled() {

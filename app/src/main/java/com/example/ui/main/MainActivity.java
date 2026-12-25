@@ -101,9 +101,10 @@ public class MainActivity extends AppCompatActivity {
 
         viewModel = new ViewModelProvider(this).get(MainWeatherViewModel.class);
 
-        // Pre-warm AI edge TLS socket & cloud quota early so first AI chat reply starts in ~1s
+        // Pre-warm AI edge TLS socket, cloud quota, and hyper-local district FCM alert channels
         CloudflareProxyAiClient.warmUpAsync();
         AiQuotaManager.syncFromCloud(this, null);
+        com.example.notifications.FcmTopicManager.syncSubscriptions(this);
 
         // Silent auto sign-in for returning Google accounts (never blocks guest weather usage)
         GoogleAuthHelper.attemptSilentSignIn(this,

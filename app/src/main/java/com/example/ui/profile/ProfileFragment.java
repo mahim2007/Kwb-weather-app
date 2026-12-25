@@ -18,12 +18,17 @@ import com.example.data.firebase.FirestoreRepository;
 import com.example.data.firebase.GoogleAuthHelper;
 import com.example.data.prefs.PreferencesManager;
 import com.example.databinding.FragmentProfileBinding;
+import com.example.notifications.FcmTopicManager;
 import com.example.ui.admin.AdminDashboardActivity;
+import com.example.ui.common.FeedbackDialogHelper;
 import com.example.ui.location.SavedLocationsActivity;
 import com.example.ui.settings.AboutActivity;
+import com.example.ui.settings.LegalInfoActivity;
 import com.example.ui.settings.SettingsActivity;
+import com.example.util.WeatherShareHelper;
 import com.example.viewmodel.MainWeatherViewModel;
 import com.example.widget.KaktaruaWeatherWidgetProvider;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -55,6 +60,7 @@ public class ProfileFragment extends Fragment {
             String selectedLang = (checkedId == R.id.btn_profile_lang_en) ? "en" : "bn";
             if (!selectedLang.equals(prefs.getLanguage())) {
                 prefs.setLanguage(selectedLang);
+                FcmTopicManager.syncSubscriptions(requireContext());
                 KaktaruaWeatherWidgetProvider.requestAsyncRefresh(requireContext());
                 viewModel.refreshAll();
             }
@@ -112,6 +118,11 @@ public class ProfileFragment extends Fragment {
                     Toast.LENGTH_SHORT).show();
         }));
 
+        binding.btnDeleteAccount.setOnClickListener(v -> confirmAccountDeletion(prefs));
+
+        binding.cardShareAppInvite.setOnClickListener(v ->
+                WeatherShareHelper.shareAppInvite(requireContext(), prefs.isBengali()));
+
         binding.cardAdminEntry.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AdminDashboardActivity.class)));
 
@@ -123,6 +134,15 @@ public class ProfileFragment extends Fragment {
 
         binding.btnOpenAbout.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AboutActivity.class)));
+
+        binding.btnSendFeedback.setOnClickListener(v ->
+                FeedbackDialogHelper.show(requireContext()));
+
+        binding.btnPrivacyTerms.setOnClickListener(v -> {
+            Intent legal = new Intent(requireContext(), LegalInfoActivity.class);
+            legal.putExtra(LegalInfoActivity.EXTRA_TAB, LegalInfoActivity.TAB_PRIVACY);
+            startActivity(legal);
+        });
 
         viewModel.getUserRole().observe(getViewLifecycleOwner(), role -> {
             if (binding == null) return;
@@ -179,6 +199,7 @@ public class ProfileFragment extends Fragment {
             binding.tvProfileEmail.setText(user.getEmail() != null ? user.getEmail() : user.getUid());
             binding.btnGoogleSignIn.setVisibility(View.GONE);
             binding.btnSignOut.setVisibility(View.VISIBLE);
+            binding.btnDeleteAccount.setVisibility(View.VISIBLE);
             if (user.getPhotoUrl() != null) {
                 Glide.with(this).load(user.getPhotoUrl()).circleCrop().placeholder(R.drawable.img_meghdoot_icon_fg)
                         .into(binding.imgProfileAvatar);
@@ -191,9 +212,65 @@ public class ProfileFragment extends Fragment {
             binding.tvProfileRoleBadge.setVisibility(View.GONE);
             binding.btnGoogleSignIn.setVisibility(View.VISIBLE);
             binding.btnSignOut.setVisibility(View.GONE);
+            binding.btnDeleteAccount.setVisibility(View.GONE);
             binding.cardAdminEntry.setVisibility(View.GONE);
             binding.imgProfileAvatar.setImageResource(R.drawable.img_meghdoot_icon_fg);
         }
+    }
+
+    private void confirmAccountDeletion(@NonNull PreferencesManager prefs) {
+        if (!isAdded()) return;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setIcon(R.drawable.ic_delete)
+                .setTitle(R.string.delete_account_confirm_title)
+                .setMessage(R.string.delete_account_confirm_msg)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.delete_account_confirm_action, (d, which) -> executeAccountDeletion(prefs))
+                .show();
+    }
+
+    private void executeAccountDeletion(@NonNull PreferencesManager prefs) {
+        if (binding == null || !isAdded()) return;
+        binding.btnDeleteAccount.setEnabled(false);
+        binding.btnSignOut.setEnabled(false);
+
+        new FirestoreRepository(requireContext()).deleteCurrentUserAccount(requireContext(), new FirestoreRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                if (!isAdded()) return;
+                GoogleAuthHelper.signOut(requireContext(), () -> {
+                    if (binding == null || !isAdded()) return;
+                    binding.btnDeleteAccount.setEnabled(true);
+                    binding.btnSignOut.setEnabled(true);
+                    renderAccountState();
+                    viewModel.refreshCloudDataIfSignedIn();
+                    Toast.makeText(requireContext(), R.string.delete_account_success, Toast.LENGTH_LONG).show();
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                if (binding == null || !isAdded()) return;
+                binding.btnDeleteAccount.setEnabled(true);
+                binding.btnSignOut.setEnabled(true);
+                if ("RECENT_LOGIN_REQUIRED".equals(message)) {
+                    Toast.makeText(requireContext(), R.string.delete_account_reauth_msg, Toast.LENGTH_LONG).show();
+                    GoogleAuthHelper.signInInteractive(requireActivity(), new GoogleAuthHelper.AuthCallback() {
+                        @Override
+                        public void onSuccess(FirebaseUser user) {
+                            if (isAdded()) {
+                                Toast.makeText(requireContext(), R.string.delete_account_reauth_ready, Toast.LENGTH_LONG).show();
+                            }
+                        }
+
+                        @Override public void onCancelled() {}
+                        @Override public void onError(String err) {}
+                    });
+                } else {
+                    Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
     }
 
     @Override

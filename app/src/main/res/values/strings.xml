@@ -615,4 +615,103 @@
     <string name="update_btn_exit">Exit App</string>
     <string name="update_btn_later">Later</string>
     <string name="update_open_link_error">Could not open browser. Visit %1$s manually.</string>
+
+    <!-- Common / Launch Utility Labels -->
+    <string name="btn_cancel">Cancel</string>
+    <string name="loading_weather">Loading live weather…</string>
+    <string name="label_wind">Wind</string>
+    <string name="label_pressure">Pressure</string>
+    <string name="label_visibility">Visibility</string>
+
+    <!-- Voice Briefing & AI Speech Input -->
+    <string name="home_listen_briefing">Listen to weather briefing</string>
+    <string name="home_share_weather">Share live weather</string>
+    <string name="ai_voice_input_desc">Speak your question</string>
+    <string name="ai_listen_reply">Listen to reply</string>
+    <string name="ai_voice_prompt">Ask Kaktarua AI by speaking…</string>
+    <string name="ai_voice_not_supported">Voice input is not supported on this device.</string>
+
+    <!-- Special Services Dock Row 3 -->
+    <string name="dock_fisheries">Fisheries</string>
+    <string name="dock_emergency">Emergency</string>
+    <string name="dock_share_app">Share App</string>
+
+    <!-- Fisheries, Aquaculture & Marine Advisory -->
+    <string name="fisheries_title">Fisheries &amp; Port Safety</string>
+    <string name="fisheries_port_signals_title">River &amp; Sea Port Signals</string>
+    <string name="fisheries_river_port_label">River Ports (1–4)</string>
+    <string name="fisheries_sea_port_label">Maritime Ports (1–10)</string>
+    <string name="fisheries_signal_disclaimer">Weather-derived estimate from live wind &amp; pressure. Always follow official BMD port declarations.</string>
+    <string name="fisheries_view_signal_guide">View Official Signal Guide (1–10)</string>
+    <string name="fisheries_hide_signal_guide">Hide Signal Guide</string>
+    <string name="fisheries_signal_guide_body">River Port Signals (1–4):\n• Signal 1 (Cautionary): Squalls up to 61 km/h possible. Boats stay alert.\n• Signal 2 (Warning): Squalls 61+ km/h. Vessels under 65 ft seek shelter.\n• Signal 3 (Danger): Severe storm/cyclone wind 62–88 km/h. Suspend river travel.\n• Signal 4 (Great Danger): Cyclone 89+ km/h. All vessels remain moored safely.\n\nMaritime Port Signals (1–10):\n• Signals 1–2 (Distant): Depression or storm far in deep sea.\n• Signal 3 (Local Cautionary): Squally weather near port. Boats stay close to coast.\n• Signal 4 (Local Warning): Storm threatens port; prepare shelter.\n• Signals 5–7 (Danger): Cyclone likely to cross coast with 62–88 km/h winds.\n• Signals 8–10 (Great Danger): Severe cyclone 89+ km/h crossing coast — evacuate low-lying areas immediately.</string>
+    <string name="fisheries_pond_health_title">Pond &amp; Aquaculture Advisory</string>
+    <string name="fisheries_tips_title">Today\'s Action Checklist</string>
+    <string name="fisheries_ask_ai">Ask Kaktarua AI for Pond &amp; Boat Advice</string>
+
+    <!-- Offline Emergency Safety Guide & Helplines -->
+    <string name="emergency_title">Emergency Safety &amp; Helplines</string>
+    <string name="emergency_offline_ready">100% Offline Ready — Works without internet during storms &amp; blackouts</string>
+    <string name="emergency_helplines_section">1-Tap Bangladesh Emergency Helplines</string>
+    <string name="emergency_tap_call">Dial</string>
+    <string name="emergency_999_title">999 — National Emergency</string>
+    <string name="emergency_999_sub">Police, Fire Service &amp; Ambulance (24/7 Toll-Free)</string>
+    <string name="emergency_1090_title">1090 — Disaster Early Warning</string>
+    <string name="emergency_1090_sub">Automated Cyclone, Flood &amp; Weather Voice Alerts</string>
+    <string name="emergency_16123_title">16123 — Krishi &amp; Fisheries Call Center</string>
+    <string name="emergency_16123_sub">Agriculture, Fish Farming &amp; Livestock Expert Support</string>
+    <string name="emergency_333_title">333 — National Info</string>
+    <string name="emergency_333_sub">Govt. Relief &amp; Local Admin</string>
+    <string name="emergency_16163_title">16163 — Fire Service</string>
+    <string name="emergency_16163_sub">Rescue &amp; Fire Hotline</string>
+    <string name="emergency_checklists_section">Offline Disaster Survival Checklists</string>
+    <string name="guide_lightning_title">⚡ Lightning &amp; Kalboishakhi Storm</string>
+    <string name="guide_lightning_body">• Move indoors into a concrete building immediately when thunder is heard.\n• NEVER stand under tall isolated trees, tin sheds, electric poles, or open crop fields.\n• Avoid ponds, rivers, open boats, and metal farming tools during lightning.\n• Unplug TV, charger, and water pumps; stay away from metal windows.\n• Wait at least 30 minutes after the last thunder before returning to fields.</string>
+    <string name="guide_cyclone_title">🌀 Cyclone &amp; Storm Surge</string>
+    <string name="guide_cyclone_body">• Keep dry food (chira, gur, biscuits), safe drinking water, torch, candles, and first-aid in a waterproof bag.\n• Store NID, land deeds, and cash inside sealed plastic pouches.\n• Charge phones &amp; power banks early; move livestock to high shelter.\n• Evacuate promptly to the nearest Cyclone Shelter once Danger Signals 5–10 are announced.\n• Do not venture out during the calm eye of the storm — winds return violently from the opposite direction.</string>
+    <string name="guide_flood_title">🌊 Flood &amp; Waterlogging</string>
+    <string name="guide_flood_body">• Turn off main electricity switch before floodwater enters the house.\n• Drink only boiled water or water treated with purification tablets; keep oral saline (ORS) ready.\n• Watch out for snakes and submerged open manholes or snapped power lines.\n• Move stored rice, seeds, and livestock to elevated platforms or high ground.\n• Protect fish ponds with raised bamboo-supported perimeter netting.</string>
+    <string name="guide_heat_cold_title">🌡️ Heatwave &amp; Cold Wave</string>
+    <string name="guide_heat_cold_body">Heatwave:\n• Avoid heavy fieldwork between 11:30 AM and 3:30 PM; wear light cotton clothes &amp; cap.\n• Drink water &amp; ORS frequently even before feeling thirsty.\n\nCold Wave:\n• Keep children, elderly, and newborn livestock warm and out of icy night wind.\n• Cover Boro rice seedbeds with transparent polythene at night and ventilate in daytime sun.</string>
+
+    <!-- Alert Detail Sharing -->
+    <string name="alert_share_btn">Share Alert</string>
+    <string name="alert_helpline_btn">Helplines</string>
+
+    <!-- Share App, Feedback, Legal & Account Deletion -->
+    <string name="profile_share_app_title">Share Kaktarua with Friends &amp; Farmers</string>
+    <string name="profile_share_app_sub">Help neighbors get free storm warnings &amp; farming weather updates</string>
+    <string name="profile_feedback_title">Report Bug or Send Feedback</string>
+    <string name="profile_feedback_sub">Share issues, weather accuracy tips, or feature ideas</string>
+    <string name="profile_legal_sub">Data privacy, permissions &amp; terms of use</string>
+    <string name="settings_support_legal_title">Support, Feedback &amp; Legal</string>
+
+    <string name="feedback_dialog_title">Send Feedback / Bug Report</string>
+    <string name="feedback_category_label">Category</string>
+    <string name="feedback_cat_bug">Bug / Crash</string>
+    <string name="feedback_cat_accuracy">Weather Accuracy</string>
+    <string name="feedback_cat_feature">Feature Idea</string>
+    <string name="feedback_cat_general">General</string>
+    <string name="feedback_message_hint">Describe what happened or how we can improve…</string>
+    <string name="feedback_submit_btn">Submit</string>
+    <string name="feedback_submitting">Sending…</string>
+    <string name="feedback_too_short">Please write at least 5 characters.</string>
+    <string name="feedback_sent_success">Thank you! Your report has been sent to Team Kaktarua.</string>
+    <string name="feedback_email_fallback_toast">Opening email app to send your feedback…</string>
+
+    <string name="legal_screen_title">Privacy Policy &amp; Terms</string>
+    <string name="legal_tab_privacy">Privacy Policy</string>
+    <string name="legal_tab_terms">Terms of Service</string>
+    <string name="legal_last_updated">Effective: 2026 • Kaktarua WeatherBird (kaktarua.org)</string>
+    <string name="legal_contact_btn">Contact Team Kaktarua (info@kaktarua.org)</string>
+    <string name="legal_privacy_body">1. Who We Are\nKaktarua WeatherBird (kaktarua.org) is a voluntary public-service weather and agriculture platform built to empower farmers and citizens across Bangladesh.\n\n2. Data We Collect &amp; Why\n• Location (GPS or Selected District): Used strictly to deliver accurate local forecasts, radar views, agriculture/fisheries advisories, and district-level storm alerts.\n• Google Account (Optional / AI &amp; Sync): When you sign in with Google, we store your display name, email, and user preferences securely in Firebase to sync your saved cities, crop profiles, and daily AI chat history.\n• Phone Number (Optional): Only saved if you voluntarily provide it during onboarding for future emergency alert coordination.\n• Sky Scan Photos &amp; AI Prompts: Processed only to generate your requested weather analysis; we never sell your personal photos or data.\n\n3. Permissions &amp; Zero-Permission Features\nWe request only essential permissions (Location for local weather and Notifications for severe storm alerts). Voice input, emergency helplines (999/1090/16123), and sharing use safe Android system intents without requesting microphone, call, or broad storage permissions.\n\n4. Data Security &amp; Your Deletion Rights\nAll cloud communication uses HTTPS/TLS encryption and strict per-user access control. You can permanently delete your account and cloud data anytime from Profile → Delete Account, or email info@kaktarua.org.</string>
+    <string name="legal_terms_body">1. Acceptance of Terms\nBy using the Kaktarua WeatherBird mobile application, you agree to these Terms of Service.\n\n2. Weather &amp; Advisory Disclaimer\nKaktarua combines numerical weather models, satellite/radar telemetry, and meteorological analysis to provide timely forecasts and agriculture/fisheries guidance. Because natural weather systems can shift rapidly, forecasts are advisory in nature. During life-threatening cyclones, floods, or maritime hazards, always follow official Bangladesh Meteorological Department (BMD) and government evacuation directives.\n\n3. Fair Use &amp; Community Conduct\n• Daily Kaktarua AI queries are rate-limited per account to ensure fast, free access for all users.\n• False disaster reports, spam, or abusive content in community or feedback channels are prohibited.\n\n4. App Updates\nTo maintain safety and data accuracy, older app versions may display an update notice linking to our official download portal (kaktarua.org).\n\n5. Contact\nQuestions or legal notices: info@kaktarua.org • https://kaktarua.org</string>
+
+    <string name="delete_account_btn">Delete Account Permanently</string>
+    <string name="delete_account_confirm_title">Delete Account Permanently?</string>
+    <string name="delete_account_confirm_msg">This will permanently delete your Kaktarua profile, saved locations, farm profiles, and cloud AI chat history. This action cannot be undone.</string>
+    <string name="delete_account_confirm_action">Delete Forever</string>
+    <string name="delete_account_success">Your account and cloud data have been permanently deleted.</string>
+    <string name="delete_account_reauth_msg">For security, please sign in with Google once more to confirm account deletion.</string>
+    <string name="delete_account_reauth_ready">Verification complete. Tap Delete Account again to finalize.</string>
 </resources>
