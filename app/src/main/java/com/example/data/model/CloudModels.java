@@ -188,7 +188,7 @@ public final class CloudModels {
         public int minRequiredVersionCode = 1;
         public String latestVersionName = "1.0";
         public boolean forceUpdate = false;
-        public String downloadUrl = "https://kaktarua.org";
+        public String downloadUrl = "https://kwb.pro.bd";
         public String titleBn = "";
         public String titleEn = "";
         public String messageBn = "";

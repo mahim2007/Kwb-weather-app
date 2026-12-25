@@ -582,8 +582,8 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
     private void shareCard(Bitmap bitmap, String tag) {
         if (bitmap == null) return;
         String caption = prefs.isBengali()
-                ? "আজকের আবহাওয়া আপডেট • কাকতাড়ুয়া ওয়েদারবার্ড • kaktarua.org"
-                : "Today's Weather Update • Kaktarua WeatherBird • kaktarua.org";
+                ? "আজকের আবহাওয়া আপডেট • কাকতাড়ুয়া ওয়েদারবার্ড\nঅ্যাপ ডাউনলোড: https://kwb.pro.bd\nকাকতাড়ুয়া ওয়েদারবার্ড ওয়েবসাইট: https://kaktarua.org"
+                : "Today's Weather Update • Kaktarua WeatherBird\nApp Download: https://kwb.pro.bd\nKaktarua WeatherBird Website: https://kaktarua.org";
         boolean ok = CardExportHelper.shareBitmap(this, bitmap, tag, caption);
         if (!ok) {
             Toast.makeText(this, R.string.cards_share_failed, Toast.LENGTH_SHORT).show();

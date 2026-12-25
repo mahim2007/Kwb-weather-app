@@ -172,7 +172,7 @@ public final class AppUpdateManager {
         // Download button -> opens official website / APK download link in browser
         String downloadUrl = safeTrim(config.downloadUrl);
         if (!downloadUrl.startsWith("https://") && !downloadUrl.startsWith("http://")) {
-            downloadUrl = "https://kaktarua.org";
+            downloadUrl = "https://kwb.pro.bd";
         }
         final String safeUrl = downloadUrl;
         binding.btnUpdateNow.setOnClickListener(v -> openDownloadLink(activity, safeUrl));

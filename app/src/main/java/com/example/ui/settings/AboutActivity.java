@@ -241,7 +241,8 @@ public class AboutActivity extends AppCompatActivity {
         binding.tvContactTitle.setText("যোগাযোগ ও অফিসিয়াল ওয়েবসাইট");
         binding.tvContactDetails.setText(
                 "সংস্থা: কাকতাড়ুয়া ওয়েদারবার্ড (KAKTARUA WeatherBird)\n"
-                + "ওয়েবসাইট: https://kaktarua.org\n"
+                + "কাকতাড়ুয়া ওয়েদারবার্ড ওয়েবসাইট: https://kaktarua.org\n"
+                + "অ্যাপ ডাউনলোড: https://kwb.pro.bd\n"
                 + "ইমেইল: " + KAKTARUA_EMAIL + "\n"
                 + "ফোন: " + KAKTARUA_PHONE
         );
@@ -421,7 +422,8 @@ public class AboutActivity extends AppCompatActivity {
         binding.tvContactTitle.setText("Official Website & Contact");
         binding.tvContactDetails.setText(
                 "Organization: KAKTARUA WeatherBird\n"
-                + "Website: https://kaktarua.org\n"
+                + "Kaktarua WeatherBird Website: https://kaktarua.org\n"
+                + "App Download: https://kwb.pro.bd\n"
                 + "Email: " + KAKTARUA_EMAIL + "\n"
                 + "Phone: " + KAKTARUA_PHONE
         );

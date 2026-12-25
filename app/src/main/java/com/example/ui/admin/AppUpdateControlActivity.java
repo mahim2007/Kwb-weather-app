@@ -120,7 +120,7 @@ public class AppUpdateControlActivity extends AppCompatActivity {
                 : "Blocks older versions with a non-dismissible popup until updated.");
 
         binding.tvLinkSectionTitle.setText(isBn ? "ওয়েবসাইট / APK ডাউনলোড লিংক" : "Website / APK Download Link");
-        binding.tilDownloadUrl.setHint(isBn ? "ডাউনলোড URL (https://...)" : "Download URL (https://...)");
+        binding.tilDownloadUrl.setHint(isBn ? "ডাউনলোড URL (https://kwb.pro.bd)" : "Download URL (https://kwb.pro.bd)");
         binding.btnTestLink.setText(isBn ? "লিংক টেস্ট করুন" : "Test Link");
 
         binding.tvMsgSectionTitle.setText(isBn ? "পপআপ বার্তা (রিলিজ নোট)" : "Popup Message (Release Notes)");
@@ -144,7 +144,7 @@ public class AppUpdateControlActivity extends AppCompatActivity {
                     binding.etLatestName.setText(BuildConfig.VERSION_NAME);
                     binding.etMinCode.setText(String.valueOf(BuildConfig.VERSION_CODE));
                     binding.switchForceUpdate.setChecked(false);
-                    binding.etDownloadUrl.setText("https://kaktarua.org");
+                    binding.etDownloadUrl.setText("https://kwb.pro.bd");
                     binding.etMsgBn.setText("কাকতাড়ুয়ার নতুন ভার্সন প্রকাশিত হয়েছে। নিরবচ্ছিন্ন ও নির্ভুল আবহাওয়া সেবার জন্য এখনই নতুন ভার্সন ডাউনলোড করে আপডেট করুন।");
                     binding.etMsgEn.setText("A new version of Kaktarua is now available. Please download and install the latest release for uninterrupted weather service.");
                 } else {
@@ -153,7 +153,7 @@ public class AppUpdateControlActivity extends AppCompatActivity {
                     binding.etLatestName.setText(cfg.latestVersionName != null ? cfg.latestVersionName : "");
                     binding.etMinCode.setText(String.valueOf(cfg.minRequiredVersionCode));
                     binding.switchForceUpdate.setChecked(cfg.forceUpdate);
-                    binding.etDownloadUrl.setText(cfg.downloadUrl != null ? cfg.downloadUrl : "https://kaktarua.org");
+                    binding.etDownloadUrl.setText(cfg.downloadUrl != null ? cfg.downloadUrl : "https://kwb.pro.bd");
                     binding.etMsgBn.setText(cfg.messageBn != null ? cfg.messageBn : "");
                     binding.etMsgEn.setText(cfg.messageEn != null ? cfg.messageEn : "");
                 }
