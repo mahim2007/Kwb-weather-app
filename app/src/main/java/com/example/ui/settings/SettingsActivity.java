@@ -216,6 +216,6 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void syncCloudPrefs() {
-        WeatherRepository.getInstance(this).getFirestore().syncUserProfile(prefs);
+        WeatherRepository.getInstance(this).getFirestore().syncUserProfileForced(prefs, null);
     }
 }

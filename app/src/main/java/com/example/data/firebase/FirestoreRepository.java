@@ -141,7 +141,7 @@ public class FirestoreRepository {
 
     public void syncUserProfile(String language, String themeMode, String tempUnit, String windUnit, String pressureUnit) {
         syncUserProfileFull(language, themeMode, tempUnit, windUnit, pressureUnit,
-                null, null, null, null, null, null, null, null, null, null, null, false, null);
+                null, null, null, null, null, null, null, null, null, false, null, null, false, null);
     }
 
     public void syncUserProfile(PreferencesManager prefs) {
@@ -180,6 +180,7 @@ public class FirestoreRepository {
                 prefs.getActiveLocationCountry(),
                 prefs.getActiveLat(),
                 prefs.getActiveLon(),
+                prefs.hasInitialGpsLocation(),
                 prefs,
                 onProfileHydrated,
                 forceSync || prefs.isProfileSyncPending(),
@@ -202,6 +203,7 @@ public class FirestoreRepository {
             String country,
             Double latitude,
             Double longitude,
+            boolean hasInitialGps,
             PreferencesManager hydratePrefs,
             Runnable onProfileHydrated,
             boolean forceSync,
@@ -217,7 +219,7 @@ public class FirestoreRepository {
             hydratePrefs.ensureProfileBoundToUid(uid);
         }
         String fingerprint = uid + "|" + language + "|" + themeMode + "|" + tempUnit + "|" + windUnit
-                + "|" + pressureUnit + "|" + localPhone + "|" + localOccupation + "|" + locationName;
+                + "|" + pressureUnit + "|" + localPhone + "|" + localOccupation + "|" + hasInitialGps;
         long now = System.currentTimeMillis();
         if (!forceSync
                 && onProfileHydrated == null
@@ -231,12 +233,13 @@ public class FirestoreRepository {
         DocumentReference docRef = db.collection("users").document(uid);
         docRef.get().addOnSuccessListener(snapshot -> {
             String safeLang = "en".equals(language) ? "en" : "bn";
-            String safeTheme = ("light".equals(themeMode) || "dark".equals(themeMode)) ? themeMode : "system";
+            String safeTheme = ("dark".equals(themeMode) || "system".equals(themeMode)) ? themeMode : "light";
             String safeTemp = "F".equals(tempUnit) ? "F" : "C";
             String safeWind = ("ms".equals(windUnit) || "mph".equals(windUnit)) ? windUnit : "kmh";
             String safePressure = "mmHg".equals(pressureUnit) ? "mmHg" : "hPa";
 
-            // Preserve previously synced cloud phone/occupation on reinstall if local is blank
+            // Immutable primary CRM profile fields: once phone, occupation, or primary GPS location
+            // is recorded in /users/{uid}, it is permanently locked and never overwritten later.
             String effectivePhone = (localPhone != null
                     && com.example.util.PhoneNumberHintHelper.isValidStoredPhoneNumber(localPhone))
                     ? trimMax(localPhone, 24) : "";
@@ -248,31 +251,38 @@ public class FirestoreRepository {
             }
             String effectiveOccupation = normalizeOccupation(localOccupation);
             boolean hydratedAny = false;
+            boolean cloudHasPhone = false;
+            boolean cloudHasOccupation = false;
+            boolean cloudHasPrimaryLocation = false;
 
             if (snapshot.exists()) {
                 String cloudPhone = snapshot.getString("phoneNumber");
-                if (effectivePhone.isEmpty() && cloudPhone != null
+                if (cloudPhone != null
                         && com.example.util.PhoneNumberHintHelper.isValidStoredPhoneNumber(cloudPhone)) {
+                    cloudHasPhone = true;
                     effectivePhone = trimMax(cloudPhone, 24);
                     String cloudSrc = snapshot.getString("phoneSource");
                     effectivePhoneSource = ("GOOGLE_HINT".equals(cloudSrc) || "MANUAL_FALLBACK".equals(cloudSrc))
                             ? cloudSrc : "NONE";
-                    if (hydratePrefs != null) {
+                    if (hydratePrefs != null && !effectivePhone.equals(hydratePrefs.getUserPhoneNumber())) {
                         hydratePrefs.hydrateUserPhoneFromCloud(effectivePhone, effectivePhoneSource);
                         hydratedAny = true;
                     }
                 }
                 String cloudOcc = snapshot.getString("occupation");
-                if ("UNSPECIFIED".equals(effectiveOccupation) && cloudOcc != null && !cloudOcc.trim().isEmpty()) {
+                if (cloudOcc != null && !cloudOcc.trim().isEmpty()) {
                     String normalizedCloudOcc = normalizeOccupation(cloudOcc);
                     if (!"UNSPECIFIED".equals(normalizedCloudOcc)) {
+                        cloudHasOccupation = true;
                         effectiveOccupation = normalizedCloudOcc;
-                        if (hydratePrefs != null) {
+                        if (hydratePrefs != null && !effectiveOccupation.equals(hydratePrefs.getUserOccupation())) {
                             hydratePrefs.hydrateUserOccupationFromCloud(effectiveOccupation);
                             hydratedAny = true;
                         }
                     }
                 }
+                String cloudLoc = snapshot.getString("locationName");
+                cloudHasPrimaryLocation = cloudLoc != null && !cloudLoc.trim().isEmpty();
             }
 
             if (hydratedAny && onProfileHydrated != null) {
@@ -296,29 +306,39 @@ public class FirestoreRepository {
             if (u.getPhotoUrl() != null && !u.getPhotoUrl().toString().trim().isEmpty()) {
                 map.put("photoUrl", trimMax(u.getPhotoUrl().toString(), 600));
             }
-            if (!effectivePhone.isEmpty()) {
-                map.put("phoneNumber", effectivePhone);
+            if (!snapshot.exists() || !cloudHasPhone) {
+                if (!effectivePhone.isEmpty()) {
+                    map.put("phoneNumber", effectivePhone);
+                }
+                map.put("phoneSource", effectivePhoneSource);
             }
-            map.put("phoneSource", effectivePhoneSource);
-            map.put("occupation", effectiveOccupation);
+            if (!snapshot.exists() || !cloudHasOccupation) {
+                map.put("occupation", effectiveOccupation);
+            }
             if (localConsent != null) {
                 map.put("outreachConsent", localConsent);
             }
-            if (locationName != null && !locationName.trim().isEmpty()) {
-                map.put("locationName", trimMax(locationName, 120));
+
+            // Capture primary location ONCE from real GPS only; never overwrite once locked in Firestore
+            boolean shouldWritePrimaryLocation = hasInitialGps && (!snapshot.exists() || !cloudHasPrimaryLocation);
+            if (shouldWritePrimaryLocation) {
+                if (locationName != null && !locationName.trim().isEmpty()) {
+                    map.put("locationName", trimMax(locationName, 120));
+                }
+                if (adminArea != null && !adminArea.trim().isEmpty()) {
+                    map.put("adminArea", trimMax(adminArea, 120));
+                }
+                if (country != null && !country.trim().isEmpty()) {
+                    map.put("country", trimMax(country, 80));
+                }
+                if (latitude != null && !Double.isNaN(latitude) && latitude >= -90.0 && latitude <= 90.0) {
+                    map.put("latitude", latitude);
+                }
+                if (longitude != null && !Double.isNaN(longitude) && longitude >= -180.0 && longitude <= 180.0) {
+                    map.put("longitude", longitude);
+                }
             }
-            if (adminArea != null && !adminArea.trim().isEmpty()) {
-                map.put("adminArea", trimMax(adminArea, 120));
-            }
-            if (country != null && !country.trim().isEmpty()) {
-                map.put("country", trimMax(country, 80));
-            }
-            if (latitude != null && !Double.isNaN(latitude) && latitude >= -90.0 && latitude <= 90.0) {
-                map.put("latitude", latitude);
-            }
-            if (longitude != null && !Double.isNaN(longitude) && longitude >= -180.0 && longitude <= 180.0) {
-                map.put("longitude", longitude);
-            }
+
             map.put("appVersion", trimMax(BuildConfig.VERSION_NAME != null ? BuildConfig.VERSION_NAME : "1.0", 32));
             map.put("language", safeLang);
             map.put("themeMode", safeTheme);
@@ -329,7 +349,7 @@ public class FirestoreRepository {
 
             final String syncedFingerprint = uid + "|" + safeLang + "|" + safeTheme + "|" + safeTemp
                     + "|" + safeWind + "|" + safePressure + "|" + effectivePhone
-                    + "|" + effectiveOccupation + "|" + locationName;
+                    + "|" + effectiveOccupation + "|" + hasInitialGps;
 
             if (!snapshot.exists()) {
                 map.put("createdAt", FieldValue.serverTimestamp());

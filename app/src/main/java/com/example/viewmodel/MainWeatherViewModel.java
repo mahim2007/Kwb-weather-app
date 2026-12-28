@@ -170,9 +170,7 @@ public class MainWeatherViewModel extends AndroidViewModel {
         if (saveAsFavorite) {
             repository.saveLocation(name, adminArea, country, lat, lon, true);
         }
-        if (repository.getFirestore().isSignedIn()) {
-            repository.getFirestore().syncUserProfile(prefs);
-        }
+        // Intentionally do NOT sync city switches to /users/{uid}; primary registration location stays immutable in Firestore.
         loadActiveLocationWeather(true, true);
     }
 
@@ -197,7 +195,9 @@ public class MainWeatherViewModel extends AndroidViewModel {
         }
         lastCloudSyncAtMillis = now;
 
-        fs.syncUserProfile(prefs);
+        if (prefs.isProfileSyncPending()) {
+            fs.syncUserProfile(prefs);
+        }
 
         fs.fetchUserRole(new FirestoreRepository.Callback<String>() {
             @Override public void onSuccess(String role) { userRole.setValue(role); }

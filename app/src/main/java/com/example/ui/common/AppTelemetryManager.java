@@ -105,6 +105,10 @@ public final class AppTelemetryManager {
         sendHeartbeat(context.getApplicationContext(), false);
     }
 
+    public static void sendImmediateHeartbeat(@NonNull Context context) {
+        sendHeartbeat(context.getApplicationContext(), true);
+    }
+
     private static void sendHeartbeat(@NonNull Context appCtx, boolean online) {
         try {
             PreferencesManager prefs = new PreferencesManager(appCtx);
@@ -135,30 +139,71 @@ public final class AppTelemetryManager {
             updateMap.put("lastActiveMillis", nowMillis);
             updateMap.put("lastSeenAt", FieldValue.serverTimestamp());
 
-            final String finalModel = rawModel;
-            final String finalVersion = appVersion;
+            Map<String, Object> createMap = new HashMap<>();
+            createMap.put("deviceId", deviceId);
+            createMap.put("online", online);
+            createMap.put("signedIn", signedIn);
+            createMap.put("appVersion", appVersion);
+            createMap.put("deviceModel", rawModel);
+            createMap.put("firstInstallMillis", firstInstallMillis);
+            createMap.put("lastActiveMillis", nowMillis);
+            createMap.put("firstSeenAt", FieldValue.serverTimestamp());
+            createMap.put("lastSeenAt", FieldValue.serverTimestamp());
 
-            ref.update(updateMap).addOnFailureListener(e -> {
-                if (e instanceof FirebaseFirestoreException
-                        && ((FirebaseFirestoreException) e).getCode() == FirebaseFirestoreException.Code.NOT_FOUND) {
-                    Map<String, Object> createMap = new HashMap<>();
-                    createMap.put("deviceId", deviceId);
-                    createMap.put("online", online);
-                    createMap.put("signedIn", signedIn);
-                    createMap.put("appVersion", finalVersion);
-                    createMap.put("deviceModel", finalModel);
-                    createMap.put("firstInstallMillis", firstInstallMillis);
-                    createMap.put("lastActiveMillis", nowMillis);
-                    createMap.put("firstSeenAt", FieldValue.serverTimestamp());
-                    createMap.put("lastSeenAt", FieldValue.serverTimestamp());
-                    ref.set(createMap).addOnFailureListener(err ->
-                            FirestoreErrorHandler.handleFirestoreError(
-                                    err, FirestoreErrorHandler.OperationType.CREATE, COLLECTION_DEVICES + "/" + deviceId));
-                }
-            });
+            // CRITICAL: Firestore security rules evaluate `allow update` (which inspects existing().deviceId)
+            // BEFORE checking document existence, returning PERMISSION_DENIED (not NOT_FOUND) on missing docs.
+            // Therefore brand-new installs MUST call set(createMap) first, with symmetric fallback to update().
+            if (!prefs.isDeviceTelemetryRegistered()) {
+                ref.set(createMap)
+                        .addOnSuccessListener(unused -> prefs.setDeviceTelemetryRegistered(true))
+                        .addOnFailureListener(createErr -> ref.update(updateMap)
+                                .addOnSuccessListener(unused -> prefs.setDeviceTelemetryRegistered(true))
+                                .addOnFailureListener(updateErr -> FirestoreErrorHandler.handleFirestoreError(
+                                        createErr, FirestoreErrorHandler.OperationType.CREATE,
+                                        COLLECTION_DEVICES + "/" + deviceId)));
+            } else {
+                ref.update(updateMap)
+                        .addOnFailureListener(updateErr -> ref.set(createMap)
+                                .addOnSuccessListener(unused -> prefs.setDeviceTelemetryRegistered(true))
+                                .addOnFailureListener(createErr -> FirestoreErrorHandler.handleFirestoreError(
+                                        updateErr, FirestoreErrorHandler.OperationType.UPDATE,
+                                        COLLECTION_DEVICES + "/" + deviceId)));
+            }
         } catch (Exception ignored) {
             // Never disrupt user UX for background telemetry
         }
+    }
+
+    public static void fetchLiveStatsFromServer(@NonNull Context context,
+                                                @NonNull StatsListener listener) {
+        FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+        if (u == null || u.getUid() == null || u.getUid().trim().isEmpty()) {
+            listener.onError("Sign in required.");
+            return;
+        }
+        String dbId = context.getApplicationContext().getString(R.string.firestore_database_id);
+        FirebaseFirestore db = FirebaseFirestore.getInstance(dbId);
+        db.collection(COLLECTION_DEVICES)
+                .limit(5000)
+                .get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener(snapshots -> {
+                    if (snapshots != null) {
+                        listener.onStatsUpdated(computeStats(snapshots.getDocuments()));
+                    }
+                })
+                .addOnFailureListener(serverErr -> db.collection(COLLECTION_DEVICES)
+                        .limit(5000)
+                        .get()
+                        .addOnSuccessListener(snapshots -> {
+                            if (snapshots != null) {
+                                listener.onStatsUpdated(computeStats(snapshots.getDocuments()));
+                            }
+                        })
+                        .addOnFailureListener(err -> {
+                            FirestoreErrorHandler.handleFirestoreError(
+                                    err, FirestoreErrorHandler.OperationType.LIST, COLLECTION_DEVICES);
+                            listener.onError("Unable to load live statistics.");
+                        }));
     }
 
     @Nullable

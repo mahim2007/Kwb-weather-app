@@ -1,19 +1,20 @@
 package com.example.ui.main;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.location.Address;
-import android.location.Geocoder;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.view.View;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -27,6 +28,7 @@ import com.example.data.ai.AppCheckHelper;
 import com.example.data.ai.CloudflareProxyAiClient;
 import com.example.data.firebase.GoogleAuthHelper;
 import com.example.data.prefs.PreferencesManager;
+import com.example.data.repository.WeatherRepository;
 import com.example.databinding.ActivityMainBinding;
 import com.example.ui.alerts.AlertsFragment;
 import com.example.ui.forecast.ForecastFragment;
@@ -34,13 +36,10 @@ import com.example.ui.home.HomeFragment;
 import com.example.ui.map.WeatherMapFragment;
 import com.example.ui.onboarding.OnboardingActivity;
 import com.example.ui.profile.ProfileFragment;
+import com.example.util.DeviceLocationHelper;
 import com.example.viewmodel.MainWeatherViewModel;
-import com.google.android.gms.location.FusedLocationProviderClient;
-import com.google.android.gms.location.LocationServices;
 
 import java.util.List;
-import java.util.Locale;
-import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -57,8 +56,25 @@ public class MainActivity extends AppCompatActivity {
     private boolean tourScheduled = false;
     private boolean checkingProfileGate = false;
     private boolean userExplicitlySignedOut = false;
+    private boolean weatherStartupLoaded = false;
+    private boolean autoPromptedLocationThisSession = false;
+    private boolean notifPromptedThisSession = false;
+    private boolean isResolvingGateGps = false;
+    private int gateLocationDeniedCount = 0;
     private int activeTabId = 0;
     private long lastDispatchedSnapshotMillis = -1L;
+
+    private final ActivityResultLauncher<String[]> locationGatePermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                if (Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_FINE_LOCATION))
+                        || Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_COARSE_LOCATION))) {
+                    gateLocationDeniedCount = 0;
+                    resolveGateGpsAndUnlockWeather();
+                } else {
+                    gateLocationDeniedCount++;
+                    showLocationGateDeniedState();
+                }
+            });
 
     private final ActivityResultLauncher<String[]> gpsPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -102,6 +118,9 @@ public class MainActivity extends AppCompatActivity {
             Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             binding.fragmentContainer.setPadding(sys.left, sys.top, sys.right, 0);
             binding.bottomNav.setPadding(0, 0, 0, sys.bottom);
+            int pad24 = Math.round(24f * getResources().getDisplayMetrics().density);
+            binding.layoutLocationGateOverlay.setPadding(
+                    sys.left + pad24, sys.top + pad24, sys.right + pad24, sys.bottom + pad24);
             return insets;
         });
 
@@ -128,13 +147,7 @@ public class MainActivity extends AppCompatActivity {
                     viewModel.refreshCloudDataIfSignedIn();
                 });
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED) {
-                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
-            }
-        }
-
+        setupLocationGateControls();
         configureBottomNavLabels();
 
         binding.bottomNav.setOnItemSelectedListener(item -> {
@@ -169,11 +182,18 @@ public class MainActivity extends AppCompatActivity {
         observeAlertBadge();
         viewModel.getUserRole().observe(this, role -> liveConfigManager.updateVerifiedRole(role));
         liveConfigManager.startObserving(this);
-        viewModel.loadStartupWeather();
+
+        // Weather data stays blocked until native Android location permission is granted
+        evaluateLocationGateAndLoadWeather(true);
 
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (binding != null && binding.layoutLocationGateOverlay.getVisibility() == View.VISIBLE) {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    return;
+                }
                 if (activeTourOverlay != null && activeTourOverlay.isActive()) {
                     activeTourOverlay.dismissSilently();
                     activeTourOverlay = null;
@@ -301,9 +321,153 @@ public class MainActivity extends AppCompatActivity {
         appUpdateManager.checkForUpdates(this);
         liveConfigManager.reevaluate(this);
         com.example.ui.common.RolePermissionManager.startObserving(this);
-        viewModel.loadActiveLocationWeatherIfStale();
-        updateAlertsNavBadge();
-        com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
+        evaluateLocationGateAndLoadWeather(false);
+        if (weatherStartupLoaded && DeviceLocationHelper.hasLocationPermission(this)) {
+            viewModel.loadActiveLocationWeatherIfStale();
+            updateAlertsNavBadge();
+            com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
+            scheduleFirstTimeFeatureTourIfNeeded();
+        }
+    }
+
+    private void setupLocationGateControls() {
+        binding.btnGrantLocationGate.setOnClickListener(v -> {
+            if (isResolvingGateGps) return;
+            if (DeviceLocationHelper.hasLocationPermission(this)) {
+                resolveGateGpsAndUnlockWeather();
+            } else {
+                launchNativeLocationPermissionPrompt();
+            }
+        });
+
+        binding.btnOpenLocationSettingsGate.setOnClickListener(v -> {
+            Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null));
+            startActivity(settings);
+        });
+    }
+
+    private void launchNativeLocationPermissionPrompt() {
+        locationGatePermissionLauncher.launch(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+        });
+    }
+
+    private void evaluateLocationGateAndLoadWeather(boolean allowAutoPrompt) {
+        if (binding == null || isFinishing() || isDestroyed()) return;
+        PreferencesManager prefs = viewModel.getPrefs();
+
+        if (!DeviceLocationHelper.hasLocationPermission(this)) {
+            binding.layoutLocationGateOverlay.setVisibility(View.VISIBLE);
+            binding.layoutGateGpsLoading.setVisibility(View.GONE);
+            binding.btnGrantLocationGate.setEnabled(true);
+            if (allowAutoPrompt && !autoPromptedLocationThisSession) {
+                autoPromptedLocationThisSession = true;
+                binding.mainRoot.post(() -> {
+                    if (!isFinishing() && !isDestroyed()
+                            && !DeviceLocationHelper.hasLocationPermission(MainActivity.this)) {
+                        launchNativeLocationPermissionPrompt();
+                    }
+                });
+            }
+            return;
+        }
+
+        // Permission is granted
+        if (!prefs.hasInitialGpsLocation()) {
+            binding.layoutLocationGateOverlay.setVisibility(View.VISIBLE);
+            if (!isResolvingGateGps) {
+                resolveGateGpsAndUnlockWeather();
+            }
+            return;
+        }
+
+        binding.layoutLocationGateOverlay.setVisibility(View.GONE);
+        startWeatherAndPostGateFlow();
+    }
+
+    private void showLocationGateDeniedState() {
+        if (binding == null || isFinishing() || isDestroyed()) return;
+        binding.layoutLocationGateOverlay.setVisibility(View.VISIBLE);
+        binding.layoutGateGpsLoading.setVisibility(View.GONE);
+        binding.btnGrantLocationGate.setEnabled(true);
+        binding.tvLocationGateDenied.setText(R.string.location_gate_denied_hint);
+        binding.tvLocationGateDenied.setVisibility(View.VISIBLE);
+        boolean permanentlyDenied = gateLocationDeniedCount >= 2
+                || !ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.ACCESS_FINE_LOCATION);
+        binding.btnOpenLocationSettingsGate.setVisibility(permanentlyDenied ? View.VISIBLE : View.GONE);
+    }
+
+    private void resolveGateGpsAndUnlockWeather() {
+        if (binding == null || isFinishing() || isDestroyed() || isResolvingGateGps) return;
+        isResolvingGateGps = true;
+        binding.layoutLocationGateOverlay.setVisibility(View.VISIBLE);
+        binding.layoutGateGpsLoading.setVisibility(View.VISIBLE);
+        binding.tvLocationGateDenied.setVisibility(View.GONE);
+        binding.btnOpenLocationSettingsGate.setVisibility(View.GONE);
+        binding.btnGrantLocationGate.setEnabled(false);
+
+        PreferencesManager prefs = viewModel.getPrefs();
+        DeviceLocationHelper.fetchCurrentLocation(this, prefs.isBengali(),
+                new DeviceLocationHelper.Callback() {
+                    @Override
+                    public void onLocationResolved(@androidx.annotation.NonNull DeviceLocationHelper.ResolvedLocation loc) {
+                        isResolvingGateGps = false;
+                        if (binding == null || isFinishing() || isDestroyed()) return;
+                        prefs.setActiveLocation(loc.name, loc.adminArea, loc.country, loc.latitude, loc.longitude);
+                        prefs.setHasInitialGpsLocation(true);
+                        WeatherRepository repo = WeatherRepository.getInstance(MainActivity.this);
+                        repo.saveLocation(loc.name, loc.adminArea, loc.country, loc.latitude, loc.longitude, true);
+                        com.example.notifications.FcmTopicManager.syncSubscriptions(MainActivity.this);
+                        // Persist primary GPS location ONCE in Firestore if not already locked for this account
+                        if (repo.getFirestore().isSignedIn()) {
+                            repo.getFirestore().syncUserProfileForced(prefs, null);
+                        }
+                        binding.layoutGateGpsLoading.setVisibility(View.GONE);
+                        binding.layoutLocationGateOverlay.setVisibility(View.GONE);
+                        startWeatherAndPostGateFlow();
+                    }
+
+                    @Override
+                    public void onError(@androidx.annotation.NonNull String message, boolean locationServicesDisabled) {
+                        isResolvingGateGps = false;
+                        if (binding == null || isFinishing() || isDestroyed()) return;
+                        binding.layoutGateGpsLoading.setVisibility(View.GONE);
+                        binding.btnGrantLocationGate.setEnabled(true);
+                        if (locationServicesDisabled) {
+                            binding.tvLocationGateDenied.setText(message);
+                            binding.tvLocationGateDenied.setVisibility(View.VISIBLE);
+                            Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                            try {
+                                startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                            } catch (Exception ignored) {
+                            }
+                        } else {
+                            // Permission IS granted; unlock weather gracefully without locking fallback Dhaka into Firestore
+                            Toast.makeText(MainActivity.this, message, Toast.LENGTH_SHORT).show();
+                            binding.layoutLocationGateOverlay.setVisibility(View.GONE);
+                            startWeatherAndPostGateFlow();
+                        }
+                    }
+                });
+    }
+
+    private void startWeatherAndPostGateFlow() {
+        if (isFinishing() || isDestroyed() || binding == null) return;
+        if (!weatherStartupLoaded) {
+            weatherStartupLoaded = true;
+            viewModel.loadStartupWeather();
+            updateAlertsNavBadge();
+            com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
+        }
+        if (!notifPromptedThisSession && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notifPromptedThisSession = true;
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
         scheduleFirstTimeFeatureTourIfNeeded();
     }
 
@@ -500,13 +664,23 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void fetchGpsLocation() {
-        boolean isBn = viewModel.getPrefs().isBengali();
-        com.example.util.DeviceLocationHelper.fetchCurrentLocation(this, isBn,
-                new com.example.util.DeviceLocationHelper.Callback() {
+        PreferencesManager prefs = viewModel.getPrefs();
+        boolean isBn = prefs.isBengali();
+        DeviceLocationHelper.fetchCurrentLocation(this, isBn,
+                new DeviceLocationHelper.Callback() {
                     @Override
-                    public void onLocationResolved(@androidx.annotation.NonNull com.example.util.DeviceLocationHelper.ResolvedLocation loc) {
+                    public void onLocationResolved(@androidx.annotation.NonNull DeviceLocationHelper.ResolvedLocation loc) {
                         if (isFinishing() || isDestroyed()) return;
+                        boolean wasFirstRealGps = !prefs.hasInitialGpsLocation();
                         viewModel.selectLocation(loc.name, loc.adminArea, loc.country, loc.latitude, loc.longitude, true);
+                        if (wasFirstRealGps) {
+                            prefs.setHasInitialGpsLocation(true);
+                            WeatherRepository repo = WeatherRepository.getInstance(MainActivity.this);
+                            if (repo.getFirestore().isSignedIn()) {
+                                // Locks primary location ONCE if not already stored in Firestore; never overwrites existing primary location
+                                repo.getFirestore().syncUserProfileForced(prefs, null);
+                            }
+                        }
                         Toast.makeText(MainActivity.this,
                                 isBn ? "অবস্থান আপডেট হয়েছে: " + loc.name : "Updated to " + loc.name,
                                 Toast.LENGTH_SHORT).show();

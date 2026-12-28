@@ -75,6 +75,7 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
         }
 
         binding.swipeRefresh.setRefreshing(true);
+        AppTelemetryManager.sendImmediateHeartbeat(this);
         firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
             @Override
             public void onSuccess(String role) {
@@ -110,11 +111,12 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
             statsRegistration = null;
         }
         binding.swipeRefresh.setRefreshing(true);
+        AppTelemetryManager.sendImmediateHeartbeat(this);
         startObservingStats();
     }
 
     private void startObservingStats() {
-        statsRegistration = AppTelemetryManager.observeLiveStats(this, new AppTelemetryManager.StatsListener() {
+        AppTelemetryManager.StatsListener listener = new AppTelemetryManager.StatsListener() {
             @Override
             public void onStatsUpdated(@NonNull AppTelemetryManager.LiveStatsSnapshot stats) {
                 if (isFinishing() || isDestroyed()) return;
@@ -128,7 +130,9 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
                 binding.swipeRefresh.setRefreshing(false);
                 Toast.makeText(AdminLiveStatsActivity.this, message, Toast.LENGTH_LONG).show();
             }
-        });
+        };
+        AppTelemetryManager.fetchLiveStatsFromServer(this, listener);
+        statsRegistration = AppTelemetryManager.observeLiveStats(this, listener);
     }
 
     private void renderStats(@NonNull AppTelemetryManager.LiveStatsSnapshot s) {

@@ -429,7 +429,7 @@
     <string name="alert_status_read">পড়া হয়েছে</string>
 
     <!-- Modern 4-Step Onboarding (Language, Google Sign-In, Occupation & Mandatory SIM, Mandatory GPS) -->
-    <string name="onboarding_step_counter">%1$s / ৪</string>
+    <string name="onboarding_step_counter">%1$s / ৩</string>
     <string name="onboarding_lang_subtitle">কৃষকের বন্ধু • সারা বাংলাদেশের নির্ভরযোগ্য আবহাওয়া ও আগাম সতর্কতা</string>
     <string name="onboarding_lang_section_label">অ্যাপের ভাষা বেছে নিন</string>
     <string name="onboarding_lang_bn_sub">বাংলাদেশ • ডিফল্ট</string>
@@ -480,6 +480,12 @@
     <string name="onboarding_gps_detecting">আপনার বর্তমান অবস্থান শনাক্ত হচ্ছে...</string>
     <string name="onboarding_gps_required_note">আপনার এলাকার আবহাওয়া চালু করতে লোকেশন অনুমতি দেওয়া প্রয়োজন।</string>
     <string name="btn_open_app_settings">সেটিংস খুলুন</string>
+    <string name="onboarding_checking_account">আপনার অ্যাকাউন্ট যাচাই হচ্ছে...</string>
+    <string name="location_gate_title">লোকেশন অনুমতি প্রয়োজন</string>
+    <string name="location_gate_desc">আপনার এলাকার লাইভ আবহাওয়া, রাডার ও দুর্যোগ সতর্কতা লোড করতে অনুগ্রহ করে ফোনের লোকেশন অনুমতি দিন।</string>
+    <string name="location_gate_allow_btn">লোকেশন অনুমতি দিন</string>
+    <string name="location_gate_detecting">আপনার অবস্থান শনাক্ত ও আবহাওয়া লোড হচ্ছে...</string>
+    <string name="location_gate_denied_hint">লোকেশন অনুমতি ছাড়া আবহাওয়ার ডেটা লোড করা যাবে না। এগিয়ে যেতে লোকেশন অনুমতি দিন।</string>
 
     <!-- Admin User Directory & CSV Export -->
     <string name="profile_phone_not_set">কোনো নম্বর নেই</string>

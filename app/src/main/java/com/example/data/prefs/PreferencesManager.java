@@ -263,7 +263,7 @@ public class PreferencesManager {
     }
 
     public String getThemeMode() {
-        return prefs.getString(KEY_THEME, "system");
+        return prefs.getString(KEY_THEME, "light");
     }
 
     public void setThemeMode(String mode) {
@@ -272,12 +272,12 @@ public class PreferencesManager {
     }
 
     public static void applyTheme(String mode) {
-        if ("light".equals(mode)) {
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-        } else if ("dark".equals(mode)) {
+        if ("dark".equals(mode)) {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-        } else {
+        } else if ("system".equals(mode)) {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        } else {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         }
     }
 
@@ -539,6 +539,8 @@ public class PreferencesManager {
     private static final String KEY_FEATURE_TOUR_DONE = "feature_tour_done_v1";
     private static final String KEY_DEVICE_INSTALL_ID = "device_install_uuid_v1";
     private static final String KEY_FIRST_INSTALL_MILLIS = "device_first_install_millis_v1";
+    private static final String KEY_DEVICE_TELEMETRY_REGISTERED = "device_telemetry_registered_v1";
+    private static final String KEY_HAS_INITIAL_GPS_LOCATION = "has_initial_gps_location_v1";
 
     public boolean isFeatureTourDone() {
         return prefs.getBoolean(KEY_FEATURE_TOUR_DONE, false);
@@ -546,6 +548,22 @@ public class PreferencesManager {
 
     public void setFeatureTourDone(boolean done) {
         prefs.edit().putBoolean(KEY_FEATURE_TOUR_DONE, done).apply();
+    }
+
+    public boolean isDeviceTelemetryRegistered() {
+        return prefs.getBoolean(KEY_DEVICE_TELEMETRY_REGISTERED, false);
+    }
+
+    public void setDeviceTelemetryRegistered(boolean registered) {
+        prefs.edit().putBoolean(KEY_DEVICE_TELEMETRY_REGISTERED, registered).apply();
+    }
+
+    public boolean hasInitialGpsLocation() {
+        return prefs.getBoolean(KEY_HAS_INITIAL_GPS_LOCATION, false);
+    }
+
+    public void setHasInitialGpsLocation(boolean resolved) {
+        prefs.edit().putBoolean(KEY_HAS_INITIAL_GPS_LOCATION, resolved).apply();
     }
 
     @NonNull
@@ -556,7 +574,10 @@ public class PreferencesManager {
         }
         String raw = java.util.UUID.randomUUID().toString().replace("-", "");
         String generated = "dev_" + raw.substring(0, 24);
-        prefs.edit().putString(KEY_DEVICE_INSTALL_ID, generated).apply();
+        prefs.edit()
+                .putString(KEY_DEVICE_INSTALL_ID, generated)
+                .putBoolean(KEY_DEVICE_TELEMETRY_REGISTERED, false)
+                .apply();
         return generated;
     }
 

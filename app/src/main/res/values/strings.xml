@@ -429,7 +429,7 @@
     <string name="alert_status_read">Read</string>
 
     <!-- Modern 4-Step Onboarding (Language, Google Sign-In, Occupation & Mandatory SIM, Mandatory GPS) -->
-    <string name="onboarding_step_counter">%1$s / 4</string>
+    <string name="onboarding_step_counter">%1$s / 3</string>
     <string name="onboarding_lang_subtitle">Trusted weather intelligence &amp; early alerts across Bangladesh</string>
     <string name="onboarding_lang_section_label">Choose App Language</string>
     <string name="onboarding_lang_bn_sub">Bangladesh • Default</string>
@@ -480,6 +480,12 @@
     <string name="onboarding_gps_detecting">Detecting your current location...</string>
     <string name="onboarding_gps_required_note">Location permission is required to set up your local weather.</string>
     <string name="btn_open_app_settings">Open Settings</string>
+    <string name="onboarding_checking_account">Checking your account...</string>
+    <string name="location_gate_title">Location Access Required</string>
+    <string name="location_gate_desc">Allow device location permission to load live local weather, radar, and severe storm alerts for your area.</string>
+    <string name="location_gate_allow_btn">Allow Location</string>
+    <string name="location_gate_detecting">Detecting your location &amp; loading weather...</string>
+    <string name="location_gate_denied_hint">Weather data cannot load without location permission. Please allow location access to continue.</string>
 
     <!-- Admin User Directory & CSV Export -->
     <string name="profile_phone_not_set">No phone number</string>
