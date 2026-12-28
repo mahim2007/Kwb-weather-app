@@ -297,16 +297,6 @@
                             android:textColor="@color/md_on_surface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:ellipsize="end"
-                            android:maxLines="2"
-                            android:text="@string/ai_tile_plan_sub"
-                            android:textColor="@color/md_on_surface_variant"
-                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -356,16 +346,6 @@
                             android:textColor="@color/md_on_surface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:ellipsize="end"
-                            android:maxLines="2"
-                            android:text="@string/ai_tile_rain_sub"
-                            android:textColor="@color/md_on_surface_variant"
-                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -407,16 +387,6 @@
                             android:textColor="@color/md_on_surface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:ellipsize="end"
-                            android:maxLines="2"
-                            android:text="@string/ai_tile_agri_sub"
-                            android:textColor="@color/md_on_surface_variant"
-                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 

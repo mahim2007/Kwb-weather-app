@@ -84,17 +84,87 @@ public class FirestoreRepository {
 
     // --- USER PROFILE & RBAC ROLE ---
 
+    /**
+     * Read-only hydration of an existing /users/{uid} record from Firestore.
+     * Used during Onboarding Step 2 and MainActivity's mandatory profile gate so signing in
+     * NEVER creates an incomplete/phone-less CRM record before Step 3 is completed.
+     */
+    public void hydrateExistingUserProfile(PreferencesManager prefs, Runnable onComplete) {
+        if (prefs == null || !isSignedIn()) {
+            if (onComplete != null) onComplete.run();
+            return;
+        }
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = u.getUid();
+        prefs.ensureProfileBoundToUid(uid);
+        DocumentReference docRef = db.collection("users").document(uid);
+        docRef.get(com.google.firebase.firestore.Source.SERVER)
+                .addOnSuccessListener(snapshot -> {
+                    applyCloudProfileToPrefs(snapshot, prefs);
+                    if (onComplete != null) onComplete.run();
+                })
+                .addOnFailureListener(serverErr -> docRef.get()
+                        .addOnSuccessListener(snapshot -> {
+                            applyCloudProfileToPrefs(snapshot, prefs);
+                            if (onComplete != null) onComplete.run();
+                        })
+                        .addOnFailureListener(e -> {
+                            if (onComplete != null) onComplete.run();
+                        }));
+    }
+
+    private boolean applyCloudProfileToPrefs(DocumentSnapshot snapshot, PreferencesManager hydratePrefs) {
+        if (snapshot == null || !snapshot.exists() || hydratePrefs == null) return false;
+        boolean hydratedAny = false;
+        String cloudPhone = snapshot.getString("phoneNumber");
+        if (!hydratePrefs.hasValidPhoneNumber()
+                && cloudPhone != null
+                && com.example.util.PhoneNumberHintHelper.isValidStoredPhoneNumber(cloudPhone)) {
+            String cleanCloudPhone = trimMax(cloudPhone, 24);
+            String cloudSrc = snapshot.getString("phoneSource");
+            String safeSrc = ("GOOGLE_HINT".equals(cloudSrc) || "MANUAL_FALLBACK".equals(cloudSrc))
+                    ? cloudSrc : "NONE";
+            hydratePrefs.hydrateUserPhoneFromCloud(cleanCloudPhone, safeSrc);
+            hydratedAny = true;
+        }
+        String cloudOcc = snapshot.getString("occupation");
+        if ("UNSPECIFIED".equals(hydratePrefs.getUserOccupation())
+                && cloudOcc != null && !cloudOcc.trim().isEmpty()) {
+            String normalizedCloudOcc = normalizeOccupation(cloudOcc);
+            if (!"UNSPECIFIED".equals(normalizedCloudOcc)) {
+                hydratePrefs.hydrateUserOccupationFromCloud(normalizedCloudOcc);
+                hydratedAny = true;
+            }
+        }
+        return hydratedAny;
+    }
+
     public void syncUserProfile(String language, String themeMode, String tempUnit, String windUnit, String pressureUnit) {
         syncUserProfileFull(language, themeMode, tempUnit, windUnit, pressureUnit,
-                null, null, null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null, null, false, null);
     }
 
     public void syncUserProfile(PreferencesManager prefs) {
-        syncUserProfile(prefs, null);
+        syncUserProfile(prefs, false, null, null);
     }
 
     public void syncUserProfile(PreferencesManager prefs, Runnable onProfileHydrated) {
-        if (prefs == null) return;
+        syncUserProfile(prefs, false, onProfileHydrated, null);
+    }
+
+    public void syncUserProfileForced(PreferencesManager prefs, Runnable onWriteFinished) {
+        syncUserProfile(prefs, true, null, onWriteFinished);
+    }
+
+    private void syncUserProfile(PreferencesManager prefs, boolean forceSync,
+                                 Runnable onProfileHydrated, Runnable onWriteFinished) {
+        if (prefs == null) {
+            if (onWriteFinished != null) onWriteFinished.run();
+            return;
+        }
+        if (isSignedIn()) {
+            prefs.ensureProfileBoundToUid(auth.getCurrentUser().getUid());
+        }
         syncUserProfileFull(
                 prefs.getLanguage(),
                 prefs.getThemeMode(),
@@ -111,7 +181,9 @@ public class FirestoreRepository {
                 prefs.getActiveLat(),
                 prefs.getActiveLon(),
                 prefs,
-                onProfileHydrated
+                onProfileHydrated,
+                forceSync || prefs.isProfileSyncPending(),
+                onWriteFinished
         );
     }
 
@@ -131,21 +203,29 @@ public class FirestoreRepository {
             Double latitude,
             Double longitude,
             PreferencesManager hydratePrefs,
-            Runnable onProfileHydrated
+            Runnable onProfileHydrated,
+            boolean forceSync,
+            Runnable onWriteFinished
     ) {
-        if (!isSignedIn()) return;
+        if (!isSignedIn()) {
+            if (onWriteFinished != null) onWriteFinished.run();
+            return;
+        }
         FirebaseUser u = auth.getCurrentUser();
         String uid = u.getUid();
+        if (hydratePrefs != null) {
+            hydratePrefs.ensureProfileBoundToUid(uid);
+        }
         String fingerprint = uid + "|" + language + "|" + themeMode + "|" + tempUnit + "|" + windUnit
                 + "|" + pressureUnit + "|" + localPhone + "|" + localOccupation + "|" + locationName;
         long now = System.currentTimeMillis();
-        if (onProfileHydrated == null
+        if (!forceSync
+                && onProfileHydrated == null
+                && onWriteFinished == null
                 && fingerprint.equals(lastSyncedProfileFingerprint)
                 && (now - lastSyncedProfileAt) < TTL_PROFILE_SYNC_MS) {
             return;
         }
-        lastSyncedProfileFingerprint = fingerprint;
-        lastSyncedProfileAt = now;
         String path = "users/" + uid;
 
         DocumentReference docRef = db.collection("users").document(uid);
@@ -157,7 +237,9 @@ public class FirestoreRepository {
             String safePressure = "mmHg".equals(pressureUnit) ? "mmHg" : "hPa";
 
             // Preserve previously synced cloud phone/occupation on reinstall if local is blank
-            String effectivePhone = localPhone != null ? trimMax(localPhone, 24) : "";
+            String effectivePhone = (localPhone != null
+                    && com.example.util.PhoneNumberHintHelper.isValidStoredPhoneNumber(localPhone))
+                    ? trimMax(localPhone, 24) : "";
             String effectivePhoneSource = "NONE";
             if (!effectivePhone.isEmpty()) {
                 if ("GOOGLE_HINT".equals(localPhoneSource) || "MANUAL_FALLBACK".equals(localPhoneSource)) {
@@ -169,13 +251,14 @@ public class FirestoreRepository {
 
             if (snapshot.exists()) {
                 String cloudPhone = snapshot.getString("phoneNumber");
-                if (effectivePhone.isEmpty() && cloudPhone != null && !cloudPhone.trim().isEmpty()) {
+                if (effectivePhone.isEmpty() && cloudPhone != null
+                        && com.example.util.PhoneNumberHintHelper.isValidStoredPhoneNumber(cloudPhone)) {
                     effectivePhone = trimMax(cloudPhone, 24);
                     String cloudSrc = snapshot.getString("phoneSource");
                     effectivePhoneSource = ("GOOGLE_HINT".equals(cloudSrc) || "MANUAL_FALLBACK".equals(cloudSrc))
                             ? cloudSrc : "NONE";
                     if (hydratePrefs != null) {
-                        hydratePrefs.setUserPhoneNumber(effectivePhone, effectivePhoneSource);
+                        hydratePrefs.hydrateUserPhoneFromCloud(effectivePhone, effectivePhoneSource);
                         hydratedAny = true;
                     }
                 }
@@ -185,7 +268,7 @@ public class FirestoreRepository {
                     if (!"UNSPECIFIED".equals(normalizedCloudOcc)) {
                         effectiveOccupation = normalizedCloudOcc;
                         if (hydratePrefs != null) {
-                            hydratePrefs.setUserOccupation(effectiveOccupation);
+                            hydratePrefs.hydrateUserOccupationFromCloud(effectiveOccupation);
                             hydratedAny = true;
                         }
                     }
@@ -194,6 +277,12 @@ public class FirestoreRepository {
 
             if (hydratedAny && onProfileHydrated != null) {
                 onProfileHydrated.run();
+            }
+
+            // Never create a brand-new CRM /users/{uid} record before the user completes mandatory phone capture
+            if (!snapshot.exists() && effectivePhone.isEmpty()) {
+                if (onWriteFinished != null) onWriteFinished.run();
+                return;
             }
 
             Map<String, Object> map = new HashMap<>();
@@ -238,17 +327,45 @@ public class FirestoreRepository {
             map.put("pressureUnit", safePressure);
             map.put("updatedAt", FieldValue.serverTimestamp());
 
+            final String syncedFingerprint = uid + "|" + safeLang + "|" + safeTheme + "|" + safeTemp
+                    + "|" + safeWind + "|" + safePressure + "|" + effectivePhone
+                    + "|" + effectiveOccupation + "|" + locationName;
+
             if (!snapshot.exists()) {
                 map.put("createdAt", FieldValue.serverTimestamp());
-                docRef.set(map).addOnFailureListener(e ->
-                        FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path));
+                docRef.set(map)
+                        .addOnSuccessListener(unused -> {
+                            lastSyncedProfileFingerprint = syncedFingerprint;
+                            lastSyncedProfileAt = System.currentTimeMillis();
+                            if (hydratePrefs != null) {
+                                hydratePrefs.setProfileSyncPending(false);
+                            }
+                            if (onWriteFinished != null) onWriteFinished.run();
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                            if (onWriteFinished != null) onWriteFinished.run();
+                        });
             } else {
                 map.remove("userId");
-                docRef.update(map).addOnFailureListener(e ->
-                        FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path));
+                docRef.update(map)
+                        .addOnSuccessListener(unused -> {
+                            lastSyncedProfileFingerprint = syncedFingerprint;
+                            lastSyncedProfileAt = System.currentTimeMillis();
+                            if (hydratePrefs != null) {
+                                hydratePrefs.setProfileSyncPending(false);
+                            }
+                            if (onWriteFinished != null) onWriteFinished.run();
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                            if (onWriteFinished != null) onWriteFinished.run();
+                        });
             }
-        }).addOnFailureListener(e ->
-                FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path));
+        }).addOnFailureListener(e -> {
+            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
+            if (onWriteFinished != null) onWriteFinished.run();
+        });
     }
 
     private String normalizeOccupation(String raw) {

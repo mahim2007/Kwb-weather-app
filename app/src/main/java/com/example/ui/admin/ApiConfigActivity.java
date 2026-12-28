@@ -49,7 +49,9 @@ public class ApiConfigActivity extends AppCompatActivity {
         firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
             @Override
             public void onSuccess(String role) {
-                if (!FirestoreRepository.canAccessAdminPanel(role)) deny();
+                if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                        ApiConfigActivity.this, role,
+                        com.example.ui.common.RolePermissionManager.PERM_MANAGE_API_CONFIG)) deny();
             }
             @Override public void onError(String message) { deny(); }
         });

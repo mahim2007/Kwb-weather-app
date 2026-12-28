@@ -903,6 +903,269 @@ test("Gmail-only RBAC role assignment: no UID required, verified Gmail activates
   await assertSucceeds(superAdminDb.collection("admin_roles").doc(teamEmail).delete());
 });
 
+test("Live Statistics telemetry (/app_devices): non-PII heartbeat allowed, reads strictly for SUPER_ADMIN/ADMIN or viewLiveStats switch", async () => {
+  const now = new Date(Date.now() - 2000);
+  const nowMillis = Date.now() - 2000;
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const adminEmail = "stats.admin@gmail.com";
+  const adminDb = testEnv.authenticatedContext("stats_admin_uid", {
+    email: adminEmail,
+    email_verified: true,
+  }).firestore();
+  const metEmail = "stats.met@gmail.com";
+  const metDb = testEnv.authenticatedContext("stats_met_uid", {
+    email: metEmail,
+    email_verified: true,
+  }).firestore();
+
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(adminEmail).set({
+      userId: adminEmail,
+      email: adminEmail,
+      role: "ADMIN",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(metEmail).set({
+      userId: metEmail,
+      email: metEmail,
+      role: "METEOROLOGIST",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  const deviceId = "dev_a1b2c3d4e5f6a1b2c3d4e5f6";
+  // Guest device can register its non-PII install & presence heartbeat
+  await assertSucceeds(
+    unauthDb.collection("app_devices").doc(deviceId).set({
+      deviceId,
+      online: true,
+      signedIn: false,
+      appVersion: "1.0",
+      deviceModel: "Samsung Galaxy A54",
+      firstInstallMillis: nowMillis - 86400000,
+      lastActiveMillis: nowMillis,
+      firstSeenAt: now,
+      lastSeenAt: now,
+    })
+  );
+
+  // Device heartbeat update succeeds when immutable fields are preserved
+  await assertSucceeds(
+    unauthDb.collection("app_devices").doc(deviceId).update({
+      online: false,
+      signedIn: true,
+      appVersion: "1.1",
+      deviceModel: "Samsung Galaxy A54",
+      lastActiveMillis: nowMillis + 500,
+      lastSeenAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Invalid device ID format or arbitrary PII field rejected
+  await assertFails(
+    unauthDb.collection("app_devices").doc("bad_id").set({
+      deviceId: "bad_id",
+      online: true,
+      signedIn: false,
+      appVersion: "1.0",
+      deviceModel: "Pixel",
+      firstInstallMillis: nowMillis,
+      lastActiveMillis: nowMillis,
+      firstSeenAt: now,
+      lastSeenAt: now,
+    })
+  );
+  await assertFails(
+    unauthDb.collection("app_devices").doc(deviceId).update({
+      email: "pii@example.com",
+      lastSeenAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // Delete is strictly denied even for Super Admin
+  await assertFails(superAdminDb.collection("app_devices").doc(deviceId).delete());
+
+  // Unauthenticated, regular user, and default Meteorologist CANNOT read/list telemetry
+  await assertFails(unauthDb.collection("app_devices").get());
+  await assertFails(aliceDb.collection("app_devices").get());
+  await assertFails(metDb.collection("app_devices").get());
+
+  // SUPER_ADMIN and ADMIN CAN list live device telemetry
+  await assertSucceeds(superAdminDb.collection("app_devices").get());
+  await assertSucceeds(adminDb.collection("app_devices").get());
+});
+
+test("Super Admin Role Permissions Switch Matrix (/app_config/role_permissions): Super Admin only writes & dynamic server-side enforcement", async () => {
+  const now = new Date(Date.now() - 2000);
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const adminEmail = "switch.admin@gmail.com";
+  const adminDb = testEnv.authenticatedContext("switch_admin_uid", {
+    email: adminEmail,
+    email_verified: true,
+  }).firestore();
+  const obsEmail = "switch.obs@gmail.com";
+  const obsDb = testEnv.authenticatedContext("switch_obs_uid", {
+    email: obsEmail,
+    email_verified: true,
+  }).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(adminEmail).set({
+      userId: adminEmail,
+      email: adminEmail,
+      role: "ADMIN",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(obsEmail).set({
+      userId: obsEmail,
+      email: obsEmail,
+      role: "WEATHER_OBSERVER",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  const makePerms = (overrides = {}) => ({
+    accessAdminPanel: false,
+    viewLiveStats: false,
+    manageLiveControl: false,
+    manageAppUpdates: false,
+    manageForecasts: false,
+    manageAlerts: false,
+    moderateCommunity: false,
+    viewAuditLogs: false,
+    manageApiConfig: false,
+    submitCommunityReport: true,
+    useAiAssistant: true,
+    ...overrides,
+  });
+
+  const matrixPayload = {
+    admin: makePerms({
+      accessAdminPanel: true,
+      viewLiveStats: true,
+      manageLiveControl: false,
+      manageAppUpdates: true,
+      manageForecasts: true,
+      manageAlerts: true,
+      moderateCommunity: true,
+      viewAuditLogs: true,
+      manageApiConfig: true,
+    }),
+    meteorologist: makePerms({
+      accessAdminPanel: true,
+      manageForecasts: true,
+      manageAlerts: true,
+      moderateCommunity: true,
+      viewAuditLogs: true,
+    }),
+    weather_observer: makePerms({
+      accessAdminPanel: true,
+      viewLiveStats: true,
+      manageAlerts: true,
+    }),
+    user: makePerms(),
+    updatedBy: SUPER_ADMIN_UID,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Regular ADMIN cannot write /app_config/role_permissions
+  await assertFails(
+    adminDb.collection("app_config").doc("role_permissions").set({
+      ...matrixPayload,
+      updatedBy: "switch_admin_uid",
+    })
+  );
+
+  // SUPER_ADMIN creates /app_config/role_permissions
+  await assertSucceeds(
+    superAdminDb.collection("app_config").doc("role_permissions").set(matrixPayload)
+  );
+
+  // Unauthenticated cannot read role_permissions; signed-in users can read it
+  await assertFails(unauthDb.collection("app_config").doc("role_permissions").get());
+  await assertSucceeds(obsDb.collection("app_config").doc("role_permissions").get());
+
+  // Dynamic grant works server-side: WEATHER_OBSERVER can now list /app_devices AND issue alerts!
+  await assertSucceeds(obsDb.collection("app_devices").get());
+  await assertSucceeds(
+    obsDb.collection("alerts").doc("obs_alert_01").set({
+      title: "Severe Squall Line",
+      alertType: "Thunderstorm",
+      severity: "WARNING",
+      location: "Rangpur",
+      description: "Strong winds and lightning approaching quickly.",
+      expectedImpact: "Power outage and tree damage.",
+      recommendedActions: "Stay indoors away from open fields.",
+      source: "Kaktarua Field Desk",
+      publishedBy: "Field Observer",
+      publishedById: "switch_obs_uid",
+      status: "ACTIVE",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Dynamic revoke works server-side: ADMIN now blocked from writing /app_config/live_control!
+  await assertFails(
+    adminDb.collection("app_config").doc("live_control").set({
+      appShutdownEnabled: true,
+      bannerEnabled: false,
+      bannerSeverity: "INFO",
+      aiAssistantEnabled: true,
+      communityReportsEnabled: false,
+      seedNurseryEnabled: false,
+      weatherCardsEnabled: true,
+      agricultureEnabled: true,
+      radarMapEnabled: true,
+      customRadarEnabled: false,
+      updatedBy: "switch_admin_uid",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // SUPER_ADMIN always keeps full control unconditionally
+  await assertSucceeds(
+    superAdminDb.collection("app_config").doc("live_control").set({
+      appShutdownEnabled: false,
+      bannerEnabled: false,
+      bannerSeverity: "INFO",
+      aiAssistantEnabled: true,
+      communityReportsEnabled: false,
+      seedNurseryEnabled: false,
+      weatherCardsEnabled: true,
+      agricultureEnabled: true,
+      radarMapEnabled: true,
+      customRadarEnabled: false,
+      updatedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});
+
 
 
 

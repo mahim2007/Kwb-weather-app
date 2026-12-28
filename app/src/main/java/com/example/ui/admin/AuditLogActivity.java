@@ -70,7 +70,9 @@ public class AuditLogActivity extends AppCompatActivity {
             @Override
             public void onSuccess(String role) {
                 if (isFinishing() || isDestroyed()) return;
-                if (!FirestoreRepository.canAccessAdminPanel(role)) { deny(); return; }
+                if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                        AuditLogActivity.this, role,
+                        com.example.ui.common.RolePermissionManager.PERM_VIEW_AUDIT_LOGS)) { deny(); return; }
                 isSuperAdmin = "SUPER_ADMIN".equals(role);
                 if (isSuperAdmin) {
                     binding.tvBanner.setText(isBn

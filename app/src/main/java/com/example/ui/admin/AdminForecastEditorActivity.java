@@ -47,7 +47,9 @@ public class AdminForecastEditorActivity extends AppCompatActivity {
         firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
             @Override
             public void onSuccess(String role) {
-                if (!FirestoreRepository.canAccessAdminPanel(role)) deny();
+                if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                        AdminForecastEditorActivity.this, role,
+                        com.example.ui.common.RolePermissionManager.PERM_MANAGE_FORECASTS)) deny();
             }
             @Override public void onError(String message) { deny(); }
         });

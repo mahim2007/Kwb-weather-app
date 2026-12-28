@@ -64,7 +64,9 @@ public class CommunityModerationActivity extends AppCompatActivity {
             @Override
             public void onSuccess(String role) {
                 if (isFinishing() || isDestroyed()) return;
-                if (!FirestoreRepository.canAccessAdminPanel(role)) { deny(); return; }
+                if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                        CommunityModerationActivity.this, role,
+                        com.example.ui.common.RolePermissionManager.PERM_MODERATE_COMMUNITY)) { deny(); return; }
                 isSuperAdmin = "SUPER_ADMIN".equals(role);
                 loadQueue();
             }

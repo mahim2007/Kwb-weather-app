@@ -21,6 +21,7 @@ import com.example.databinding.FragmentProfileBinding;
 import com.example.notifications.FcmTopicManager;
 import com.example.ui.admin.AdminDashboardActivity;
 import com.example.ui.common.FeedbackDialogHelper;
+import com.example.ui.common.RolePermissionManager;
 import com.example.ui.location.SavedLocationsActivity;
 import com.example.ui.settings.AboutActivity;
 import com.example.ui.settings.LegalInfoActivity;
@@ -35,6 +36,11 @@ public class ProfileFragment extends Fragment {
 
     private FragmentProfileBinding binding;
     private MainWeatherViewModel viewModel;
+    private final RolePermissionManager.Listener permListener = () -> {
+        if (isAdded() && getActivity() != null) {
+            getActivity().runOnUiThread(this::updateAdminEntryVisibility);
+        }
+    };
 
     @Nullable
     @Override
@@ -85,12 +91,18 @@ public class ProfileFragment extends Fragment {
                 public void onSuccess(FirebaseUser user) {
                     if (binding == null || !isAdded()) return;
                     binding.btnGoogleSignIn.setEnabled(true);
+                    if (user != null) {
+                        prefs.ensureProfileBoundToUid(user.getUid());
+                    }
                     renderAccountState();
                     viewModel.refreshCloudDataIfSignedIn();
-                    String name = user.getDisplayName() != null ? user.getDisplayName() : "";
+                    String name = user != null && user.getDisplayName() != null ? user.getDisplayName() : "";
                     Toast.makeText(requireContext(),
                             prefs.isBengali() ? "সাইন ইন সম্পন্ন: " + name : "Signed in as " + name,
                             Toast.LENGTH_SHORT).show();
+                    if (getActivity() instanceof com.example.ui.main.MainActivity) {
+                        ((com.example.ui.main.MainActivity) getActivity()).onUserSignedInFromProfile();
+                    }
                 }
 
                 @Override
@@ -110,6 +122,10 @@ public class ProfileFragment extends Fragment {
 
         binding.btnSignOut.setOnClickListener(v -> GoogleAuthHelper.signOut(requireContext(), () -> {
             if (binding == null || !isAdded()) return;
+            prefs.clearUserProfileIdentity();
+            if (getActivity() instanceof com.example.ui.main.MainActivity) {
+                ((com.example.ui.main.MainActivity) getActivity()).markUserSignedOutFromProfile();
+            }
             renderAccountState();
             viewModel.refreshCloudDataIfSignedIn();
             Toast.makeText(requireContext(),
@@ -144,18 +160,23 @@ public class ProfileFragment extends Fragment {
             startActivity(legal);
         });
 
-        viewModel.getUserRole().observe(getViewLifecycleOwner(), role -> {
-            if (binding == null) return;
-            boolean signedIn = FirebaseAuth.getInstance().getCurrentUser() != null;
-            if (signedIn && role != null) {
-                binding.tvProfileRoleBadge.setVisibility(View.VISIBLE);
-                binding.tvProfileRoleBadge.setText(role);
-            } else {
-                binding.tvProfileRoleBadge.setVisibility(View.GONE);
-            }
-            binding.cardAdminEntry.setVisibility(signedIn && FirestoreRepository.canAccessAdminPanel(role)
-                    ? View.VISIBLE : View.GONE);
-        });
+        RolePermissionManager.addListener(permListener);
+        viewModel.getUserRole().observe(getViewLifecycleOwner(), role -> updateAdminEntryVisibility());
+    }
+
+    private void updateAdminEntryVisibility() {
+        if (binding == null || !isAdded() || viewModel == null) return;
+        String role = viewModel.getUserRole().getValue();
+        boolean signedIn = FirebaseAuth.getInstance().getCurrentUser() != null;
+        if (signedIn && role != null) {
+            binding.tvProfileRoleBadge.setVisibility(View.VISIBLE);
+            binding.tvProfileRoleBadge.setText(role);
+        } else {
+            binding.tvProfileRoleBadge.setVisibility(View.GONE);
+        }
+        binding.cardAdminEntry.setVisibility(
+                signedIn && RolePermissionManager.canAccessAdminPanel(requireContext(), role)
+                        ? View.VISIBLE : View.GONE);
     }
 
     @Override
@@ -218,6 +239,7 @@ public class ProfileFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        RolePermissionManager.removeListener(permListener);
         super.onDestroyView();
         binding = null;
     }

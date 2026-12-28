@@ -47,40 +47,60 @@ import com.google.firebase.auth.FirebaseUser;
  */
 public class OnboardingActivity extends AppCompatActivity {
 
+    public static final String EXTRA_COMPLETE_PROFILE_ONLY = "extra_complete_profile_only";
+    public static final String EXTRA_START_STEP = "extra_start_step";
+
     private static final String STATE_STEP = "state_onboarding_step";
     private static final String STATE_LOCATION_DENIED_COUNT = "state_loc_denied_count";
     private static final String STATE_SIM_UNAVAILABLE = "state_sim_unavailable";
     private static final String STATE_EDITING_PHONE = "state_editing_phone";
+    private static final String STATE_HINT_DISMISS_COUNT = "state_hint_dismiss_count";
 
     private ActivityOnboardingBinding binding;
     private PreferencesManager prefs;
 
     private int currentStep = 0;
+    private boolean completeProfileOnly = false;
     private boolean simAutoDetectUnavailable = false;
     private boolean isEditingPhoneNumber = false;
     private boolean isRequestingPhoneHint = false;
+    private boolean isSavingProfileCompletion = false;
     private boolean attemptedSilentGoogleThisVisit = false;
     private boolean isSigningInGoogle = false;
     private boolean isDetectingGps = false;
     private int locationDeniedCount = 0;
+    private int hintDismissCount = 0;
 
     private final ActivityResultLauncher<IntentSenderRequest> phoneHintLauncher =
             registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), result -> {
                 isRequestingPhoneHint = false;
                 if (result.getResultCode() == RESULT_OK) {
                     String extracted = PhoneNumberHintHelper.extractPhoneNumber(this, result);
-                    if (extracted != null && !extracted.isEmpty()) {
+                    if (extracted != null && PhoneNumberHintHelper.isValidStoredPhoneNumber(extracted)) {
                         simAutoDetectUnavailable = false;
                         isEditingPhoneNumber = false;
+                        hintDismissCount = 0;
+                        FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+                        if (u != null) prefs.ensureProfileBoundToUid(u.getUid());
                         prefs.setUserPhoneNumber(extracted, "GOOGLE_HINT");
                         renderStep3PhoneState(null);
-                        WeatherRepository.getInstance(this).getFirestore().syncUserProfile(prefs);
+                        if (!"UNSPECIFIED".equals(prefs.getUserOccupation())) {
+                            WeatherRepository.getInstance(this).getFirestore().syncUserProfileForced(prefs, null);
+                        }
                         return;
                     }
                 }
-                // User dismissed the Google Phone Number Hint sheet — keep clean retry state,
-                // never spam-reopen in a loop and never silently overwrite with stale data.
-                renderStep3PhoneState(getString(R.string.phone_hint_dismissed_inline));
+                hintDismissCount++;
+                if (hintDismissCount >= 2) {
+                    // On some dual-SIM / OEM ROMs the Google Hint sheet lists an inactive SIM or cancels silently;
+                    // unlock strictly validated 11-digit BD mobile entry after 2 dismissals so no user is trapped.
+                    simAutoDetectUnavailable = true;
+                    isEditingPhoneNumber = true;
+                    renderStep3PhoneState(getString(R.string.phone_hint_manual_unlocked_note));
+                    binding.etManualPhoneFallback.requestFocus();
+                } else {
+                    renderStep3PhoneState(getString(R.string.phone_hint_dismissed_inline));
+                }
             });
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
@@ -121,11 +141,28 @@ public class OnboardingActivity extends AppCompatActivity {
         prefs.syncOrApplySavedLanguage(this);
         prefs.setOutreachConsentGranted(true);
 
+        completeProfileOnly = getIntent() != null
+                && getIntent().getBooleanExtra(EXTRA_COMPLETE_PROFILE_ONLY, false);
+
+        FirebaseUser signedIn = FirebaseAuth.getInstance().getCurrentUser();
+        if (signedIn != null) {
+            prefs.ensureProfileBoundToUid(signedIn.getUid());
+        }
+
         if (savedInstanceState != null) {
-            currentStep = savedInstanceState.getInt(STATE_STEP, 0);
+            currentStep = savedInstanceState.getInt(STATE_STEP, completeProfileOnly ? 2 : 0);
             locationDeniedCount = savedInstanceState.getInt(STATE_LOCATION_DENIED_COUNT, 0);
             simAutoDetectUnavailable = savedInstanceState.getBoolean(STATE_SIM_UNAVAILABLE, false);
             isEditingPhoneNumber = savedInstanceState.getBoolean(STATE_EDITING_PHONE, false);
+            hintDismissCount = savedInstanceState.getInt(STATE_HINT_DISMISS_COUNT, 0);
+        } else if (completeProfileOnly) {
+            currentStep = 2;
+        } else if (getIntent() != null && getIntent().hasExtra(EXTRA_START_STEP)) {
+            currentStep = Math.max(0, Math.min(3, getIntent().getIntExtra(EXTRA_START_STEP, 0)));
+        }
+
+        if (completeProfileOnly && signedIn != null) {
+            hydrateProfileFromCloudAndRefreshIfOnStep3();
         }
 
         // Top back navigation
@@ -172,7 +209,12 @@ public class OnboardingActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (isDetectingGps || isSigningInGoogle) return;
+                if (isDetectingGps || isSigningInGoogle || isSavingProfileCompletion) return;
+                if (completeProfileOnly) {
+                    // Prevent bypassing mandatory phone/role completion via system Back
+                    moveTaskToBack(true);
+                    return;
+                }
                 if (currentStep > 0) {
                     navigateBackStep();
                 } else {
@@ -204,6 +246,7 @@ public class OnboardingActivity extends AppCompatActivity {
         outState.putInt(STATE_LOCATION_DENIED_COUNT, locationDeniedCount);
         outState.putBoolean(STATE_SIM_UNAVAILABLE, simAutoDetectUnavailable);
         outState.putBoolean(STATE_EDITING_PHONE, isEditingPhoneNumber);
+        outState.putInt(STATE_HINT_DISMISS_COUNT, hintDismissCount);
     }
 
     private void selectLanguage(@NonNull String langCode) {
@@ -245,7 +288,9 @@ public class OnboardingActivity extends AppCompatActivity {
     }
 
     private void navigateBackStep() {
-        if (isDetectingGps || isSigningInGoogle || currentStep <= 0) return;
+        if (completeProfileOnly || isDetectingGps || isSigningInGoogle || isSavingProfileCompletion || currentStep <= 0) {
+            return;
+        }
         isEditingPhoneNumber = false;
         currentStep--;
         renderStep(true);
@@ -259,7 +304,7 @@ public class OnboardingActivity extends AppCompatActivity {
                 ? R.drawable.bg_step_pill_active : R.drawable.bg_step_pill_inactive);
         binding.stepBar4.setBackgroundResource(currentStep >= 3
                 ? R.drawable.bg_step_pill_active : R.drawable.bg_step_pill_inactive);
-        binding.btnStepBack.setVisibility(currentStep > 0 ? View.VISIBLE : View.INVISIBLE);
+        binding.btnStepBack.setVisibility((!completeProfileOnly && currentStep > 0) ? View.VISIBLE : View.INVISIBLE);
 
         String stepNum = formatStepDigit(currentStep + 1);
         binding.tvStepBadge.setText(getString(R.string.onboarding_step_counter, stepNum));
@@ -323,7 +368,9 @@ public class OnboardingActivity extends AppCompatActivity {
                 attemptedSilentGoogleThisVisit = true;
                 GoogleAuthHelper.attemptSilentSignIn(this, () -> {
                     if (!isFinishing() && !isDestroyed() && currentStep == 1) {
-                        syncProfileAndRefreshIfOnStep3();
+                        FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+                        if (u != null) prefs.ensureProfileBoundToUid(u.getUid());
+                        hydrateProfileFromCloudAndRefreshIfOnStep3();
                         renderStep2GoogleState();
                     }
                 }, () -> {
@@ -334,15 +381,19 @@ public class OnboardingActivity extends AppCompatActivity {
             binding.cardStepBrandLogo.setVisibility(View.GONE);
             binding.frameStepIconBadge.setVisibility(View.VISIBLE);
             binding.imgStepIcon.setImageResource(R.drawable.ic_phone);
-            binding.tvOnboardingTitle.setText(R.string.onboarding_step2_title);
-            binding.tvOnboardingDesc.setText(R.string.onboarding_step2_desc);
+            binding.tvOnboardingTitle.setText(completeProfileOnly
+                    ? R.string.onboarding_complete_profile_title
+                    : R.string.onboarding_step2_title);
+            binding.tvOnboardingDesc.setText(completeProfileOnly
+                    ? R.string.onboarding_complete_profile_desc
+                    : R.string.onboarding_step2_desc);
             binding.layoutPhoneOccupationStep.setVisibility(View.VISIBLE);
             updateOccupationCardsUi();
             binding.btnNextStep.setVisibility(View.VISIBLE);
-            binding.btnNextStep.setEnabled(true);
-            binding.btnNextStep.setText(R.string.btn_next);
-            // Never auto-launch Google Phone Hint right on step entry — eliminates the race with
-            // Google Sign-In sheet dismissal and Firestore hydration, and lets users tap cleanly.
+            binding.btnNextStep.setEnabled(!isSavingProfileCompletion);
+            binding.btnNextStep.setText(completeProfileOnly
+                    ? R.string.btn_save_and_continue
+                    : R.string.btn_next);
             renderStep3PhoneState(null);
         } else {
             binding.cardStepBrandLogo.setVisibility(View.GONE);
@@ -360,14 +411,17 @@ public class OnboardingActivity extends AppCompatActivity {
         binding.onboardingRoot.smoothScrollTo(0, 0);
     }
 
-    private void syncProfileAndRefreshIfOnStep3() {
-        WeatherRepository.getInstance(this).getFirestore().syncUserProfile(prefs, () -> {
+    /**
+     * Read-only hydration from Firestore so signing into Google on Step 2 restores any previously
+     * saved phone/occupation on reinstall WITHOUT prematurely creating an empty CRM record.
+     */
+    private void hydrateProfileFromCloudAndRefreshIfOnStep3() {
+        WeatherRepository.getInstance(this).getFirestore().hydrateExistingUserProfile(prefs, () -> {
             if (isFinishing() || isDestroyed()) return;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (currentStep == 2) {
                     updateOccupationCardsUi();
-                    // Only refresh verified phone card if user is NOT actively editing/changing it
                     if (!isEditingPhoneNumber && !isRequestingPhoneHint) {
                         renderStep3PhoneState(null);
                     }
@@ -413,7 +467,10 @@ public class OnboardingActivity extends AppCompatActivity {
             public void onSuccess(FirebaseUser user) {
                 if (isFinishing() || isDestroyed()) return;
                 isSigningInGoogle = false;
-                syncProfileAndRefreshIfOnStep3();
+                if (user != null) {
+                    prefs.ensureProfileBoundToUid(user.getUid());
+                }
+                hydrateProfileFromCloudAndRefreshIfOnStep3();
                 renderStep2GoogleState();
                 currentStep = 2;
                 renderStep(true);
@@ -439,12 +496,12 @@ public class OnboardingActivity extends AppCompatActivity {
 
     private void renderStep3PhoneState(@Nullable String noticeText) {
         String phone = prefs.getUserPhoneNumber();
-        boolean hasSavedPhone = phone != null && !phone.isEmpty();
+        boolean hasSavedPhone = PhoneNumberHintHelper.isValidStoredPhoneNumber(phone);
         boolean showVerifiedCard = hasSavedPhone && !isEditingPhoneNumber;
 
         binding.layoutPhoneLoading.setVisibility(isRequestingPhoneHint ? View.VISIBLE : View.GONE);
-        binding.btnPickSimNumber.setEnabled(!isRequestingPhoneHint);
-        binding.btnChangeSimNumber.setEnabled(!isRequestingPhoneHint);
+        binding.btnPickSimNumber.setEnabled(!isRequestingPhoneHint && !isSavingProfileCompletion);
+        binding.btnChangeSimNumber.setEnabled(!isRequestingPhoneHint && !isSavingProfileCompletion);
 
         if (showVerifiedCard) {
             binding.btnPickSimNumber.setVisibility(View.GONE);
@@ -475,7 +532,6 @@ public class OnboardingActivity extends AppCompatActivity {
                 binding.cardPhoneHintNotice.setVisibility(View.GONE);
             }
 
-            // Reveal manual fallback input ONLY when Play Services explicitly reported no SIM MSISDN
             boolean showManual = simAutoDetectUnavailable;
             binding.layoutManualPhoneWrap.setVisibility(showManual ? View.VISIBLE : View.GONE);
             binding.btnCancelPhoneEdit.setVisibility(showManual && hasSavedPhone ? View.VISIBLE : View.GONE);
@@ -483,6 +539,7 @@ public class OnboardingActivity extends AppCompatActivity {
     }
 
     private void handleNextStepClick() {
+        if (isSavingProfileCompletion) return;
         if (currentStep == 0) {
             currentStep = 1;
             renderStep(true);
@@ -500,7 +557,7 @@ public class OnboardingActivity extends AppCompatActivity {
                 Toast.makeText(this, R.string.occupation_required_toast, Toast.LENGTH_SHORT).show();
                 return;
             }
-            boolean hasSavedPhone = !prefs.getUserPhoneNumber().isEmpty();
+            boolean hasSavedPhone = prefs.hasValidPhoneNumber();
             boolean needsPhoneEntry = !hasSavedPhone || isEditingPhoneNumber;
 
             if (needsPhoneEntry) {
@@ -515,6 +572,8 @@ public class OnboardingActivity extends AppCompatActivity {
                     }
                     binding.tilManualPhoneFallback.setError(null);
                     isEditingPhoneNumber = false;
+                    FirebaseUser u = FirebaseAuth.getInstance().getCurrentUser();
+                    if (u != null) prefs.ensureProfileBoundToUid(u.getUid());
                     prefs.setUserPhoneNumber(validated, "MANUAL_FALLBACK");
                     renderStep3PhoneState(null);
                 } else {
@@ -524,17 +583,41 @@ public class OnboardingActivity extends AppCompatActivity {
                 }
             }
             prefs.setOutreachConsentGranted(true);
-            WeatherRepository.getInstance(this).getFirestore().syncUserProfile(prefs);
+            if (completeProfileOnly) {
+                finishMandatoryProfileCompletion();
+                return;
+            }
+            WeatherRepository.getInstance(this).getFirestore().syncUserProfileForced(prefs, null);
             currentStep = 3;
             renderStep(true);
         }
     }
 
+    private void finishMandatoryProfileCompletion() {
+        isSavingProfileCompletion = true;
+        binding.btnNextStep.setEnabled(false);
+        prefs.setOnboardingDone(true);
+
+        final boolean[] navigated = {false};
+        Runnable proceed = () -> {
+            if (navigated[0] || isFinishing() || isDestroyed()) return;
+            navigated[0] = true;
+            Intent main = new Intent(this, MainActivity.class);
+            main.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            AppCheckHelper.forwardDebugTokenExtra(getIntent(), main);
+            startActivity(main);
+            finish();
+        };
+
+        WeatherRepository.getInstance(this).getFirestore()
+                .syncUserProfileForced(prefs, () -> runOnUiThread(proceed));
+        // Safety timeout so users on very slow networks are never frozen while profileSyncPending retries in MainActivity
+        binding.onboardingRoot.postDelayed(proceed, 2500L);
+    }
+
     private void launchPhoneNumberHint(boolean initiatedFromChangeButton) {
-        if (isRequestingPhoneHint) return;
+        if (isRequestingPhoneHint || isSavingProfileCompletion) return;
         isRequestingPhoneHint = true;
-        // Lock into explicit picker/edit mode so background cloud hydration never silently
-        // fills a cached number on top of the user's explicit SIM picker tap.
         isEditingPhoneNumber = true;
         renderStep3PhoneState(null);
 
@@ -550,29 +633,24 @@ public class OnboardingActivity extends AppCompatActivity {
             public void onUnavailable(@NonNull PhoneNumberHintHelper.UnavailableReason reason, @NonNull String detail) {
                 if (isFinishing() || isDestroyed()) return;
                 isRequestingPhoneHint = false;
-
-                if (reason == PhoneNumberHintHelper.UnavailableReason.NO_SIM_NUMBER_ON_DEVICE
-                        || reason == PhoneNumberHintHelper.UnavailableReason.PLAY_SERVICES_UNAVAILABLE) {
-                    simAutoDetectUnavailable = true;
-                    isEditingPhoneNumber = true;
-                    if (initiatedFromChangeButton) {
-                        String existing = prefs.getUserPhoneNumber();
-                        if (existing != null && !existing.isEmpty()
-                                && (binding.etManualPhoneFallback.getText() == null
-                                || binding.etManualPhoneFallback.getText().length() == 0)) {
-                            binding.etManualPhoneFallback.setText(existing);
-                            binding.etManualPhoneFallback.setSelection(existing.length());
-                        }
+                // Unlock strictly validated manual BD mobile input on ALL Play Services / OEM hint failures
+                // so users on Xiaomi/Realme/Tecno/Infinix/dual-SIM devices are never stuck or bypassed.
+                simAutoDetectUnavailable = true;
+                isEditingPhoneNumber = true;
+                if (initiatedFromChangeButton) {
+                    String existing = prefs.getUserPhoneNumber();
+                    if (existing != null && !existing.isEmpty()
+                            && (binding.etManualPhoneFallback.getText() == null
+                            || binding.etManualPhoneFallback.getText().length() == 0)) {
+                        binding.etManualPhoneFallback.setText(existing);
+                        binding.etManualPhoneFallback.setSelection(existing.length());
                     }
-                    String note = (reason == PhoneNumberHintHelper.UnavailableReason.PLAY_SERVICES_UNAVAILABLE)
-                            ? getString(R.string.phone_play_services_note)
-                            : getString(R.string.phone_no_sim_device_note);
-                    renderStep3PhoneState(note);
-                    binding.etManualPhoneFallback.requestFocus();
-                } else {
-                    renderStep3PhoneState(getString(R.string.phone_hint_dismissed_inline));
-                    Toast.makeText(OnboardingActivity.this, R.string.phone_hint_required_toast, Toast.LENGTH_SHORT).show();
                 }
+                String note = (reason == PhoneNumberHintHelper.UnavailableReason.PLAY_SERVICES_UNAVAILABLE)
+                        ? getString(R.string.phone_play_services_note)
+                        : getString(R.string.phone_no_sim_device_note);
+                renderStep3PhoneState(note);
+                binding.etManualPhoneFallback.requestFocus();
             }
         });
     }
@@ -639,9 +717,10 @@ public class OnboardingActivity extends AppCompatActivity {
         prefs.setOnboardingDone(true);
         WeatherRepository repo = WeatherRepository.getInstance(this);
         if (repo.getFirestore().isSignedIn()) {
-            repo.getFirestore().syncUserProfile(prefs);
+            repo.getFirestore().syncUserProfileForced(prefs, null);
         }
         Intent main = new Intent(this, MainActivity.class);
+        main.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         AppCheckHelper.forwardDebugTokenExtra(getIntent(), main);
         startActivity(main);
         finish();

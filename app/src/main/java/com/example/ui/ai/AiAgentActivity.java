@@ -127,6 +127,28 @@ public class AiAgentActivity extends AppCompatActivity {
         repository = WeatherRepository.getInstance(this);
         historyRepo = new AiChatHistoryRepository(this);
 
+        if (repository.getFirestore().isSignedIn()) {
+            repository.getFirestore().fetchUserRole(new com.example.data.firebase.FirestoreRepository.Callback<String>() {
+                @Override
+                public void onSuccess(String role) {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                            AiAgentActivity.this, role,
+                            com.example.ui.common.RolePermissionManager.PERM_USE_AI_ASSISTANT)) {
+                        Toast.makeText(AiAgentActivity.this, R.string.perm_denied_feature, Toast.LENGTH_LONG).show();
+                        finish();
+                    }
+                }
+                @Override public void onError(String message) {}
+            });
+        } else if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                this, com.example.ui.common.RolePermissionManager.ROLE_USER,
+                com.example.ui.common.RolePermissionManager.PERM_USE_AI_ASSISTANT)) {
+            Toast.makeText(this, R.string.perm_denied_feature, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
         voiceHelper = new WeatherVoiceHelper(this);
         voiceHelper.setListener(new WeatherVoiceHelper.VoiceStateListener() {
             @Override

@@ -56,7 +56,9 @@ public class CloudLiveControlActivity extends AppCompatActivity {
             @Override
             public void onSuccess(String role) {
                 if (isFinishing() || isDestroyed()) return;
-                if (!"SUPER_ADMIN".equals(role) && !"ADMIN".equals(role)) {
+                if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                        CloudLiveControlActivity.this, role,
+                        com.example.ui.common.RolePermissionManager.PERM_MANAGE_LIVE_CONTROL)) {
                     denyAccess();
                     return;
                 }

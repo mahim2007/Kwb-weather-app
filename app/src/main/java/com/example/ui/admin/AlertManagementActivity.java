@@ -54,7 +54,9 @@ public class AlertManagementActivity extends AppCompatActivity {
             @Override
             public void onSuccess(String role) {
                 if (isFinishing() || isDestroyed()) return;
-                if (!FirestoreRepository.canAccessAdminPanel(role)) deny();
+                if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                        AlertManagementActivity.this, role,
+                        com.example.ui.common.RolePermissionManager.PERM_MANAGE_ALERTS)) deny();
                 else loadActiveAlerts();
             }
             @Override

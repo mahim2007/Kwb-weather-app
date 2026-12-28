@@ -62,7 +62,9 @@ public class ForecastManagementActivity extends AppCompatActivity {
         firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
             @Override
             public void onSuccess(String role) {
-                if (!FirestoreRepository.canAccessAdminPanel(role)) { deny(); return; }
+                if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                        ForecastManagementActivity.this, role,
+                        com.example.ui.common.RolePermissionManager.PERM_MANAGE_FORECASTS)) { deny(); return; }
                 isSuperAdmin = "SUPER_ADMIN".equals(role);
                 loadForecasts();
             }

@@ -53,6 +53,10 @@ public class MainActivity extends AppCompatActivity {
             new com.example.ui.common.AppUpdateManager();
     private final com.example.ui.common.CloudLiveConfigManager liveConfigManager =
             new com.example.ui.common.CloudLiveConfigManager();
+    private com.example.ui.common.FeatureTourOverlay activeTourOverlay;
+    private boolean tourScheduled = false;
+    private boolean checkingProfileGate = false;
+    private boolean userExplicitlySignedOut = false;
     private int activeTabId = 0;
     private long lastDispatchedSnapshotMillis = -1L;
 
@@ -108,13 +112,21 @@ public class MainActivity extends AppCompatActivity {
         AiQuotaManager.syncFromCloud(this, null);
         com.example.notifications.FcmTopicManager.syncSubscriptions(this);
 
-        // Silent auto sign-in for returning Google accounts (never blocks guest weather usage)
+        // Silent auto sign-in for returning Google accounts + mandatory phone/role profile gate
+        com.example.ui.common.RolePermissionManager.startObserving(this);
         GoogleAuthHelper.attemptSilentSignIn(this,
                 () -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    enforceMandatoryProfileGate(false);
                     viewModel.refreshCloudDataIfSignedIn();
                     AiQuotaManager.syncFromCloud(this, null);
+                    com.example.ui.common.RolePermissionManager.startObserving(this);
                 },
-                () -> viewModel.refreshCloudDataIfSignedIn());
+                () -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    enforceMandatoryProfileGate(true);
+                    viewModel.refreshCloudDataIfSignedIn();
+                });
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -162,6 +174,11 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (activeTourOverlay != null && activeTourOverlay.isActive()) {
+                    activeTourOverlay.dismissSilently();
+                    activeTourOverlay = null;
+                    return;
+                }
                 if (binding != null && binding.bottomNav.getSelectedItemId() != R.id.nav_home) {
                     binding.bottomNav.setSelectedItemId(R.id.nav_home);
                 } else {
@@ -267,23 +284,126 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        com.example.ui.common.AppTelemetryManager.startForegroundPresence(this);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (redirectToOnboardingIfIncomplete()) {
             return;
         }
+        if (com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser() != null) {
+            enforceMandatoryProfileGate(false);
+        }
         appUpdateManager.checkForUpdates(this);
         liveConfigManager.reevaluate(this);
+        com.example.ui.common.RolePermissionManager.startObserving(this);
         viewModel.loadActiveLocationWeatherIfStale();
         updateAlertsNavBadge();
         com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
+        scheduleFirstTimeFeatureTourIfNeeded();
+    }
+
+    @Override
+    protected void onStop() {
+        com.example.ui.common.AppTelemetryManager.stopForegroundPresence(this);
+        super.onStop();
     }
 
     @Override
     protected void onDestroy() {
+        if (activeTourOverlay != null && activeTourOverlay.isActive()) {
+            activeTourOverlay.dismissSilently();
+            activeTourOverlay = null;
+        }
         appUpdateManager.dismissActiveDialog();
         liveConfigManager.stopObserving();
+        com.example.ui.common.RolePermissionManager.stopObserving();
         super.onDestroy();
+    }
+
+    private void scheduleFirstTimeFeatureTourIfNeeded() {
+        PreferencesManager prefs = new PreferencesManager(this);
+        if (prefs.isFeatureTourDone() || tourScheduled || activeTabId != R.id.nav_home || binding == null) {
+            return;
+        }
+        tourScheduled = true;
+        binding.mainRoot.postDelayed(this::startFirstTimeFeatureTour, 750L);
+    }
+
+    private void startFirstTimeFeatureTour() {
+        if (isFinishing() || isDestroyed() || binding == null) return;
+        PreferencesManager prefs = new PreferencesManager(this);
+        if (prefs.isFeatureTourDone() || activeTabId != R.id.nav_home) return;
+
+        Fragment homeFragment = getSupportFragmentManager().findFragmentByTag("tab_home");
+        android.view.View homeRoot = homeFragment != null ? homeFragment.getView() : null;
+        if (homeRoot == null) return;
+
+        boolean isBn = prefs.isBengali();
+        java.util.List<com.example.ui.common.FeatureTourOverlay.TourStep> steps = new java.util.ArrayList<>();
+
+        steps.add(new com.example.ui.common.FeatureTourOverlay.TourStep(
+                () -> homeRoot.findViewById(R.id.btn_location_selector),
+                isBn ? "আপনার অবস্থান ও শহর" : "Your Location & Cities",
+                isBn ? "এখানে ট্যাপ করে বাংলাদেশের যেকোনো জেলা, উপজেলা বা বিশ্বের যেকোনো শহরের আবহাওয়া বেছে নিন।"
+                        : "Tap here to switch between districts, upazilas, or any city worldwide."
+        ));
+
+        steps.add(new com.example.ui.common.FeatureTourOverlay.TourStep(
+                () -> homeRoot.findViewById(R.id.card_hero_weather),
+                isBn ? "লাইভ আবহাওয়া কার্ড" : "Live Weather Summary",
+                isBn ? "বর্তমান তাপমাত্রা, আর্দ্রতা, বাতাস ও বৃষ্টির সম্ভাবনা এক নজরে দেখুন এবং শেয়ার করুন।"
+                        : "View live temperature, humidity, wind, rain chance at a glance, and share cards."
+        ));
+
+        steps.add(new com.example.ui.common.FeatureTourOverlay.TourStep(
+                () -> homeRoot.findViewById(R.id.card_home_ai_agent),
+                isBn ? "কাকতাড়ুয়া AI সহকারী" : "Kaktarua AI Assistant",
+                isBn ? "আবহাওয়া, বৃষ্টি, ভ্রমণ বা চাষাবাদ নিয়ে সরাসরি বাংলায় প্রশ্ন করুন এবং তাৎক্ষণিক পরামর্শ পান।"
+                        : "Ask anything about rain, travel, or farming and get instant hyper-local AI advice."
+        ));
+
+        steps.add(new com.example.ui.common.FeatureTourOverlay.TourStep(
+                () -> homeRoot.findViewById(R.id.card_home_special_services),
+                isBn ? "কাকতাড়ুয়া বিশেষ সেবা" : "Special Weather Services",
+                isBn ? "ওয়েদার কার্ড, কৃষি পরামর্শ, ভ্রমণ, মৎস্য, আবহাওয়া ক্যালেন্ডার ও তুলনার সব টুল এখানে পাবেন।"
+                        : "Access Weather Cards, Agriculture, Travel, Marine, Calendar, and City Comparison."
+        ));
+
+        steps.add(new com.example.ui.common.FeatureTourOverlay.TourStep(
+                () -> binding != null ? binding.bottomNav.findViewById(R.id.nav_forecast) : null,
+                isBn ? "ঘণ্টা ও সাপ্তাহিক পূর্বাভাস" : "Hourly & Weekly Forecast",
+                isBn ? "আগামী ৪৮ ঘণ্টার এবং ৭ দিনের বিস্তারিত তাপমাত্রা ও বৃষ্টির পূর্বাভাস এখানে দেখুন।"
+                        : "Explore detailed 48-hour and 7-day temperature and rainfall forecasts."
+        ));
+
+        steps.add(new com.example.ui.common.FeatureTourOverlay.TourStep(
+                () -> binding != null ? binding.bottomNav.findViewById(R.id.nav_map) : null,
+                isBn ? "লাইভ রাডার ও স্যাটেলাইট ম্যাপ" : "Live Radar & Satellite Map",
+                isBn ? "ঘূর্ণিঝড়, মেঘের গতিবিধি, বৃষ্টিপাত ও বজ্রপাতের লাইভ স্যাটেলাইট চিত্র দেখুন।"
+                        : "Track live cyclone, cloud cover, rainfall radar, and satellite imagery."
+        ));
+
+        steps.add(new com.example.ui.common.FeatureTourOverlay.TourStep(
+                () -> binding != null ? binding.bottomNav.findViewById(R.id.nav_alerts) : null,
+                isBn ? "জরুরি সতর্কতা ও প্রোফাইল" : "Alerts & Profile Settings",
+                isBn ? "সরকারি দুর্যোগ ও আবহাওয়া সতর্কতা এখানে পাবেন, আর প্রোফাইল থেকে ভাষা, থিম ও অ্যাকাউন্ট নিয়ন্ত্রণ করুন।"
+                        : "Stay updated with official weather alerts, and customize language, theme, and account in Profile."
+        ));
+
+        activeTourOverlay = com.example.ui.common.FeatureTourOverlay.attachAndStart(
+                this,
+                steps,
+                isBn,
+                () -> {
+                    prefs.setFeatureTourDone(true);
+                    activeTourOverlay = null;
+                }
+        );
     }
 
     private boolean redirectToOnboardingIfIncomplete() {
@@ -297,6 +417,71 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         return false;
+    }
+
+    public void markUserSignedOutFromProfile() {
+        userExplicitlySignedOut = true;
+        checkingProfileGate = false;
+    }
+
+    public void onUserSignedInFromProfile() {
+        userExplicitlySignedOut = false;
+        checkingProfileGate = false;
+        enforceMandatoryProfileGate(false);
+    }
+
+    /**
+     * Closes every possible phone-number bypass path (older APK upgrades, Android Auto Backup
+     * restores, premature Step-2 exits, or Google account switches) by verifying both local
+     * and cloud /users/{uid} profiles before allowing continued app access.
+     */
+    private void enforceMandatoryProfileGate(boolean silentSignInFailed) {
+        if (isFinishing() || isDestroyed()) return;
+        PreferencesManager prefs = new PreferencesManager(this);
+        com.google.firebase.auth.FirebaseUser currentUser =
+                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+
+        if (currentUser != null) {
+            prefs.ensureProfileBoundToUid(currentUser.getUid());
+            if (prefs.hasCompleteUserProfile()) {
+                if (prefs.isProfileSyncPending()) {
+                    com.example.data.repository.WeatherRepository.getInstance(this)
+                            .getFirestore().syncUserProfileForced(prefs, null);
+                }
+                return;
+            }
+            if (checkingProfileGate) return;
+            checkingProfileGate = true;
+            com.example.data.repository.WeatherRepository.getInstance(this)
+                    .getFirestore()
+                    .hydrateExistingUserProfile(prefs, () -> runOnUiThread(() -> {
+                        checkingProfileGate = false;
+                        if (isFinishing() || isDestroyed()) return;
+                        com.google.firebase.auth.FirebaseUser u =
+                                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+                        if (u == null) return;
+                        if (prefs.hasCompleteUserProfile()) {
+                            if (viewModel != null) {
+                                viewModel.refreshCloudDataIfSignedIn();
+                            }
+                            return;
+                        }
+                        // Signed-in user has no phone number or occupation in local OR cloud Firestore
+                        Intent completeProfile = new Intent(this, OnboardingActivity.class);
+                        completeProfile.putExtra(OnboardingActivity.EXTRA_COMPLETE_PROFILE_ONLY, true);
+                        completeProfile.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        AppCheckHelper.forwardDebugTokenExtra(getIntent(), completeProfile);
+                        startActivity(completeProfile);
+                        finish();
+                    }));
+        } else if (silentSignInFailed && !userExplicitlySignedOut && !prefs.hasValidPhoneNumber()) {
+            Intent signInOnboarding = new Intent(this, OnboardingActivity.class);
+            signInOnboarding.putExtra(OnboardingActivity.EXTRA_START_STEP, 1);
+            signInOnboarding.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            AppCheckHelper.forwardDebugTokenExtra(getIntent(), signInOnboarding);
+            startActivity(signInOnboarding);
+            finish();
+        }
     }
 
     public void navigateToTab(int menuItemId) {

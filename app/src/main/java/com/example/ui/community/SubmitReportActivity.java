@@ -53,6 +53,19 @@ public class SubmitReportActivity extends AppCompatActivity {
             finish();
             return;
         }
+        firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
+            @Override
+            public void onSuccess(String role) {
+                if (isFinishing() || isDestroyed()) return;
+                if (!com.example.ui.common.RolePermissionManager.hasPermission(
+                        SubmitReportActivity.this, role,
+                        com.example.ui.common.RolePermissionManager.PERM_SUBMIT_COMMUNITY)) {
+                    Toast.makeText(SubmitReportActivity.this, com.example.R.string.perm_denied_feature, Toast.LENGTH_LONG).show();
+                    finish();
+                }
+            }
+            @Override public void onError(String message) {}
+        });
 
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.etReportLocation.setText(prefs.getActiveLocationName());

@@ -103,6 +103,8 @@ public class UserManagementActivity extends AppCompatActivity {
         binding.rvAdminRoles.setAdapter(adapter);
 
         binding.btnAssignRole.setOnClickListener(v -> assignRoleByEmail());
+        binding.btnOpenRolePermissions.setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, AdminRolePermissionsActivity.class)));
     }
 
     private String formatRoleOptionLabel(String role) {

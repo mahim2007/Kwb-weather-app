@@ -265,6 +265,7 @@
 
                 <!-- 2. QUICK ACTIONS ROW -->
                 <LinearLayout
+                    android:id="@+id/layout_quick_actions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -320,6 +321,7 @@
 
                 <!-- 3. APP & ACCESS CONTROL (PRIMARY MANAGEMENT) -->
                 <TextView
+                    android:id="@+id/tv_section_ctrl"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
@@ -330,6 +332,7 @@
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_section_ctrl"
                     style="@style/Widget.Meghdoot.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -339,6 +342,133 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical">
+
+                        <!-- Live App Statistics -->
+                        <LinearLayout
+                            android:id="@+id/btn_admin_live_stats"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="58dp"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="10dp">
+
+                            <FrameLayout
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/admin_kpi_ok_bg">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_compare"
+                                    app:tint="@color/admin_kpi_ok_text" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/admin_live_stats_row"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="14.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="6dp"
+                                android:background="@drawable/bg_admin_kpi_pill"
+                                android:backgroundTint="@color/admin_kpi_ok_bg"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="3dp"
+                                android:text="@string/live_stats_badge_live"
+                                android:textColor="@color/admin_kpi_ok_text"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/md_on_surface_variant" />
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/divider_live_stats"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="64dp"
+                            android:background="@color/admin_divider" />
+
+                        <!-- Granular Role Permission Switches (Super Admin only) -->
+                        <LinearLayout
+                            android:id="@+id/btn_admin_role_permissions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:minHeight="58dp"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="10dp"
+                            android:visibility="gone">
+
+                            <FrameLayout
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_dock_icon_squircle"
+                                android:backgroundTint="@color/dock_rail_bg">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_settings_gear"
+                                    app:tint="@color/dock_rail_fg" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/admin_role_permissions_row"
+                                android:textColor="@color/md_on_surface"
+                                android:textSize="14.5sp"
+                                android:textStyle="bold" />
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/md_on_surface_variant" />
+                        </LinearLayout>
+
+                        <View
+                            android:id="@+id/divider_role_permissions"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginStart="64dp"
+                            android:background="@color/admin_divider"
+                            android:visibility="gone" />
 
                         <!-- Cloud Live Control & Kill-Switch -->
                         <LinearLayout
@@ -586,6 +716,7 @@
                         </LinearLayout>
 
                         <View
+                            android:id="@+id/divider_api_config"
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginStart="64dp"
@@ -641,6 +772,7 @@
                         </LinearLayout>
 
                         <View
+                            android:id="@+id/divider_audit_log"
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginStart="64dp"
@@ -699,6 +831,7 @@
 
                 <!-- 4. WEATHER & CONTENT OPERATIONS -->
                 <TextView
+                    android:id="@+id/tv_section_ops"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="20dp"
@@ -709,6 +842,7 @@
                     android:textStyle="bold" />
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/card_section_ops"
                     style="@style/Widget.Meghdoot.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -769,6 +903,7 @@
                         </LinearLayout>
 
                         <View
+                            android:id="@+id/divider_create_forecast"
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginStart="64dp"
@@ -824,6 +959,7 @@
                         </LinearLayout>
 
                         <View
+                            android:id="@+id/divider_manage_forecasts"
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginStart="64dp"
@@ -879,6 +1015,7 @@
                         </LinearLayout>
 
                         <View
+                            android:id="@+id/divider_manage_alerts"
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginStart="64dp"

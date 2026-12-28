@@ -467,6 +467,10 @@
     <string name="phone_fallback_invalid_error">Enter a valid 11-digit mobile number (e.g. 017XXXXXXXX)</string>
     <string name="phone_hint_required_toast">Please select your mobile number from the popup to continue.</string>
     <string name="phone_hint_dismissed_inline">Popup closed. Tap Select SIM Number above to choose your number from Google.</string>
+    <string name="phone_hint_manual_unlocked_note">Could not pick from SIM popup? You can enter your valid 11-digit mobile number below or retry Google SIM picker.</string>
+    <string name="onboarding_complete_profile_title">Complete Your Profile</string>
+    <string name="onboarding_complete_profile_desc">Please choose your role and verify your mobile number to continue using Kaktarua alerts and weather services.</string>
+    <string name="btn_save_and_continue">Save &amp; Continue</string>
     <string name="occupation_required_toast">Please select Farmer, General, or Business.</string>
     <string name="onboarding_step3_title">Enable Local Weather</string>
     <string name="onboarding_step3_desc">Allow GPS access so Kaktarua can deliver accurate forecasts and alerts for your exact area.</string>
@@ -778,4 +782,70 @@
     <string name="role_desc_meteorologist">Forecast &amp; Alerts — Create/publish weather bulletins, issue official alerts &amp; moderate reports.</string>
     <string name="role_desc_observer">Field Observer — Standard app access with observer tag for ground weather reporting.</string>
     <string name="role_desc_user">Standard User — Regular public app access without admin permissions.</string>
+
+    <!-- Live App Statistics Dashboard -->
+    <string name="admin_live_stats_row">Live App Statistics</string>
+    <string name="admin_role_permissions_row">Role Permissions (Switches)</string>
+    <string name="role_perm_shortcut_btn">Configure Role Switches</string>
+    <string name="perm_denied_feature">This feature is currently disabled for your account role.</string>
+
+    <string name="live_stats_title">Live Statistics</string>
+    <string name="live_stats_badge_live">LIVE</string>
+    <string name="live_stats_online_now_label">Active Right Now</string>
+    <string name="live_stats_devices_unit">devices online</string>
+    <string name="live_stats_online_hint">Real-time presence updated automatically every 90 seconds.</string>
+    <string name="live_stats_total_downloads">Total Downloads</string>
+    <string name="live_stats_total_downloads_sub">All unique installs</string>
+    <string name="live_stats_installed_devices">Active Installs</string>
+    <string name="live_stats_installed_devices_sub">Active in last 30 days</string>
+    <string name="live_stats_active_today">Active Today</string>
+    <string name="live_stats_active_today_sub">Opened app today</string>
+    <string name="live_stats_signed_in">Signed-In Users</string>
+    <string name="live_stats_section_inactive">Inactive User Breakdown</string>
+    <string name="live_stats_inactive_3d">Inactive 3+ days</string>
+    <string name="live_stats_inactive_7d">Inactive 7+ days</string>
+    <string name="live_stats_inactive_15d">Inactive 15+ days</string>
+    <string name="live_stats_inactive_30d">Inactive 30+ days</string>
+    <string name="live_stats_section_versions">Active App Versions</string>
+
+    <!-- Super Admin Granular Role Permission Matrix -->
+    <string name="role_perm_title">Role Permissions</string>
+    <string name="role_perm_subtitle">Toggle capabilities ON/OFF per role</string>
+    <string name="role_perm_reset">Reset</string>
+    <string name="role_tab_admin">ADMIN</string>
+    <string name="role_tab_meteorologist">METEOROLOGIST</string>
+    <string name="role_tab_observer">WEATHER_OBSERVER</string>
+    <string name="role_tab_user">USER</string>
+    <string name="role_perm_group_admin">Admin Panel &amp; System Control</string>
+    <string name="role_perm_group_ops">Weather, Community &amp; Features</string>
+    <string name="role_perm_super_admin_note">Note: SUPER_ADMIN always keeps full system access and cannot be locked out.</string>
+    <string name="role_perm_save_btn">Save Role Permissions</string>
+    <string name="role_perm_summary_fmt">%1$s — %2$d of %3$d switches enabled</string>
+    <string name="role_perm_reset_title">Reset to Defaults?</string>
+    <string name="role_perm_reset_msg">Restore default capability switches for all roles? Tap Save afterwards to publish.</string>
+    <string name="role_perm_reset_done">Defaults restored. Tap Save to publish to cloud.</string>
+    <string name="role_perm_saved_toast">Role permissions saved and applied live!</string>
+
+    <string name="perm_access_admin_panel">Access Admin Panel</string>
+    <string name="perm_access_admin_panel_desc">Show Admin Panel entry in Profile and allow opening dashboard</string>
+    <string name="perm_view_live_stats">View Live Statistics</string>
+    <string name="perm_view_live_stats_desc">Inspect online users, total downloads, active installs &amp; inactivity</string>
+    <string name="perm_manage_live_control">Cloud Live Control &amp; Kill-Switch</string>
+    <string name="perm_manage_live_control_desc">Pause/resume app globally, edit live banners &amp; feature switches</string>
+    <string name="perm_manage_app_updates">Manage App Updates</string>
+    <string name="perm_manage_app_updates_desc">Configure version checks, force update &amp; download link</string>
+    <string name="perm_manage_api_config">System &amp; API Settings</string>
+    <string name="perm_manage_api_config_desc">Manage weather data provider configurations &amp; health status</string>
+    <string name="perm_view_audit_logs">View Audit Logs</string>
+    <string name="perm_view_audit_logs_desc">Read administrative and meteorological activity history</string>
+    <string name="perm_manage_forecasts">Create &amp; Manage Forecasts</string>
+    <string name="perm_manage_forecasts_desc">Publish, edit, or cancel official WeatherBird bulletins</string>
+    <string name="perm_manage_alerts">Issue &amp; Manage Alerts</string>
+    <string name="perm_manage_alerts_desc">Publish or expire official severe weather warnings</string>
+    <string name="perm_moderate_community">Moderate Community Reports</string>
+    <string name="perm_moderate_community_desc">Verify or reject user-submitted ground weather reports</string>
+    <string name="perm_submit_community">Submit Community Reports</string>
+    <string name="perm_submit_community_desc">Allow submitting real-time local weather observations</string>
+    <string name="perm_use_ai_assistant">Use Kaktarua AI Assistant</string>
+    <string name="perm_use_ai_assistant_desc">Allow chatting with Kaktarua AI weather assistant</string>
 </resources>

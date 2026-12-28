@@ -278,6 +278,38 @@
         "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
       },
       "required": ["appShutdownEnabled", "bannerEnabled", "bannerSeverity", "aiAssistantEnabled", "communityReportsEnabled", "seedNurseryEnabled", "weatherCardsEnabled", "agricultureEnabled", "radarMapEnabled", "customRadarEnabled", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "RolePermissionsConfig": {
+      "title": "RolePermissionsConfig",
+      "description": "Granular capability switch matrix controlled exclusively by SUPER_ADMIN (document ID: role_permissions) toggling individual permissions for ADMIN, METEOROLOGIST, WEATHER_OBSERVER, and USER.",
+      "type": "object",
+      "properties": {
+        "admin": { "type": "object", "description": "Boolean capability switches for ADMIN role." },
+        "meteorologist": { "type": "object", "description": "Boolean capability switches for METEOROLOGIST role." },
+        "weather_observer": { "type": "object", "description": "Boolean capability switches for WEATHER_OBSERVER role." },
+        "user": { "type": "object", "description": "Boolean capability switches for USER role." },
+        "updatedBy": { "type": "string", "description": "UID of the SUPER_ADMIN who updated the permission matrix." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["admin", "meteorologist", "weather_observer", "user", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AppDeviceTelemetry": {
+      "title": "AppDeviceTelemetry",
+      "description": "Non-PII per-install device presence and activity heartbeat powering Live App Statistics (online now, total downloads, active installs, 3/7/15/30-day inactivity).",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string", "description": "Random non-PII install identifier (dev_<24_hex>)." },
+        "online": { "type": "boolean", "description": "Whether the app is currently foregrounded on this device." },
+        "signedIn": { "type": "boolean", "description": "Whether a Google account is currently signed in on this install." },
+        "appVersion": { "type": "string", "description": "Installed Kaktarua app version name." },
+        "deviceModel": { "type": "string", "description": "Sanitized Android manufacturer and model string." },
+        "firstInstallMillis": { "type": "integer", "description": "Epoch milliseconds of initial app installation." },
+        "lastActiveMillis": { "type": "integer", "description": "Epoch milliseconds of most recent app heartbeat." },
+        "firstSeenAt": { "type": "string", "format": "date-time", "description": "Immutable first heartbeat server timestamp." },
+        "lastSeenAt": { "type": "string", "format": "date-time", "description": "Most recent heartbeat server timestamp." }
+      },
+      "required": ["deviceId", "online", "signedIn", "appVersion", "deviceModel", "firstInstallMillis", "lastActiveMillis", "firstSeenAt", "lastSeenAt"]
     }
   },
   "firestore": {
@@ -327,7 +359,11 @@
     },
     "/app_config/{configId}": {
       "schema": { "$ref": "#/entities/AppReleaseConfig" },
-      "description": "Public remote app configuration documents: release (mandatory update policy) and live_control (instant app kill-switch, live banner, feature toggles & cloud URLs)."
+      "description": "Remote app configuration documents: release (mandatory update policy), live_control (instant app kill-switch, live banner, feature toggles & cloud URLs), and role_permissions (Super Admin dynamic role switch matrix)."
+    },
+    "/app_devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/AppDeviceTelemetry" },
+      "description": "Non-PII device telemetry heartbeats for Live Statistics dashboard (readable by SUPER_ADMIN, ADMIN, and roles granted viewLiveStats)."
     }
   }
 }

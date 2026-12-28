@@ -53,6 +53,8 @@ public class PreferencesManager {
     private static final String KEY_USER_PHONE_SOURCE = "user_phone_source";
     private static final String KEY_USER_OCCUPATION = "user_occupation";
     private static final String KEY_OUTREACH_CONSENT = "user_outreach_consent";
+    private static final String KEY_PROFILE_OWNER_UID = "user_profile_owner_uid";
+    private static final String KEY_PROFILE_SYNC_PENDING = "user_profile_sync_pending";
 
     private final Context appContext;
     private final SharedPreferences prefs;
@@ -70,11 +72,70 @@ public class PreferencesManager {
         prefs.edit().putBoolean(KEY_ONBOARDING_DONE, done).apply();
     }
 
+    public String getProfileOwnerUid() {
+        return prefs.getString(KEY_PROFILE_OWNER_UID, "");
+    }
+
+    /**
+     * Ensures local phone/occupation belong strictly to the active Firebase UID.
+     * Prevents Account A's phone/occupation from leaking onto Account B on account switch.
+     */
+    public void ensureProfileBoundToUid(String uid) {
+        if (uid == null || uid.trim().isEmpty()) return;
+        String cleanUid = uid.trim();
+        String existingOwner = getProfileOwnerUid();
+        if (existingOwner.isEmpty()) {
+            prefs.edit().putString(KEY_PROFILE_OWNER_UID, cleanUid).apply();
+        } else if (!existingOwner.equals(cleanUid)) {
+            prefs.edit()
+                    .putString(KEY_PROFILE_OWNER_UID, cleanUid)
+                    .putString(KEY_USER_PHONE, "")
+                    .putString(KEY_USER_PHONE_SOURCE, "NONE")
+                    .putString(KEY_USER_OCCUPATION, "UNSPECIFIED")
+                    .putBoolean(KEY_PROFILE_SYNC_PENDING, false)
+                    .apply();
+        }
+    }
+
+    public void clearUserProfileIdentity() {
+        prefs.edit()
+                .putString(KEY_PROFILE_OWNER_UID, "")
+                .putString(KEY_USER_PHONE, "")
+                .putString(KEY_USER_PHONE_SOURCE, "NONE")
+                .putString(KEY_USER_OCCUPATION, "UNSPECIFIED")
+                .putBoolean(KEY_PROFILE_SYNC_PENDING, false)
+                .apply();
+    }
+
+    public boolean isProfileSyncPending() {
+        return prefs.getBoolean(KEY_PROFILE_SYNC_PENDING, false);
+    }
+
+    public void setProfileSyncPending(boolean pending) {
+        prefs.edit().putBoolean(KEY_PROFILE_SYNC_PENDING, pending).apply();
+    }
+
     public String getUserPhoneNumber() {
         return prefs.getString(KEY_USER_PHONE, "");
     }
 
+    public boolean hasValidPhoneNumber() {
+        return com.example.util.PhoneNumberHintHelper.isValidStoredPhoneNumber(getUserPhoneNumber());
+    }
+
+    public boolean hasCompleteUserProfile() {
+        return hasValidPhoneNumber() && !"UNSPECIFIED".equals(getUserOccupation());
+    }
+
     public void setUserPhoneNumber(String phoneNumber, String source) {
+        setUserPhoneNumberInternal(phoneNumber, source, true);
+    }
+
+    public void hydrateUserPhoneFromCloud(String phoneNumber, String source) {
+        setUserPhoneNumberInternal(phoneNumber, source, false);
+    }
+
+    private void setUserPhoneNumberInternal(String phoneNumber, String source, boolean markSyncPending) {
         String clean = phoneNumber != null ? phoneNumber.trim() : "";
         if (clean.length() > 24) clean = clean.substring(0, 24);
         String safeSource = "NONE";
@@ -82,10 +143,13 @@ public class PreferencesManager {
             if ("GOOGLE_HINT".equals(source)) safeSource = "GOOGLE_HINT";
             else if ("MANUAL_FALLBACK".equals(source)) safeSource = "MANUAL_FALLBACK";
         }
-        prefs.edit()
+        SharedPreferences.Editor editor = prefs.edit()
                 .putString(KEY_USER_PHONE, clean)
-                .putString(KEY_USER_PHONE_SOURCE, safeSource)
-                .apply();
+                .putString(KEY_USER_PHONE_SOURCE, safeSource);
+        if (markSyncPending && !clean.isEmpty()) {
+            editor.putBoolean(KEY_PROFILE_SYNC_PENDING, true);
+        }
+        editor.apply();
     }
 
     public String getUserPhoneSource() {
@@ -107,9 +171,21 @@ public class PreferencesManager {
     }
 
     public void setUserOccupation(String occupation) {
+        setUserOccupationInternal(occupation, true);
+    }
+
+    public void hydrateUserOccupationFromCloud(String occupation) {
+        setUserOccupationInternal(occupation, false);
+    }
+
+    private void setUserOccupationInternal(String occupation, boolean markSyncPending) {
         String safe = ("FARMER".equals(occupation) || "GENERAL".equals(occupation) || "BUSINESS".equals(occupation))
                 ? occupation : "UNSPECIFIED";
-        prefs.edit().putString(KEY_USER_OCCUPATION, safe).apply();
+        SharedPreferences.Editor editor = prefs.edit().putString(KEY_USER_OCCUPATION, safe);
+        if (markSyncPending && !"UNSPECIFIED".equals(safe)) {
+            editor.putBoolean(KEY_PROFILE_SYNC_PENDING, true);
+        }
+        editor.apply();
     }
 
     public boolean isOutreachConsentGranted() {
@@ -459,6 +535,40 @@ public class PreferencesManager {
 
     private static final String KEY_CACHED_APP_RELEASE_JSON = "cached_app_release_config_v1";
     private static final String KEY_CACHED_LIVE_CONTROL_JSON = "cached_app_live_control_v1";
+    private static final String KEY_CACHED_ROLE_PERMS_JSON = "cached_role_permissions_v1";
+    private static final String KEY_FEATURE_TOUR_DONE = "feature_tour_done_v1";
+    private static final String KEY_DEVICE_INSTALL_ID = "device_install_uuid_v1";
+    private static final String KEY_FIRST_INSTALL_MILLIS = "device_first_install_millis_v1";
+
+    public boolean isFeatureTourDone() {
+        return prefs.getBoolean(KEY_FEATURE_TOUR_DONE, false);
+    }
+
+    public void setFeatureTourDone(boolean done) {
+        prefs.edit().putBoolean(KEY_FEATURE_TOUR_DONE, done).apply();
+    }
+
+    @NonNull
+    public String getOrCreateInstallId() {
+        String existing = prefs.getString(KEY_DEVICE_INSTALL_ID, "");
+        if (existing != null && existing.matches("^dev_[a-zA-Z0-9]{16,40}$")) {
+            return existing;
+        }
+        String raw = java.util.UUID.randomUUID().toString().replace("-", "");
+        String generated = "dev_" + raw.substring(0, 24);
+        prefs.edit().putString(KEY_DEVICE_INSTALL_ID, generated).apply();
+        return generated;
+    }
+
+    public long getOrCreateFirstInstallMillis() {
+        long existing = prefs.getLong(KEY_FIRST_INSTALL_MILLIS, 0L);
+        if (existing > 0L) {
+            return existing;
+        }
+        long now = System.currentTimeMillis();
+        prefs.edit().putLong(KEY_FIRST_INSTALL_MILLIS, now).apply();
+        return now;
+    }
 
     public String getCachedAppReleaseConfigJson() {
         return prefs.getString(KEY_CACHED_APP_RELEASE_JSON, "");
@@ -474,5 +584,13 @@ public class PreferencesManager {
 
     public void setCachedLiveControlConfigJson(String json) {
         prefs.edit().putString(KEY_CACHED_LIVE_CONTROL_JSON, json != null ? json : "").apply();
+    }
+
+    public String getCachedRolePermissionsJson() {
+        return prefs.getString(KEY_CACHED_ROLE_PERMS_JSON, "");
+    }
+
+    public void setCachedRolePermissionsJson(String json) {
+        prefs.edit().putString(KEY_CACHED_ROLE_PERMS_JSON, json != null ? json : "").apply();
     }
 }

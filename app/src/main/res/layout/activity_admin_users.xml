@@ -145,6 +145,25 @@
                         android:textSize="14.5sp"
                         android:textStyle="bold"
                         app:cornerRadius="16dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_open_role_permissions"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="@string/role_perm_shortcut_btn"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="16dp"
+                        app:icon="@drawable/ic_settings_gear"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconSize="17dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

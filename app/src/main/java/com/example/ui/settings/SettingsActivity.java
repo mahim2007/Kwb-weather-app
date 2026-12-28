@@ -172,6 +172,8 @@ public class SettingsActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 GoogleAuthHelper.signOut(SettingsActivity.this, () -> {
                     if (isFinishing() || isDestroyed()) return;
+                    prefs.clearUserProfileIdentity();
+                    prefs.setOnboardingDone(false);
                     Toast.makeText(SettingsActivity.this, R.string.delete_account_success, Toast.LENGTH_LONG).show();
                     finish();
                 });
@@ -214,9 +216,6 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void syncCloudPrefs() {
-        WeatherRepository.getInstance(this).getFirestore().syncUserProfile(
-                prefs.getLanguage(), prefs.getThemeMode(),
-                prefs.getTempUnit(), prefs.getWindUnit(), prefs.getPressureUnit()
-        );
+        WeatherRepository.getInstance(this).getFirestore().syncUserProfile(prefs);
     }
 }

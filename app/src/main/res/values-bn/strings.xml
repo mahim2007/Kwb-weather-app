@@ -467,6 +467,10 @@
     <string name="phone_fallback_invalid_error">সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)</string>
     <string name="phone_hint_required_toast">এগিয়ে যেতে পপআপ থেকে আপনার সিম নম্বর সিলেক্ট করুন।</string>
     <string name="phone_hint_dismissed_inline">পপআপটি বন্ধ হয়ে গেছে। উপরের বাটনে ট্যাপ করে Google পপআপ থেকে আপনার সিম নম্বর বাছাই করুন।</string>
+    <string name="phone_hint_manual_unlocked_note">সিম পপআপ থেকে নম্বর সিলেক্ট করতে সমস্যা হলে নিচে আপনার সঠিক ১১ সংখ্যার মোবাইল নম্বর লিখুন অথবা আবার সিম বাছাই চেষ্টা করুন।</string>
+    <string name="onboarding_complete_profile_title">প্রোফাইল সম্পূর্ণ করুন</string>
+    <string name="onboarding_complete_profile_desc">আবহাওয়া সতর্কতা ও সেবা চালু রাখতে অনুগ্রহ করে আপনার পেশা বেছে নিন এবং মোবাইল নম্বর যুক্ত করুন।</string>
+    <string name="btn_save_and_continue">সংরক্ষণ করে এগিয়ে যান</string>
     <string name="occupation_required_toast">কৃষক, সাধারণ অথবা ব্যবসায়ী নির্বাচন করুন।</string>
     <string name="onboarding_step3_title">এলাকার লাইভ আবহাওয়া</string>
     <string name="onboarding_step3_desc">আপনার এলাকার নিখুঁত পূর্বাভাস ও আগাম সতর্কতা পেতে লোকেশন অনুমতি দিন।</string>
@@ -778,4 +782,70 @@
     <string name="role_desc_meteorologist">আবহাওয়াবিদ — অফিশিয়াল পূর্বাভাস তৈরি/প্রকাশ, জরুরি সতর্কতা জারি ও কমিউনিটি রিপোর্ট যাচাই।</string>
     <string name="role_desc_observer">ওয়েদার অবজার্ভার — মাঠ পর্যায়ের পর্যবেক্ষক ব্যাজসহ সাধারণ অ্যাপ ব্যবহার।</string>
     <string name="role_desc_user">সাধারণ ব্যবহারকারী — কোনো অ্যাডমিন ক্ষমতা ছাড়া সাধারণ অ্যাপ ব্যবহার।</string>
+
+    <!-- Live App Statistics Dashboard -->
+    <string name="admin_live_stats_row">লাইভ স্ট্যাটিসটিক্স</string>
+    <string name="admin_role_permissions_row">ভূমিকা ও ক্ষমতা নিয়ন্ত্রণ (সুইচ)</string>
+    <string name="role_perm_shortcut_btn">প্রতিটি ভূমিকার ক্ষমতা সুইচ সেট করুন</string>
+    <string name="perm_denied_feature">আপনার অ্যাকাউন্ট ভূমিকার জন্য এই সুবিধাটি বর্তমানে বন্ধ আছে।</string>
+
+    <string name="live_stats_title">লাইভ স্ট্যাটিসটিক্স</string>
+    <string name="live_stats_badge_live">লাইভ</string>
+    <string name="live_stats_online_now_label">এই মুহূর্তে অ্যাপ ব্যবহার করছেন</string>
+    <string name="live_stats_devices_unit">টি ডিভাইস সক্রিয়</string>
+    <string name="live_stats_online_hint">প্রতি ৯০ সেকেন্ডে রিয়েল-টাইম উপস্থিতি স্বয়ংক্রিয়ভাবে আপডেট হয়।</string>
+    <string name="live_stats_total_downloads">মোট ডাউনলোড</string>
+    <string name="live_stats_total_downloads_sub">সকল ইউনিক ইনস্টল</string>
+    <string name="live_stats_installed_devices">সক্রিয় ইনস্টল</string>
+    <string name="live_stats_installed_devices_sub">গত ৩০ দিনে সক্রিয়</string>
+    <string name="live_stats_active_today">আজকের সক্রিয়</string>
+    <string name="live_stats_active_today_sub">আজ অ্যাপ খুলেছেন</string>
+    <string name="live_stats_signed_in">সাইন-ইন ইউজার</string>
+    <string name="live_stats_section_inactive">নিষ্ক্রিয় ব্যবহারকারীর বিশ্লেষণ</string>
+    <string name="live_stats_inactive_3d">৩+ দিন ধরে ঢোকেননি</string>
+    <string name="live_stats_inactive_7d">৭+ দিন ধরে ঢোকেননি</string>
+    <string name="live_stats_inactive_15d">১৫+ দিন ধরে ঢোকেননি</string>
+    <string name="live_stats_inactive_30d">৩০+ দিন ধরে ঢোকেননি</string>
+    <string name="live_stats_section_versions">ব্যবহৃত অ্যাপ ভার্সন</string>
+
+    <!-- Super Admin Granular Role Permission Matrix -->
+    <string name="role_perm_title">ভূমিকা ও ক্ষমতা নিয়ন্ত্রণ</string>
+    <string name="role_perm_subtitle">প্রতিটি ভূমিকার ক্ষমতা সুইচ দিয়ে চালু বা বন্ধ করুন</string>
+    <string name="role_perm_reset">রিসেট</string>
+    <string name="role_tab_admin">ADMIN (অ্যাডমিন)</string>
+    <string name="role_tab_meteorologist">METEOROLOGIST (আবহাওয়াবিদ)</string>
+    <string name="role_tab_observer">WEATHER_OBSERVER (পর্যবেক্ষক)</string>
+    <string name="role_tab_user">USER (সাধারণ)</string>
+    <string name="role_perm_group_admin">অ্যাডমিন প্যানেল ও সিস্টেম নিয়ন্ত্রণ</string>
+    <string name="role_perm_group_ops">আবহাওয়া, কমিউনিটি ও অ্যাপ ফিচার</string>
+    <string name="role_perm_super_admin_note">দ্রষ্টব্য: SUPER_ADMIN সর্বদা অ্যাপের পূর্ণ ক্ষমতা ধরে রাখেন এবং কখনো লক হবেন না।</string>
+    <string name="role_perm_save_btn">ক্ষমতা সেটিংস সংরক্ষণ করুন</string>
+    <string name="role_perm_summary_fmt">%1$s — %3$d টির মধ্যে %2$d টি ক্ষমতা চালু আছে</string>
+    <string name="role_perm_reset_title">ডিফল্ট সেটিংস ফিরিয়ে আনবেন?</string>
+    <string name="role_perm_reset_msg">সব ভূমিকার ক্ষমতা ডিফল্ট অবস্থায় ফিরিয়ে আনতে চান? পরিবর্তনের পর সংরক্ষণ বাটনে ট্যাপ করুন।</string>
+    <string name="role_perm_reset_done">ডিফল্ট সেট করা হয়েছে। ক্লাউডে প্রকাশ করতে সংরক্ষণ করুন।</string>
+    <string name="role_perm_saved_toast">সব ভূমিকার ক্ষমতা সফলভাবে সংরক্ষণ ও লাইভ কার্যকর হয়েছে!</string>
+
+    <string name="perm_access_admin_panel">অ্যাডমিন প্যানেলে প্রবেশ</string>
+    <string name="perm_access_admin_panel_desc">প্রোফাইলে অ্যাডমিন প্যানেল দেখাবে এবং ড্যাশবোর্ডে প্রবেশ করা যাবে</string>
+    <string name="perm_view_live_stats">লাইভ স্ট্যাটিসটিক্স দেখা</string>
+    <string name="perm_view_live_stats_desc">অনলাইন ইউজার, মোট ডাউনলোড, সক্রিয় ইনস্টল ও নিষ্ক্রিয় তালিকা দেখা</string>
+    <string name="perm_manage_live_control">ক্লাউড লাইভ কন্ট্রোল ও অ্যাপ বন্ধ</string>
+    <string name="perm_manage_live_control_desc">সবার জন্য অ্যাপ বন্ধ-চালু, লাইভ ব্যানার ও ফিচার সুইচ নিয়ন্ত্রণ</string>
+    <string name="perm_manage_app_updates">অ্যাপ আপডেট নিয়ন্ত্রণ</string>
+    <string name="perm_manage_app_updates_desc">নতুন ভার্সন আপডেট, ফোর্স আপডেট ও ডাউনলোড লিংক সেট করা</string>
+    <string name="perm_manage_api_config">সিস্টেম ও এপিআই সেটিংস</string>
+    <string name="perm_manage_api_config_desc">আবহাওয়া এপিআই প্রোভাইডার কনফিগারেশন ও স্ট্যাটাস নিয়ন্ত্রণ</string>
+    <string name="perm_view_audit_logs">অডিট লগ দেখা</string>
+    <string name="perm_view_audit_logs_desc">অ্যাডমিন ও আবহাওয়াবিদদের সকল কার্যক্রমের ইতিহাস দেখা</string>
+    <string name="perm_manage_forecasts">পূর্বাভাস তৈরি ও পরিচালনা</string>
+    <string name="perm_manage_forecasts_desc">অফিশিয়াল ওয়েদারবার্ড পূর্বাভাস প্রকাশ, সম্পাদনা বা বাতিল করা</string>
+    <string name="perm_manage_alerts">জরুরি সতর্কতা জারি ও নিয়ন্ত্রণ</string>
+    <string name="perm_manage_alerts_desc">অফিশিয়াল ঝড়-বৃষ্টি বা দুর্যোগ সতর্কতা প্রকাশ ও মেয়াদ শেষ করা</string>
+    <string name="perm_moderate_community">কমিউনিটি রিপোর্ট যাচাই</string>
+    <string name="perm_moderate_community_desc">ব্যবহারকারীদের পাঠানো আবহাওয়া রিপোর্ট অনুমোদন বা বাতিল করা</string>
+    <string name="perm_submit_community">কমিউনিটি রিপোর্ট জমা দেওয়া</string>
+    <string name="perm_submit_community_desc">নিজ এলাকার রিয়েল-টাইম আবহাওয়া পর্যবেক্ষণ পোস্ট করার অনুমতি</string>
+    <string name="perm_use_ai_assistant">কাকতাড়ুয়া AI অ্যাসিস্ট্যান্ট ব্যবহার</string>
+    <string name="perm_use_ai_assistant_desc">কাকতাড়ুয়া AI আবহাওয়া সহকারীর সাথে চ্যাট করার অনুমতি</string>
 </resources>

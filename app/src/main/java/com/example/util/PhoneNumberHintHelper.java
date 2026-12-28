@@ -117,7 +117,7 @@ public final class PhoneNumberHintHelper {
         if (data == null) return null;
         try {
             String raw = Identity.getSignInClient(activity).getPhoneNumberFromIntent(data);
-            return normalizePhoneNumber(raw);
+            return canonicalizeHintNumber(raw);
         } catch (Exception e) {
             Log.w(TAG, "Failed to extract phone number from hint intent", e);
             return null;
@@ -125,18 +125,39 @@ public final class PhoneNumberHintHelper {
     }
 
     @Nullable
+    private static String canonicalizeHintNumber(@Nullable String raw) {
+        String normalized = normalizePhoneNumber(raw);
+        if (normalized == null) return null;
+        if (normalized.matches("^01[3-9][0-9]{8}$")) {
+            return "+88" + normalized;
+        }
+        if (normalized.matches("^8801[3-9][0-9]{8}$")) {
+            return "+" + normalized;
+        }
+        if (normalized.matches("^\\+8801[3-9][0-9]{8}$")) {
+            return normalized;
+        }
+        if (normalized.length() >= 8 && normalized.length() <= 24) {
+            return normalized;
+        }
+        return null;
+    }
+
+    @Nullable
     public static String normalizePhoneNumber(@Nullable String raw) {
         if (raw == null) return null;
         String cleaned = raw.trim().replaceAll("[\\s\\-()]", "");
         if (cleaned.isEmpty()) return null;
-        // Preserve leading '+' if present, keep digits only otherwise
+        // Preserve leading '+' if present, keep digits only otherwise (also map Bengali digits if typed)
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < cleaned.length(); i++) {
             char c = cleaned.charAt(i);
             if (c == '+' && sb.length() == 0) {
                 sb.append(c);
-            } else if (Character.isDigit(c)) {
+            } else if (c >= '0' && c <= '9') {
                 sb.append(c);
+            } else if (c >= '০' && c <= '৯') {
+                sb.append((char) ('0' + (c - '০')));
             }
         }
         String normalized = sb.toString();
@@ -148,9 +169,29 @@ public final class PhoneNumberHintHelper {
     }
 
     /**
-     * Strictly validates a phone number entered ONLY when Google Play Services reports that no
-     * SIM MSISDN is stored/verified on the device. Rejects dummy/short inputs and normalizes
-     * Bangladesh numbers (01[3-9]XXXXXXXX) into canonical +8801XXXXXXXXX format.
+     * Authoritative check for whether a persisted/hydrated phone number is genuinely valid.
+     */
+    public static boolean isValidStoredPhoneNumber(@Nullable String phone) {
+        String normalized = normalizePhoneNumber(phone);
+        if (normalized == null) return false;
+        String digitsOnly = normalized.startsWith("+") ? normalized.substring(1) : normalized;
+        if (digitsOnly.length() < 8 || digitsOnly.length() > 16) return false;
+        return !isObviouslyFakeNumber(digitsOnly);
+    }
+
+    private static boolean isObviouslyFakeNumber(@NonNull String digitsOnly) {
+        // Check last 8 subscriber digits for repeated single digit (e.g. 01700000000, 01711111111) or trivial sequence
+        String tail = digitsOnly.length() >= 8 ? digitsOnly.substring(digitsOnly.length() - 8) : digitsOnly;
+        if (tail.matches("^([0-9])\\1{7}$")) {
+            return true;
+        }
+        return "12345678".equals(tail) || "87654321".equals(tail) || "01234567".equals(tail);
+    }
+
+    /**
+     * Strictly validates a phone number entered when Google Play Services Phone Number Hint is
+     * unavailable or cannot supply the user's active SIM on their device. Rejects dummy/short
+     * inputs and normalizes Bangladesh numbers (01[3-9]XXXXXXXX) into canonical +8801XXXXXXXXX format.
      */
     @Nullable
     public static String validateFallbackPhoneNumber(@Nullable String raw) {
@@ -159,19 +200,19 @@ public final class PhoneNumberHintHelper {
 
         // Bangladesh local 11-digit format: 01[3-9]XXXXXXXX -> +8801[3-9]XXXXXXXX
         if (normalized.matches("^01[3-9][0-9]{8}$")) {
-            return "+88" + normalized;
+            return isObviouslyFakeNumber(normalized) ? null : "+88" + normalized;
         }
         // Bangladesh 8801[3-9]XXXXXXXX without '+' -> +8801[3-9]XXXXXXXX
         if (normalized.matches("^8801[3-9][0-9]{8}$")) {
-            return "+" + normalized;
+            return isObviouslyFakeNumber(normalized) ? null : "+" + normalized;
         }
         // Bangladesh canonical +8801[3-9]XXXXXXXX
         if (normalized.matches("^\\+8801[3-9][0-9]{8}$")) {
-            return normalized;
+            return isObviouslyFakeNumber(normalized.substring(1)) ? null : normalized;
         }
         // Valid international E.164 number (+ followed by 8 to 15 digits, first non-zero)
         if (normalized.matches("^\\+[1-9][0-9]{7,14}$")) {
-            return normalized;
+            return isObviouslyFakeNumber(normalized.substring(1)) ? null : normalized;
         }
         return null;
     }

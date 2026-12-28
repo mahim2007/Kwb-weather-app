@@ -169,7 +169,7 @@
     <color name="store_stockout_pill_bg">#E64C141A</color>
     <color name="store_stockout_pill_stroke">#881337</color>
     <color name="store_stockout_pill_text">#FDA4AF</color>
-    <color name="store_stockout_btn_bg">#8C1E293B</color>
-    <color name="store_stockout_btn_stroke">#334155</color>
-    <color name="store_stockout_btn_text">#94A3B8</color>
+    <color name="store_stockout_btn_bg">#DC2626</color>
+    <color name="store_stockout_btn_stroke">#EF4444</color>
+    <color name="store_stockout_btn_text">#FFFFFF</color>
 </resources>
