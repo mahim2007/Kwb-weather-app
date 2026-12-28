@@ -782,6 +782,99 @@ test("Cloud Live Control & Global Kill-Switch (/app_config/live_control): public
   await assertFails(superAdminDb.collection("app_config").doc("live_control").delete());
 });
 
+test("Gmail-only RBAC role assignment: no UID required, verified Gmail activates permissions, spoofed unverified email denied", async () => {
+  const now = new Date(Date.now() - 2000);
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+
+  const teamEmail = "partner.admin@gmail.com";
+  const partnerVerifiedDb = testEnv.authenticatedContext("random_new_uid_999", {
+    email: "Partner.Admin@gmail.com", // mixed case must match lowercase key!
+    email_verified: true,
+  }).firestore();
+  const partnerUnverifiedDb = testEnv.authenticatedContext("spoof_uid_888", {
+    email: teamEmail,
+    email_verified: false,
+  }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@gmail.com",
+    email_verified: true,
+  }).firestore();
+
+  // Super Admin assigns ADMIN role using ONLY lowercase Gmail as doc ID (no UID!)
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(teamEmail).set({
+      userId: teamEmail,
+      email: teamEmail,
+      displayName: "Partner Admin",
+      role: "ADMIN",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Verified Gmail user can read their own Gmail-keyed role doc (even with mixed case token email)
+  await assertSucceeds(partnerVerifiedDb.collection("admin_roles").doc(teamEmail).get());
+
+  // Unverified spoofed user and unrelated Alice CANNOT read partner's role doc
+  await assertFails(partnerUnverifiedDb.collection("admin_roles").doc(teamEmail).get());
+  await assertFails(aliceDb.collection("admin_roles").doc(teamEmail).get());
+
+  // Verified Gmail ADMIN immediately gains real ADMIN write power on /app_config/live_control
+  await assertSucceeds(
+    partnerVerifiedDb.collection("app_config").doc("live_control").set({
+      appShutdownEnabled: false,
+      bannerEnabled: false,
+      bannerSeverity: "INFO",
+      aiAssistantEnabled: true,
+      communityReportsEnabled: false,
+      seedNurseryEnabled: false,
+      weatherCardsEnabled: true,
+      agricultureEnabled: true,
+      radarMapEnabled: true,
+      customRadarEnabled: false,
+      updatedBy: "random_new_uid_999",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Unverified spoofed Gmail is DENIED admin write power
+  await assertFails(
+    partnerUnverifiedDb.collection("app_config").doc("live_control").update({
+      appShutdownEnabled: true,
+      updatedBy: "spoof_uid_888",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // Regular ADMIN cannot assign or revoke roles (Super Admin only)
+  await assertFails(
+    partnerVerifiedDb.collection("admin_roles").doc("other@gmail.com").set({
+      userId: "other@gmail.com",
+      email: "other@gmail.com",
+      role: "ADMIN",
+      assignedBy: "random_new_uid_999",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Super Admin updates role to SUPER_ADMIN and then revokes it cleanly
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(teamEmail).update({
+      role: "SUPER_ADMIN",
+      assignedBy: SUPER_ADMIN_UID,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+  await assertSucceeds(superAdminDb.collection("admin_roles").doc(teamEmail).delete());
+});
+
+
 
 
 

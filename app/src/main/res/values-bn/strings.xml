@@ -754,4 +754,35 @@
     <string name="shutdown_btn_exit">অ্যাপ বন্ধ করুন</string>
     <string name="shutdown_still_paused_toast">সেবাটি এখনো সাময়িকভাবে বন্ধ রয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
     <string name="feature_paused_by_admin">এই ফিচারটি বর্তমানে অ্যাডমিন কর্তৃক সাময়িকভাবে বন্ধ রাখা হয়েছে।</string>
+
+    <!-- Minimal Admin Dashboard & Gmail-Only Role Access -->
+    <string name="admin_panel_minimal_title">অ্যাডমিন প্যানেল</string>
+    <string name="admin_section_ops_short">আবহাওয়া ও কন্টেন্ট</string>
+    <string name="admin_section_ctrl_short">অ্যাপ ও অ্যাক্সেস কন্ট্রোল</string>
+    <string name="admin_stat_forecasts">পূর্বাভাস</string>
+    <string name="admin_stat_alerts">সতর্কতা</string>
+    <string name="admin_stat_review">রিভিউ</string>
+    <string name="admin_stat_users">ইউজার</string>
+    <string name="admin_stat_stations">স্টেশন</string>
+
+    <string name="role_assign_card_title">জিমেইল দিয়ে অ্যাক্সেস দিন</string>
+    <string name="role_assign_card_hint">শুধুমাত্র ব্যবহারকারীর জিমেইল ঠিকানা লিখুন — কোনো ইউজার আইডি লাগবে না। ওই জিমেইলে গুগল সাইন-ইন করলেই অ্যাক্সেস চালু হয়ে যাবে।</string>
+    <string name="role_email_hint">জিমেইল অ্যাড্রেস (যেমন: name@gmail.com)</string>
+    <string name="role_name_hint">নাম (ঐচ্ছিক)</string>
+    <string name="role_select_label">ক্ষমতা / ভূমিকা নির্বাচন করুন</string>
+    <string name="role_assign_btn">অ্যাক্সেস দিন</string>
+    <string name="role_list_title">সক্রিয় টিম ও রোল তালিকা</string>
+    <string name="role_root_title">মূল সুপার অ্যাডমিন</string>
+    <string name="role_root_desc">সর্বোচ্চ নিয়ন্ত্রণ (সুরক্ষিত মূল অ্যাকাউন্ট)</string>
+    <string name="role_remove_btn">বাতিল</string>
+    <string name="role_remove_confirm_title">অ্যাক্সেস বাতিল করবেন?</string>
+    <string name="role_remove_confirm_msg">%1$s (%2$s)-এর অ্যাডমিন/টিম অ্যাক্সেস বাতিল করতে চান?</string>
+    <string name="role_invalid_email_toast">সঠিক জিমেইল অ্যাড্রেস লিখুন।</string>
+    <string name="role_assigned_success_toast">%2$s-কে %1$s অ্যাক্সেস দেওয়া হয়েছে</string>
+    <string name="role_removed_success_toast">%1$s-এর অ্যাক্সেস বাতিল করা হয়েছে</string>
+    <string name="role_desc_super_admin">সর্বোচ্চ ক্ষমতা — পুরো অ্যাপের সম্পূর্ণ নিয়ন্ত্রণ, অন্যদের রোল দেওয়া/বাতিল করা, অ্যাপ বন্ধ-চালু করা, ইউজার ডাটাবেজ, আপডেট, পূর্বাভাস ও সতর্কতা।</string>
+    <string name="role_desc_admin">উচ্চ ক্ষমতা — ক্লাউড লাইভ কন্ট্রোল ও অ্যাপ বন্ধ-চালু, অ্যাপ আপডেট, পূর্বাভাস, সতর্কতা ও মডারেশন (নতুন রোল দিতে পারবেন না)।</string>
+    <string name="role_desc_meteorologist">আবহাওয়াবিদ — অফিশিয়াল পূর্বাভাস তৈরি/প্রকাশ, জরুরি সতর্কতা জারি ও কমিউনিটি রিপোর্ট যাচাই।</string>
+    <string name="role_desc_observer">ওয়েদার অবজার্ভার — মাঠ পর্যায়ের পর্যবেক্ষক ব্যাজসহ সাধারণ অ্যাপ ব্যবহার।</string>
+    <string name="role_desc_user">সাধারণ ব্যবহারকারী — কোনো অ্যাডমিন ক্ষমতা ছাড়া সাধারণ অ্যাপ ব্যবহার।</string>
 </resources>

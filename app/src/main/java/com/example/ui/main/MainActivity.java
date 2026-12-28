@@ -157,7 +157,7 @@ public class MainActivity extends AppCompatActivity {
         observeAlertBadge();
         viewModel.getUserRole().observe(this, role -> liveConfigManager.updateVerifiedRole(role));
         liveConfigManager.startObserving(this);
-        viewModel.refreshAll();
+        viewModel.loadStartupWeather();
 
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override

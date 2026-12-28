@@ -62,11 +62,24 @@ public class MainWeatherViewModel extends AndroidViewModel {
     public PreferencesManager getPrefs() { return prefs; }
     public WeatherRepository getRepository() { return repository; }
 
-    private static final long RESUME_REFRESH_INTERVAL_MS = 3 * 60 * 1000L; // 3 minutes
+    private static final long RESUME_REFRESH_INTERVAL_MS = 5 * 60 * 1000L; // 5 minutes
+    private static final long CLOUD_SYNC_COOLDOWN_MS = 15 * 1000L; // Deduplicate rapid startup syncs
+    private long lastCloudSyncAtMillis = 0L;
+    private boolean startupFetchInFlight = false;
 
+    /**
+     * Smooth cold-start loader: renders Room cache immediately with ZERO loading spinner flash,
+     * then silently refreshes fresh weather in the background if cache is older than 5 minutes.
+     */
+    public void loadStartupWeather() {
+        loadActiveLocationWeather(false, false);
+        refreshCloudDataIfSignedIn(false);
+    }
+
+    /** Explicit manual pull-to-refresh or Retry button action. */
     public void refreshAll() {
-        loadActiveLocationWeather();
-        refreshCloudDataIfSignedIn();
+        loadActiveLocationWeather(true, true);
+        refreshCloudDataIfSignedIn(true);
     }
 
     /**
@@ -74,6 +87,9 @@ public class MainWeatherViewModel extends AndroidViewModel {
      * from sub-screens if fresh weather for the exact active location is already in memory.
      */
     public void loadActiveLocationWeatherIfStale() {
+        if (startupFetchInFlight) {
+            return;
+        }
         WeatherUiState current = weatherState.getValue();
         if (current != null && current.loading) {
             return;
@@ -89,23 +105,44 @@ public class MainWeatherViewModel extends AndroidViewModel {
                 return;
             }
         }
-        loadActiveLocationWeather();
+        loadActiveLocationWeather(false, false);
     }
 
     public void loadActiveLocationWeather() {
+        loadActiveLocationWeather(true, true);
+    }
+
+    private void loadActiveLocationWeather(boolean showSpinner, boolean forceNetwork) {
         WeatherUiState current = weatherState.getValue();
         WeatherSnapshot existingSnapshot = current != null ? current.snapshot : null;
-        weatherState.setValue(new WeatherUiState(true, existingSnapshot, null));
+        startupFetchInFlight = true;
 
-        repository.loadWeather(
+        if (showSpinner || existingSnapshot == null) {
+            weatherState.setValue(new WeatherUiState(showSpinner, existingSnapshot, null));
+        }
+
+        repository.loadWeatherCacheFirst(
                 prefs.getActiveLocationName(),
                 prefs.getActiveLocationAdmin(),
                 prefs.getActiveLocationCountry(),
                 prefs.getActiveLat(),
                 prefs.getActiveLon(),
-                new WeatherRepository.ResultCallback<WeatherSnapshot>() {
+                forceNetwork,
+                new WeatherRepository.CacheFirstWeatherCallback() {
                     @Override
-                    public void onSuccess(WeatherSnapshot data) {
+                    public void onCacheHit(WeatherSnapshot cached, boolean willRefreshInBackground) {
+                        // Show cached snapshot immediately with spinner OFF for instant launch feel
+                        if (!willRefreshInBackground) {
+                            startupFetchInFlight = false;
+                        }
+                        weatherState.setValue(new WeatherUiState(false, cached, null));
+                        automatedAlerts = AutomatedAlertEngine.evaluate(cached, prefs.isBengali());
+                        mergeAndEmitAlerts();
+                    }
+
+                    @Override
+                    public void onFreshSuccess(WeatherSnapshot data) {
+                        startupFetchInFlight = false;
                         weatherState.setValue(new WeatherUiState(false, data, null));
                         automatedAlerts = AutomatedAlertEngine.evaluate(data, prefs.isBengali());
                         mergeAndEmitAlerts();
@@ -113,7 +150,11 @@ public class MainWeatherViewModel extends AndroidViewModel {
 
                     @Override
                     public void onError(String message) {
-                        weatherState.setValue(new WeatherUiState(false, existingSnapshot, message));
+                        startupFetchInFlight = false;
+                        WeatherUiState latest = weatherState.getValue();
+                        WeatherSnapshot keepSnap = latest != null && latest.snapshot != null
+                                ? latest.snapshot : existingSnapshot;
+                        weatherState.setValue(new WeatherUiState(false, keepSnap, message));
                     }
                 }
         );
@@ -128,10 +169,14 @@ public class MainWeatherViewModel extends AndroidViewModel {
         if (repository.getFirestore().isSignedIn()) {
             repository.getFirestore().syncUserProfile(prefs);
         }
-        loadActiveLocationWeather();
+        loadActiveLocationWeather(true, true);
     }
 
     public void refreshCloudDataIfSignedIn() {
+        refreshCloudDataIfSignedIn(false);
+    }
+
+    public void refreshCloudDataIfSignedIn(boolean force) {
         FirestoreRepository fs = repository.getFirestore();
         if (!fs.isSignedIn()) {
             userRole.setValue("USER");
@@ -141,6 +186,12 @@ public class MainWeatherViewModel extends AndroidViewModel {
             mergeAndEmitAlerts();
             return;
         }
+
+        long now = System.currentTimeMillis();
+        if (!force && (now - lastCloudSyncAtMillis) < CLOUD_SYNC_COOLDOWN_MS) {
+            return;
+        }
+        lastCloudSyncAtMillis = now;
 
         fs.syncUserProfile(prefs);
 

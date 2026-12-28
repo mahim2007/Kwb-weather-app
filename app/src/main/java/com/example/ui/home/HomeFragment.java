@@ -553,17 +553,15 @@ public class HomeFragment extends Fragment {
         binding.tvTopLocation.setText(formatHeaderLocation(s.locationName, s.country));
 
         boolean isOffline = !NetworkStatusHelper.isOnline(requireContext());
-        if (isOffline || s.fromCache || s.stale) {
+        if (isOffline || s.stale) {
             binding.cardOfflineBanner.setVisibility(View.VISIBLE);
             String ageText = NetworkStatusHelper.formatRelativeAge(s.fetchedAtMillis, isBn);
             if (isOffline) {
                 binding.tvOfflineBanner.setText(isBn
                         ? "অফলাইন মোড • সংরক্ষিত তথ্য (" + ageText + ") • রিফ্রেশ করতে ট্যাপ করুন"
                         : "Offline Mode • Cached weather (" + ageText + ") • Tap to retry");
-            } else if (s.stale) {
-                binding.tvOfflineBanner.setText(getString(R.string.stale_data_banner, ageText));
             } else {
-                binding.tvOfflineBanner.setText(getString(R.string.offline_mode_banner, ageText));
+                binding.tvOfflineBanner.setText(getString(R.string.stale_data_banner, ageText));
             }
         } else {
             binding.cardOfflineBanner.setVisibility(View.GONE);

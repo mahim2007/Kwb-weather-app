@@ -20,6 +20,15 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidEmailKey(id) {
+      return id is string && id.size() >= 5 && id.size() <= 128 &&
+             id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isValidRoleDocId(id) {
+      return isValidId(id) || isValidEmailKey(id);
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -32,20 +41,47 @@ service cloud.firestore {
       return ts is timestamp && ts <= request.time;
     }
 
-    // Bootstrapped Super Admin verified by email + email_verified (zero DB lookups)
-    function isBootstrappedSuperAdmin() {
+    function hasVerifiedEmail() {
       return isSignedIn() &&
              'email' in request.auth.token &&
              'email_verified' in request.auth.token &&
-             request.auth.token.email == 'mohammadmahim2007@gmail.com' &&
+             request.auth.token.email is string &&
              request.auth.token.email_verified == true;
     }
 
-    // Trusted RBAC role lookup (used only on single-doc get/create/update/delete, NEVER inside allow list)
-    function getUserRole() {
+    function verifiedEmailKey() {
+      return request.auth.token.email.lower();
+    }
+
+    // Bootstrapped Super Admin verified by email + email_verified (zero DB lookups)
+    function isBootstrappedSuperAdmin() {
+      return hasVerifiedEmail() &&
+             verifiedEmailKey() == 'mohammadmahim2007@gmail.com';
+    }
+
+    function roleRank(role) {
+      return role == 'SUPER_ADMIN' ? 4 :
+             role == 'ADMIN' ? 3 :
+             role == 'METEOROLOGIST' ? 2 :
+             role == 'WEATHER_OBSERVER' ? 1 : 0;
+    }
+
+    function getUidRole() {
       return exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid))
         ? get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.role
         : 'USER';
+    }
+
+    function getEmailRole() {
+      return hasVerifiedEmail() &&
+             exists(/databases/$(database)/documents/admin_roles/$(verifiedEmailKey()))
+        ? get(/databases/$(database)/documents/admin_roles/$(verifiedEmailKey())).data.role
+        : 'USER';
+    }
+
+    // Trusted RBAC role lookup supporting both Gmail-keyed and legacy UID-keyed role docs
+    function getUserRole() {
+      return roleRank(getEmailRole()) >= roleRank(getUidRole()) ? getEmailRole() : getUidRole();
     }
 
     function isSuperAdmin() {
@@ -382,12 +418,13 @@ service cloud.firestore {
       }
     }
 
-    // --- 2. ADMIN ROLES (RBAC) ---
+    // --- 2. ADMIN ROLES (RBAC: Supports Gmail-keyed & legacy UID-keyed records) ---
     match /admin_roles/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isBootstrappedSuperAdmin();
+      allow get: if isValidRoleDocId(userId) &&
+                    (isOwner(userId) || (hasVerifiedEmail() && userId == verifiedEmailKey()) || isAdmin());
+      allow list: if isSuperAdmin();
 
-      allow create: if isValidId(userId) &&
+      allow create: if isValidRoleDocId(userId) &&
                        incoming().userId == userId &&
                        incoming().keys().hasAll(['userId', 'email', 'role', 'assignedBy', 'createdAt', 'updatedAt']) &&
                        incoming().keys().hasOnly(['userId', 'email', 'displayName', 'role', 'assignedBy', 'createdAt', 'updatedAt']) &&
@@ -395,14 +432,14 @@ service cloud.firestore {
                        isValidAdminRole(incoming()) &&
                        isSuperAdmin();
 
-      allow update: if isValidId(userId) &&
+      allow update: if isValidRoleDocId(userId) &&
                        isValidAdminRole(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'assignedBy', 'updatedAt']) &&
                        isSuperAdmin();
 
-      allow delete: if isValidId(userId) && isSuperAdmin();
+      allow delete: if isValidRoleDocId(userId) && isSuperAdmin();
     }
 
     // --- 3. MANUAL FORECASTS (METEOROLOGIST BULLETINS) ---

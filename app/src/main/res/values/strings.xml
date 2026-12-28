@@ -754,4 +754,35 @@
     <string name="shutdown_btn_exit">Exit App</string>
     <string name="shutdown_still_paused_toast">Service is still paused. Please try again shortly.</string>
     <string name="feature_paused_by_admin">This feature is temporarily paused by Kaktarua WeatherBird administration.</string>
+
+    <!-- Minimal Admin Dashboard & Gmail-Only Role Access -->
+    <string name="admin_panel_minimal_title">Admin Panel</string>
+    <string name="admin_section_ops_short">Weather &amp; Content</string>
+    <string name="admin_section_ctrl_short">App &amp; Access Control</string>
+    <string name="admin_stat_forecasts">Forecasts</string>
+    <string name="admin_stat_alerts">Alerts</string>
+    <string name="admin_stat_review">Review</string>
+    <string name="admin_stat_users">Users</string>
+    <string name="admin_stat_stations">Stations</string>
+
+    <string name="role_assign_card_title">Grant Access by Gmail</string>
+    <string name="role_assign_card_hint">Enter only the user\'s Gmail address — no Firebase UID needed. Access activates automatically when they sign in with Google.</string>
+    <string name="role_email_hint">Gmail Address (e.g. name@gmail.com)</string>
+    <string name="role_name_hint">Display Name (Optional)</string>
+    <string name="role_select_label">Access Level</string>
+    <string name="role_assign_btn">Grant Access</string>
+    <string name="role_list_title">Active Team Access</string>
+    <string name="role_root_title">Root Super Admin</string>
+    <string name="role_root_desc">Full system control (Protected)</string>
+    <string name="role_remove_btn">Revoke</string>
+    <string name="role_remove_confirm_title">Revoke Access?</string>
+    <string name="role_remove_confirm_msg">Remove %1$s (%2$s) from admin/team access?</string>
+    <string name="role_invalid_email_toast">Please enter a valid Gmail address.</string>
+    <string name="role_assigned_success_toast">%1$s access granted to %2$s</string>
+    <string name="role_removed_success_toast">Access revoked for %1$s</string>
+    <string name="role_desc_super_admin">Highest Authority — Full app control, assign/revoke roles, global kill-switch, user database, updates, forecasts &amp; alerts.</string>
+    <string name="role_desc_admin">High Control — Live control &amp; kill-switch, app updates, forecasts, alerts, moderation &amp; system config (cannot assign roles).</string>
+    <string name="role_desc_meteorologist">Forecast &amp; Alerts — Create/publish weather bulletins, issue official alerts &amp; moderate reports.</string>
+    <string name="role_desc_observer">Field Observer — Standard app access with observer tag for ground weather reporting.</string>
+    <string name="role_desc_user">Standard User — Regular public app access without admin permissions.</string>
 </resources>

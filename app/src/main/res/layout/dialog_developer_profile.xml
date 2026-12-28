@@ -173,24 +173,13 @@
                 app:iconPadding="8dp"
                 app:iconSize="18dp" />
 
-            <!-- Facebook Handle Caption -->
-            <TextView
-                android:id="@+id/tv_dev_fb_handle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:text="@string/dev_facebook_handle"
-                android:textColor="@color/md_on_surface_variant"
-                android:textSize="12sp" />
-
             <!-- Close Button (48dp touch target) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_dev_close"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="10dp"
                 android:minWidth="120dp"
                 android:text="@string/dev_close_btn"
                 android:textColor="@color/md_on_surface_variant"

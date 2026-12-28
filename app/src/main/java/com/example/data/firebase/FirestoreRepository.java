@@ -294,17 +294,50 @@ public class FirestoreRepository {
                 });
     }
 
+    public static int rolePrivilegeRank(String role) {
+        if ("SUPER_ADMIN".equals(role)) return 4;
+        if ("ADMIN".equals(role)) return 3;
+        if ("METEOROLOGIST".equals(role)) return 2;
+        if ("WEATHER_OBSERVER".equals(role)) return 1;
+        return 0;
+    }
+
     public void fetchUserRole(Callback<String> callback) {
         if (!isSignedIn()) {
             callback.onSuccess("USER");
             return;
         }
         FirebaseUser u = auth.getCurrentUser();
-        if (BOOTSTRAPPED_SUPER_ADMIN_EMAIL.equalsIgnoreCase(u.getEmail()) && u.isEmailVerified()) {
+        String rawEmail = u.getEmail() != null ? u.getEmail().trim().toLowerCase(java.util.Locale.ROOT) : "";
+        if (BOOTSTRAPPED_SUPER_ADMIN_EMAIL.equalsIgnoreCase(rawEmail) && u.isEmailVerified()) {
             callback.onSuccess("SUPER_ADMIN");
             return;
         }
         String uid = u.getUid();
+
+        // Check Gmail-keyed role first (primary zero-UID RBAC), then fall back/compare with legacy UID-keyed role
+        if (!rawEmail.isEmpty() && u.isEmailVerified()) {
+            db.collection("admin_roles").document(rawEmail).get()
+                    .addOnSuccessListener(emailSnap -> {
+                        String emailRole = (emailSnap.exists() && emailSnap.getString("role") != null)
+                                ? emailSnap.getString("role") : "USER";
+                        db.collection("admin_roles").document(uid).get()
+                                .addOnSuccessListener(uidSnap -> {
+                                    String uidRole = (uidSnap.exists() && uidSnap.getString("role") != null)
+                                            ? uidSnap.getString("role") : "USER";
+                                    String best = rolePrivilegeRank(emailRole) >= rolePrivilegeRank(uidRole)
+                                            ? emailRole : uidRole;
+                                    callback.onSuccess(best);
+                                })
+                                .addOnFailureListener(e -> callback.onSuccess(emailRole));
+                    })
+                    .addOnFailureListener(e -> fetchRoleByUidOnly(uid, callback));
+        } else {
+            fetchRoleByUidOnly(uid, callback);
+        }
+    }
+
+    private void fetchRoleByUidOnly(String uid, Callback<String> callback) {
         String path = "admin_roles/" + uid;
         db.collection("admin_roles").document(uid).get()
                 .addOnSuccessListener(snap -> {
@@ -804,27 +837,73 @@ public class FirestoreRepository {
                 });
     }
 
-    public void assignRole(String targetUid, String email, String displayName, String role, Callback<Void> callback) {
+    public void assignRoleByEmail(String rawEmail, String displayName, String role, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String normalizedEmail = rawEmail != null ? rawEmail.trim().toLowerCase(java.util.Locale.ROOT) : "";
+        if (normalizedEmail.isEmpty() || !normalizedEmail.matches("^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$")) {
+            callback.onError("Please enter a valid Gmail address.");
+            return;
+        }
+        String effectiveName = (displayName != null && !displayName.trim().isEmpty())
+                ? displayName.trim()
+                : normalizedEmail.substring(0, normalizedEmail.indexOf('@'));
+        assignRole(normalizedEmail, normalizedEmail, effectiveName, role, callback);
+    }
+
+    public void assignRole(String targetDocKey, String email, String displayName, String role, Callback<Void> callback) {
         if (!isSignedIn()) { callback.onError("Sign in required."); return; }
         String actorUid = requireUserId();
-        String path = "admin_roles/" + targetUid;
-        Map<String, Object> map = new HashMap<>();
-        map.put("userId", targetUid);
-        map.put("email", trimMax(email, 200));
-        if (displayName != null && !displayName.isEmpty()) map.put("displayName", trimMax(displayName, 100));
-        map.put("role", role);
-        map.put("assignedBy", actorUid);
-        map.put("createdAt", FieldValue.serverTimestamp());
-        map.put("updatedAt", FieldValue.serverTimestamp());
+        String path = "admin_roles/" + targetDocKey;
+        DocumentReference ref = db.collection("admin_roles").document(targetDocKey);
 
-        db.collection("admin_roles").document(targetUid).set(map)
+        ref.get().addOnSuccessListener(existingSnap -> {
+            Map<String, Object> map = new HashMap<>();
+            map.put("email", trimMax(email, 200));
+            if (displayName != null && !displayName.isEmpty()) map.put("displayName", trimMax(displayName, 100));
+            map.put("role", role);
+            map.put("assignedBy", actorUid);
+            map.put("updatedAt", FieldValue.serverTimestamp());
+
+            if (existingSnap.exists()) {
+                ref.update(map)
+                        .addOnSuccessListener(v -> {
+                            writeAuditLog("ASSIGN_ROLE", "admin_roles", targetDocKey, "Updated role to " + role + " for " + email);
+                            callback.onSuccess(null);
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                            callback.onError("Role update failed (Super Admin required).");
+                        });
+            } else {
+                map.put("userId", targetDocKey);
+                map.put("createdAt", FieldValue.serverTimestamp());
+                ref.set(map)
+                        .addOnSuccessListener(v -> {
+                            writeAuditLog("ASSIGN_ROLE", "admin_roles", targetDocKey, "Assigned " + role + " to " + email);
+                            callback.onSuccess(null);
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                            callback.onError("Role assignment failed (Super Admin required).");
+                        });
+            }
+        }).addOnFailureListener(e -> {
+            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
+            callback.onError("Role assignment failed (Super Admin required).");
+        });
+    }
+
+    public void revokeRole(String targetDocKey, String email, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String path = "admin_roles/" + targetDocKey;
+        db.collection("admin_roles").document(targetDocKey).delete()
                 .addOnSuccessListener(v -> {
-                    writeAuditLog("ASSIGN_ROLE", "admin_roles", targetUid, "Assigned " + role + " to " + email);
+                    writeAuditLog("REVOKE_ROLE", "admin_roles", targetDocKey, "Revoked role for " + email);
                     callback.onSuccess(null);
                 })
                 .addOnFailureListener(e -> {
-                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.WRITE, path);
-                    callback.onError("Role assignment failed (Super Admin required).");
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.DELETE, path);
+                    callback.onError("Failed to remove role (Super Admin required).");
                 });
     }
 
