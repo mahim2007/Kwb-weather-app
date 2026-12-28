@@ -514,7 +514,7 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(reportId) &&
                     (existing().status == 'VERIFIED' || existing().userId == request.auth.uid || isAdmin());
       allow list: if isSignedIn() &&
-                     (resource.data.status == 'VERIFIED' || resource.data.userId == request.auth.uid || isBootstrappedSuperAdmin());
+                     (resource.data.status == 'VERIFIED' || resource.data.userId == request.auth.uid || isSuperAdmin());
 
       allow create: if isSignedIn() &&
                        isValidId(reportId) &&
@@ -574,10 +574,10 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(providerId) && isSuperAdmin();
     }
 
-    // --- 7. IMMUTABLE AUDIT LOGS ---
+    // --- 7. AUDIT LOGS (NO EDITS; SUPER ADMIN MAY CLEAN UP) ---
     match /audit_logs/{logId} {
       allow get: if isSignedIn() && isValidId(logId) && isAdmin();
-      allow list: if isSignedIn() && (resource.data.actorId == request.auth.uid || isBootstrappedSuperAdmin());
+      allow list: if isSignedIn() && (resource.data.actorId == request.auth.uid || isSuperAdmin());
 
       allow create: if isSignedIn() &&
                        isValidId(logId) &&
@@ -587,7 +587,8 @@ service cloud.firestore {
                        isValidAuditLog(incoming()) &&
                        isMeteorologist();
 
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(logId) && isSuperAdmin();
     }
 
     // --- 8. PUBLIC APP RELEASE, LIVE CONTROL & KILL-SWITCH CONFIG ---

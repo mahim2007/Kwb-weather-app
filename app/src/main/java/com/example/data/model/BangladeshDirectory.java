@@ -190,13 +190,13 @@ public final class BangladeshDirectory {
 
     private static final List<DivisionInfo> DIVISIONS = new ArrayList<>();
     static {
+        DIVISIONS.add(new DivisionInfo("Rangpur", "রংপুর"));
         DIVISIONS.add(new DivisionInfo("Dhaka", "ঢাকা"));
         DIVISIONS.add(new DivisionInfo("Chattogram", "চট্টগ্রাম"));
         DIVISIONS.add(new DivisionInfo("Rajshahi", "রাজশাহী"));
         DIVISIONS.add(new DivisionInfo("Khulna", "খুলনা"));
         DIVISIONS.add(new DivisionInfo("Barishal", "বরিশাল"));
         DIVISIONS.add(new DivisionInfo("Sylhet", "সিলেট"));
-        DIVISIONS.add(new DivisionInfo("Rangpur", "রংপুর"));
         DIVISIONS.add(new DivisionInfo("Mymensingh", "ময়মনসিংহ"));
     }
 

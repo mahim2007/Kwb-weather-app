@@ -277,6 +277,8 @@ public class FirestoreRepository {
                         CloudModels.UserProfileRecord rec = d.toObject(CloudModels.UserProfileRecord.class,
                                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
                         if (rec != null) {
+                            rec.createdAt = d.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            rec.updatedAt = d.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
                             list.add(rec);
                         }
                     }
@@ -604,6 +606,8 @@ public class FirestoreRepository {
                         CloudModels.WeatherAlertItem a = d.toObject(CloudModels.WeatherAlertItem.class,
                                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
                         if (a != null) {
+                            a.createdAt = d.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            a.updatedAt = d.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
                             a.automated = false;
                             if (a.createdAt != null) a.issuedAtMillis = a.createdAt.toDate().getTime();
                             list.add(a);
@@ -702,10 +706,19 @@ public class FirestoreRepository {
             for (DocumentSnapshot d : snaps.getDocuments()) {
                 CloudModels.CommunityReport r = d.toObject(CloudModels.CommunityReport.class,
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
-                if (r != null && (includePendingForAdmin || r.expiresAtMillis == 0L || r.expiresAtMillis > now)) {
-                    list.add(r);
+                if (r != null) {
+                    r.createdAt = d.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                    r.updatedAt = d.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                    if (includePendingForAdmin || r.expiresAtMillis == 0L || r.expiresAtMillis > now) {
+                        list.add(r);
+                    }
                 }
             }
+            list.sort((a, b) -> {
+                long ta = a.createdAt != null ? a.createdAt.toDate().getTime() : 0L;
+                long tb = b.createdAt != null ? b.createdAt.toDate().getTime() : 0L;
+                return Long.compare(tb, ta);
+            });
             if (!includePendingForAdmin) {
                 cachedReports = new ArrayList<>(list);
                 cachedReportsAt = System.currentTimeMillis();
@@ -734,7 +747,11 @@ public class FirestoreRepository {
                     for (DocumentSnapshot d : snaps.getDocuments()) {
                         CloudModels.CommunityReport r = d.toObject(CloudModels.CommunityReport.class,
                                 DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
-                        if (r != null) list.add(r);
+                        if (r != null) {
+                            r.createdAt = d.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            r.updatedAt = d.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            list.add(r);
+                        }
                     }
                     callback.onSuccess(list);
                 })
@@ -814,6 +831,37 @@ public class FirestoreRepository {
                     FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
                     callback.onError("Moderation update failed.");
                 });
+    }
+
+    public void deleteCommunityReport(String reportId, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        if (reportId == null || reportId.trim().isEmpty()) { callback.onError("Invalid report ID."); return; }
+        String path = "weather_reports/" + reportId;
+        db.collection("weather_reports").document(reportId).delete()
+                .addOnSuccessListener(v -> {
+                    invalidatePublicCaches();
+                    callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.DELETE, path);
+                    callback.onError("Failed to delete report.");
+                });
+    }
+
+    public void deleteAllCommunityReports(List<String> reportIds, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        if (reportIds == null || reportIds.isEmpty()) { callback.onSuccess(null); return; }
+        deleteDocumentsInBatches("weather_reports", reportIds, 0, new Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                invalidatePublicCaches();
+                callback.onSuccess(null);
+            }
+            @Override
+            public void onError(String message) {
+                callback.onError(message);
+            }
+        });
     }
 
     // --- ADMIN ROLES, API CONFIG & AUDIT LOGS ---
@@ -920,13 +968,66 @@ public class FirestoreRepository {
             for (DocumentSnapshot d : snaps.getDocuments()) {
                 CloudModels.AuditLogEntry e = d.toObject(CloudModels.AuditLogEntry.class,
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
-                if (e != null) list.add(e);
+                if (e != null) {
+                    e.createdAt = d.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                    list.add(e);
+                }
             }
+            list.sort((a, b) -> {
+                long ta = a.createdAt != null ? a.createdAt.toDate().getTime() : 0L;
+                long tb = b.createdAt != null ? b.createdAt.toDate().getTime() : 0L;
+                return Long.compare(tb, ta);
+            });
             callback.onSuccess(list);
         }).addOnFailureListener(e -> {
             FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
             callback.onError("Unable to load audit logs.");
         });
+    }
+
+    public void deleteAuditLog(String logId, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        if (logId == null || logId.trim().isEmpty()) { callback.onError("Invalid audit log ID."); return; }
+        String path = "audit_logs/" + logId;
+        db.collection("audit_logs").document(logId).delete()
+                .addOnSuccessListener(v -> callback.onSuccess(null))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.DELETE, path);
+                    callback.onError("Unable to delete audit log (Super Admin required).");
+                });
+    }
+
+    public void deleteAllAuditLogs(List<String> logIds, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        if (logIds == null || logIds.isEmpty()) { callback.onSuccess(null); return; }
+        deleteDocumentsInBatches("audit_logs", logIds, 0, callback);
+    }
+
+    private void deleteDocumentsInBatches(String collection, List<String> ids, int startIndex, Callback<Void> callback) {
+        if (startIndex >= ids.size()) {
+            callback.onSuccess(null);
+            return;
+        }
+        int end = Math.min(ids.size(), startIndex + 450);
+        com.google.firebase.firestore.WriteBatch batch = db.batch();
+        int queued = 0;
+        for (int i = startIndex; i < end; i++) {
+            String docId = ids.get(i);
+            if (docId != null && !docId.trim().isEmpty()) {
+                batch.delete(db.collection(collection).document(docId));
+                queued++;
+            }
+        }
+        if (queued == 0) {
+            deleteDocumentsInBatches(collection, ids, end, callback);
+            return;
+        }
+        batch.commit()
+                .addOnSuccessListener(v -> deleteDocumentsInBatches(collection, ids, end, callback))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.DELETE, collection);
+                    callback.onError("Bulk delete failed (Super Admin required).");
+                });
     }
 
     public void writeAuditLog(String action, String targetCollection, String targetId, String details) {

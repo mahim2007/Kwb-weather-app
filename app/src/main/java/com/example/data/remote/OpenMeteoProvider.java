@@ -54,14 +54,22 @@ public class OpenMeteoProvider implements WeatherProvider {
     private final AtomicInteger errorCount = new AtomicInteger(0);
     private volatile String lastError = "None";
 
+    private final java.util.concurrent.ExecutorService parallelPool =
+            java.util.concurrent.Executors.newFixedThreadPool(2);
+
     public OpenMeteoProvider() {
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
         logging.setLevel(HttpLoggingInterceptor.Level.BASIC);
 
         OkHttpClient client = new OkHttpClient.Builder()
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(20, TimeUnit.SECONDS)
+                .connectTimeout(8, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .writeTimeout(8, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(true)
+                .addInterceptor(chain -> chain.proceed(
+                        chain.request().newBuilder()
+                                .header("Cache-Control", "no-cache")
+                                .build()))
                 .addInterceptor(logging)
                 .build();
 
@@ -99,31 +107,39 @@ public class OpenMeteoProvider implements WeatherProvider {
     public WeatherSnapshot fetchForecast(String locationName, String adminArea, String country, double lat, double lon) throws IOException {
         IOException lastEx = null;
         for (int attempt = 0; attempt < 2; attempt++) {
+            java.util.concurrent.Future<WeatherApiModels.AirQualityResponse> aqiFuture = parallelPool.submit(() -> {
+                try {
+                    Response<WeatherApiModels.AirQualityResponse> aqiCall = airQualityApi
+                            .getAirQuality(lat, lon, AQI_PARAMS, "auto")
+                            .execute();
+                    return aqiCall.isSuccessful() ? aqiCall.body() : null;
+                } catch (Exception ignored) {
+                    return null;
+                }
+            });
             try {
                 Response<WeatherApiModels.OpenMeteoForecastResponse> resp = forecastApi
                         .getForecast(lat, lon, CURRENT_PARAMS, HOURLY_PARAMS, DAILY_PARAMS, 14, "auto")
                         .execute();
 
                 if (!resp.isSuccessful() || resp.body() == null || resp.body().current == null) {
+                    aqiFuture.cancel(true);
                     throw new IOException("Weather service unavailable (HTTP " + resp.code() + ")");
                 }
 
                 WeatherApiModels.AirQualityResponse aqiResp = null;
                 try {
-                    Response<WeatherApiModels.AirQualityResponse> aqiCall = airQualityApi
-                            .getAirQuality(lat, lon, AQI_PARAMS, "auto")
-                            .execute();
-                    if (aqiCall.isSuccessful()) {
-                        aqiResp = aqiCall.body();
-                    }
+                    // AQI ran in parallel; wait briefly so refresh finishes quickly
+                    aqiResp = aqiFuture.get(1200L, TimeUnit.MILLISECONDS);
                 } catch (Exception ignored) {
-                    // Air quality is optional; do not fail primary weather forecast
+                    aqiFuture.cancel(true);
                 }
 
                 WeatherSnapshot snapshot = mapToSnapshot(locationName, adminArea, country, lat, lon, resp.body(), aqiResp);
                 lastSuccessMillis.set(System.currentTimeMillis());
                 return snapshot;
             } catch (IOException ex) {
+                aqiFuture.cancel(true);
                 lastEx = ex;
                 errorCount.incrementAndGet();
                 lastError = ex.getMessage() != null ? ex.getMessage() : "Network error";

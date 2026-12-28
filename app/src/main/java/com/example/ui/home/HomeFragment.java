@@ -201,13 +201,8 @@ public class HomeFragment extends Fragment {
             }
         });
         binding.cardHubTravel.setOnClickListener(v -> startActivity(new Intent(requireContext(), TravelWeatherActivity.class)));
-        binding.cardHubSeedNursery.setOnClickListener(v -> {
-            if (CloudLiveConfigManager.getCurrentConfig(requireContext()).seedNurseryEnabled) {
-                startActivity(new Intent(requireContext(), SeedNurseryActivity.class));
-            } else {
-                showFeatureUnderDevelopmentDialog(getString(R.string.feature_seed_nursery));
-            }
-        });
+        binding.cardHubSeedNursery.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), SeedNurseryActivity.class)));
         binding.cardHubCompare.setOnClickListener(v -> startActivity(new Intent(requireContext(), WeatherComparisonActivity.class)));
         binding.cardHubCalendar.setOnClickListener(v -> startActivity(new Intent(requireContext(), WeatherCalendarActivity.class)));
         binding.cardHubRadar.setOnClickListener(v -> {
@@ -322,8 +317,8 @@ public class HomeFragment extends Fragment {
         binding.badgeCommunityLock.setVisibility(cfg.communityReportsEnabled ? View.GONE : View.VISIBLE);
         binding.flCommunityIconBox.setAlpha(cfg.communityReportsEnabled ? 1.0f : 0.72f);
 
-        binding.badgeSeedLock.setVisibility(cfg.seedNurseryEnabled ? View.GONE : View.VISIBLE);
-        binding.flSeedIconBox.setAlpha(cfg.seedNurseryEnabled ? 1.0f : 0.72f);
+        binding.badgeSeedLock.setVisibility(View.GONE);
+        binding.flSeedIconBox.setAlpha(1.0f);
     }
 
     private void showFeaturePausedDialog(@NonNull String featureName) {
@@ -421,6 +416,9 @@ public class HomeFragment extends Fragment {
                 renderWeather(state.snapshot, prefs);
                 refreshUniversalAlertBanner(prefs.isBengali());
                 binding.getRoot().post(this::refreshNotificationBellBadge);
+                if (!state.loading && state.errorMessage != null && !state.errorMessage.isEmpty() && isAdded()) {
+                    android.widget.Toast.makeText(requireContext(), state.errorMessage, android.widget.Toast.LENGTH_SHORT).show();
+                }
             } else if (!state.loading && state.errorMessage != null) {
                 binding.layoutWeatherContent.setVisibility(View.GONE);
                 binding.cardErrorState.setVisibility(View.VISIBLE);

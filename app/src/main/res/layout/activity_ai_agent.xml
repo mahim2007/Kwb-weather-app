@@ -291,21 +291,22 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:ellipsize="end"
-                            android:maxLines="1"
+                            android:lineSpacingExtra="1.5dp"
+                            android:maxLines="2"
                             android:text="@string/ai_chip_today_plan"
                             android:textColor="@color/md_on_surface"
-                            android:textSize="13.5sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
                             android:ellipsize="end"
                             android:maxLines="2"
                             android:text="@string/ai_tile_plan_sub"
                             android:textColor="@color/md_on_surface_variant"
-                            android:textSize="11.5sp" />
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -349,21 +350,22 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:ellipsize="end"
-                            android:maxLines="1"
+                            android:lineSpacingExtra="1.5dp"
+                            android:maxLines="2"
                             android:text="@string/ai_chip_rain_fog"
                             android:textColor="@color/md_on_surface"
-                            android:textSize="13.5sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
                             android:ellipsize="end"
                             android:maxLines="2"
                             android:text="@string/ai_tile_rain_sub"
                             android:textColor="@color/md_on_surface_variant"
-                            android:textSize="11.5sp" />
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -390,7 +392,7 @@
                                 android:layout_height="17dp"
                                 android:layout_gravity="center"
                                 android:contentDescription="@string/ai_chip_agri"
-                                android:src="@drawable/ic_agriculture"
+                                android:src="@drawable/ic_weather_cloud"
                                 app:tint="@color/dock_agri_fg" />
                         </FrameLayout>
 
@@ -399,25 +401,26 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:ellipsize="end"
-                            android:maxLines="1"
+                            android:lineSpacingExtra="1.5dp"
+                            android:maxLines="2"
                             android:text="@string/ai_chip_agri"
                             android:textColor="@color/md_on_surface"
-                            android:textSize="13.5sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
+                            android:layout_marginTop="3dp"
                             android:ellipsize="end"
                             android:maxLines="2"
                             android:text="@string/ai_tile_agri_sub"
                             android:textColor="@color/md_on_surface_variant"
-                            android:textSize="11.5sp" />
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Secondary Compact Quick Actions -->
+                <!-- Secondary Compact Quick Questions (Tap to fill input) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -428,21 +431,23 @@
                     <LinearLayout
                         android:id="@+id/chip_travel"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="match_parent"
                         android:layout_marginEnd="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_ai_prompt_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
+                        android:minHeight="58dp"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="12dp">
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp">
 
                         <ImageView
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:contentDescription="@string/ai_chip_travel"
-                            android:src="@drawable/ic_travel"
+                            android:src="@drawable/ic_weather_sun"
                             app:tint="@color/dock_travel_fg" />
 
                         <TextView
@@ -451,31 +456,34 @@
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
                             android:ellipsize="end"
-                            android:maxLines="1"
+                            android:lineSpacingExtra="1dp"
+                            android:maxLines="2"
                             android:text="@string/ai_chip_travel"
                             android:textColor="@color/md_on_surface"
-                            android:textSize="12.5sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:id="@+id/chip_safety"
                         android:layout_width="0dp"
-                        android:layout_height="48dp"
+                        android:layout_height="match_parent"
                         android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_ai_prompt_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
+                        android:minHeight="58dp"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="12dp">
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="10dp">
 
                         <ImageView
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:contentDescription="@string/ai_chip_safety"
-                            android:src="@drawable/ic_weather_storm"
+                            android:src="@drawable/ic_weather_rain"
                             app:tint="@color/dock_calendar_fg" />
 
                         <TextView
@@ -484,10 +492,11 @@
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
                             android:ellipsize="end"
-                            android:maxLines="1"
+                            android:lineSpacingExtra="1dp"
+                            android:maxLines="2"
                             android:text="@string/ai_chip_safety"
                             android:textColor="@color/md_on_surface"
-                            android:textSize="12.5sp"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </LinearLayout>

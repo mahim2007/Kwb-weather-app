@@ -43,22 +43,25 @@ public class AlertManagementActivity extends AppCompatActivity {
         firestore = WeatherRepository.getInstance(this).getFirestore();
         prefs = new PreferencesManager(this);
 
-        if (!firestore.isSignedIn()) { deny(); return; }
-        firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
-            @Override
-            public void onSuccess(String role) {
-                if (!FirestoreRepository.canAccessAdminPanel(role)) deny();
-                else loadActiveAlerts();
-            }
-            @Override public void onError(String message) { deny(); }
-        });
-
         binding.spinnerAlSeverity.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, SEVERITIES));
         adapter = new WeatherAdapters.SimpleCardAdapter();
         binding.rvAdminAlerts.setLayoutManager(new LinearLayoutManager(this));
         binding.rvAdminAlerts.setAdapter(adapter);
-
         binding.btnIssueAlert.setOnClickListener(v -> issueAlert());
+
+        if (!firestore.isSignedIn()) { deny(); return; }
+        firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
+            @Override
+            public void onSuccess(String role) {
+                if (isFinishing() || isDestroyed()) return;
+                if (!FirestoreRepository.canAccessAdminPanel(role)) deny();
+                else loadActiveAlerts();
+            }
+            @Override
+            public void onError(String message) {
+                if (!isFinishing() && !isDestroyed()) deny();
+            }
+        });
     }
 
     private void issueAlert() {
@@ -75,7 +78,8 @@ public class AlertManagementActivity extends AppCompatActivity {
         CloudModels.WeatherAlertItem alert = new CloudModels.WeatherAlertItem();
         alert.title = title;
         alert.alertType = "Official Bulletin";
-        alert.severity = SEVERITIES[binding.spinnerAlSeverity.getSelectedItemPosition()];
+        int selectedPos = binding.spinnerAlSeverity.getSelectedItemPosition();
+        alert.severity = (selectedPos >= 0 && selectedPos < SEVERITIES.length) ? SEVERITIES[selectedPos] : SEVERITIES[0];
         alert.location = loc;
         alert.latitude = prefs.getActiveLat();
         alert.longitude = prefs.getActiveLon();
@@ -89,6 +93,7 @@ public class AlertManagementActivity extends AppCompatActivity {
         firestore.issueOfficialAlert(alert, new FirestoreRepository.Callback<String>() {
             @Override
             public void onSuccess(String docId) {
+                if (isFinishing() || isDestroyed()) return;
                 binding.btnIssueAlert.setEnabled(true);
                 binding.etAlTitle.setText("");
                 binding.etAlDesc.setText("");
@@ -99,6 +104,7 @@ public class AlertManagementActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
                 binding.btnIssueAlert.setEnabled(true);
                 Toast.makeText(AlertManagementActivity.this, message, Toast.LENGTH_LONG).show();
             }
@@ -106,14 +112,22 @@ public class AlertManagementActivity extends AppCompatActivity {
     }
 
     private void loadActiveAlerts() {
+        firestore.invalidatePublicCaches();
         firestore.fetchActiveAlerts(new FirestoreRepository.Callback<List<CloudModels.WeatherAlertItem>>() {
             @Override
             public void onSuccess(List<CloudModels.WeatherAlertItem> list) {
+                if (isFinishing() || isDestroyed() || adapter == null) return;
                 List<WeatherAdapters.SimpleCardItem> items = new ArrayList<>();
                 if (list != null) {
                     for (CloudModels.WeatherAlertItem a : list) {
+                        if (a == null) continue;
+                        String title = a.title != null ? a.title : "";
+                        String desc = a.description != null ? a.description : "";
+                        String sev = a.severity != null ? a.severity : "ADVISORY";
+                        String loc = a.location != null ? a.location : "Bangladesh";
+                        String pub = a.publishedBy != null ? a.publishedBy : "WeatherBird";
                         items.add(new WeatherAdapters.SimpleCardItem(
-                                a.title, a.description, a.severity, a.location + " • By " + a.publishedBy,
+                                title, desc, sev, loc + " • By " + pub,
                                 "Expire Alert", null,
                                 null,
                                 () -> firestore.expireAlert(a.id, new FirestoreRepository.Callback<Void>() {
@@ -126,7 +140,12 @@ public class AlertManagementActivity extends AppCompatActivity {
                 }
                 adapter.submit(items);
             }
-            @Override public void onError(String message) {}
+            @Override
+            public void onError(String message) {
+                if (!isFinishing() && !isDestroyed() && message != null) {
+                    Toast.makeText(AlertManagementActivity.this, message, Toast.LENGTH_SHORT).show();
+                }
+            }
         });
     }
 

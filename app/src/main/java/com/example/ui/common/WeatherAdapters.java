@@ -368,22 +368,34 @@ public final class WeatherAdapters {
         public final String footer;
         public final String primaryBtnLabel;
         public final String secondaryBtnLabel;
+        public final String dangerBtnLabel;
         public final Runnable onCardClick;
         public final Runnable onPrimaryClick;
         public final Runnable onSecondaryClick;
+        public final Runnable onDangerClick;
 
         public SimpleCardItem(String title, String subtitle, String badge, String footer,
                               String primaryBtnLabel, String secondaryBtnLabel,
                               Runnable onCardClick, Runnable onPrimaryClick, Runnable onSecondaryClick) {
+            this(title, subtitle, badge, footer, primaryBtnLabel, secondaryBtnLabel, null,
+                    onCardClick, onPrimaryClick, onSecondaryClick, null);
+        }
+
+        public SimpleCardItem(String title, String subtitle, String badge, String footer,
+                              String primaryBtnLabel, String secondaryBtnLabel, String dangerBtnLabel,
+                              Runnable onCardClick, Runnable onPrimaryClick, Runnable onSecondaryClick,
+                              Runnable onDangerClick) {
             this.title = title;
             this.subtitle = subtitle;
             this.badge = badge;
             this.footer = footer;
             this.primaryBtnLabel = primaryBtnLabel;
             this.secondaryBtnLabel = secondaryBtnLabel;
+            this.dangerBtnLabel = dangerBtnLabel;
             this.onCardClick = onCardClick;
             this.onPrimaryClick = onPrimaryClick;
             this.onSecondaryClick = onSecondaryClick;
+            this.onDangerClick = onDangerClick;
         }
     }
 
@@ -422,11 +434,12 @@ public final class WeatherAdapters {
                 h.tvFooter.setVisibility(View.GONE);
             }
 
-            boolean hasActions = (item.primaryBtnLabel != null && !item.primaryBtnLabel.isEmpty())
-                    || (item.secondaryBtnLabel != null && !item.secondaryBtnLabel.isEmpty());
-            h.layoutActions.setVisibility(hasActions ? View.VISIBLE : View.GONE);
+            boolean hasPrimary = item.primaryBtnLabel != null && !item.primaryBtnLabel.isEmpty();
+            boolean hasSecondary = item.secondaryBtnLabel != null && !item.secondaryBtnLabel.isEmpty();
+            boolean hasDanger = item.dangerBtnLabel != null && !item.dangerBtnLabel.isEmpty();
+            h.layoutActions.setVisibility((hasPrimary || hasSecondary || hasDanger) ? View.VISIBLE : View.GONE);
 
-            if (item.primaryBtnLabel != null && !item.primaryBtnLabel.isEmpty()) {
+            if (hasPrimary) {
                 h.btnPrimary.setVisibility(View.VISIBLE);
                 h.btnPrimary.setText(item.primaryBtnLabel);
                 h.btnPrimary.setOnClickListener(v -> { if (item.onPrimaryClick != null) item.onPrimaryClick.run(); });
@@ -434,12 +447,22 @@ public final class WeatherAdapters {
                 h.btnPrimary.setVisibility(View.GONE);
             }
 
-            if (item.secondaryBtnLabel != null && !item.secondaryBtnLabel.isEmpty()) {
+            if (hasSecondary) {
                 h.btnSecondary.setVisibility(View.VISIBLE);
                 h.btnSecondary.setText(item.secondaryBtnLabel);
                 h.btnSecondary.setOnClickListener(v -> { if (item.onSecondaryClick != null) item.onSecondaryClick.run(); });
             } else {
                 h.btnSecondary.setVisibility(View.GONE);
+            }
+
+            if (h.btnDanger != null) {
+                if (hasDanger) {
+                    h.btnDanger.setVisibility(View.VISIBLE);
+                    h.btnDanger.setText(item.dangerBtnLabel);
+                    h.btnDanger.setOnClickListener(v -> { if (item.onDangerClick != null) item.onDangerClick.run(); });
+                } else {
+                    h.btnDanger.setVisibility(View.GONE);
+                }
             }
 
             h.cardRoot.setOnClickListener(v -> { if (item.onCardClick != null) item.onCardClick.run(); });
@@ -451,7 +474,7 @@ public final class WeatherAdapters {
             final MaterialCardView cardRoot;
             final TextView tvTitle, tvSubtitle, tvBadge, tvFooter;
             final View layoutActions;
-            final MaterialButton btnPrimary, btnSecondary;
+            final MaterialButton btnPrimary, btnSecondary, btnDanger;
             VH(View v) {
                 super(v);
                 cardRoot = v.findViewById(R.id.card_item_root);
@@ -462,6 +485,7 @@ public final class WeatherAdapters {
                 layoutActions = v.findViewById(R.id.layout_item_actions);
                 btnPrimary = v.findViewById(R.id.btn_item_primary);
                 btnSecondary = v.findViewById(R.id.btn_item_secondary);
+                btnDanger = v.findViewById(R.id.btn_item_danger);
             }
         }
     }

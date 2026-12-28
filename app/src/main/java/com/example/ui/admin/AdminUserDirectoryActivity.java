@@ -26,6 +26,7 @@ import com.example.data.repository.WeatherRepository;
 import com.example.databinding.ActivityAdminUserDirectoryBinding;
 import com.example.databinding.ItemAdminUserCardBinding;
 import com.example.ui.common.UiInsetsHelper;
+import com.example.util.BangladeshDistrictNormalizer;
 import com.google.android.material.chip.Chip;
 
 import java.io.OutputStream;
@@ -42,10 +43,10 @@ import java.util.Map;
 /**
  * Super Admin User Database (CRM) screen:
  * - Lists registered Kaktarua users from Cloud Firestore (/users)
- * - Live search by name, phone, email, or district/division
- * - Dynamic district/location filter chips + occupation chips + Phone-Only toggle
- * - 1-tap Call (ACTION_DIAL, zero CALL_PHONE permission), WhatsApp, and SMS outreach
- * - 1-tap UTF-8 BOM CSV export via Android Storage Access Framework (zero storage permissions)
+ * - Normalizes district variations & homonymous upazilas (e.g., Pirganj in Thakurgaon vs Rangpur)
+ *   into Bangladesh's canonical 64 districts
+ * - Live search by name, phone, email, upazila/area, or canonical district/division
+ * - Clean UTF-8 BOM CSV export formatted safely for Excel & Google Sheets (zero formula/scientific notation bugs)
  */
 public class AdminUserDirectoryActivity extends AppCompatActivity {
 
@@ -124,7 +125,7 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
 
             @Override
             public void onError(String message) {
-                denyAccess();
+                if (!isFinishing() && !isDestroyed()) denyAccess();
             }
         });
     }
@@ -198,14 +199,24 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
         });
     }
 
+    private static BangladeshDistrictNormalizer.NormalizedLocation normalizeUserLocation(
+            @NonNull CloudModels.UserProfileRecord u) {
+        return BangladeshDistrictNormalizer.resolve(
+                u.locationName, u.adminArea, u.latitude, u.longitude);
+    }
+
     private void rebuildDistrictChips() {
         binding.chipGroupDistricts.removeAllViews();
 
         Map<String, Integer> districtCounts = new HashMap<>();
+        Map<String, String> districtLabelBn = new HashMap<>();
         for (CloudModels.UserProfileRecord u : allUsers) {
-            String loc = safeTrim(u.locationName);
-            if (!loc.isEmpty()) {
-                districtCounts.put(loc, districtCounts.getOrDefault(loc, 0) + 1);
+            BangladeshDistrictNormalizer.NormalizedLocation norm = normalizeUserLocation(u);
+            if (!norm.districtEn.isEmpty()) {
+                districtCounts.put(norm.districtEn, districtCounts.getOrDefault(norm.districtEn, 0) + 1);
+                if (!norm.districtBn.isEmpty()) {
+                    districtLabelBn.put(norm.districtEn, norm.districtBn);
+                }
             }
         }
 
@@ -222,8 +233,12 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
                 + " (" + allUsers.size() + ")", FILTER_ALL);
         binding.chipGroupDistricts.addView(allChip);
 
+        boolean isBn = prefs.isBengali();
         for (Map.Entry<String, Integer> entry : sorted) {
-            Chip chip = createDistrictChip(entry.getKey() + " (" + entry.getValue() + ")", entry.getKey());
+            String keyEn = entry.getKey();
+            String display = (isBn && districtLabelBn.containsKey(keyEn))
+                    ? districtLabelBn.get(keyEn) : keyEn;
+            Chip chip = createDistrictChip(display + " (" + entry.getValue() + ")", keyEn);
             binding.chipGroupDistricts.addView(chip);
         }
     }
@@ -261,9 +276,10 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
                 if (!selectedOccupation.equals(occ)) continue;
             }
 
+            BangladeshDistrictNormalizer.NormalizedLocation norm = normalizeUserLocation(u);
+
             if (!FILTER_ALL.equals(selectedDistrict)) {
-                String loc = safeTrim(u.locationName);
-                if (!selectedDistrict.equalsIgnoreCase(loc)) continue;
+                if (!selectedDistrict.equalsIgnoreCase(norm.districtEn)) continue;
             }
 
             if (!searchQuery.isEmpty()) {
@@ -271,7 +287,12 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
                         + safeTrim(u.phoneNumber) + " "
                         + safeTrim(u.email) + " "
                         + safeTrim(u.locationName) + " "
-                        + safeTrim(u.adminArea)).toLowerCase(Locale.ROOT);
+                        + safeTrim(u.adminArea) + " "
+                        + norm.districtEn + " "
+                        + norm.districtBn + " "
+                        + norm.areaName + " "
+                        + norm.divisionEn + " "
+                        + norm.divisionBn).toLowerCase(Locale.ROOT);
                 if (!haystack.contains(searchQuery)) continue;
             }
 
@@ -297,36 +318,44 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
     }
 
     private void writeCsvToUri(@NonNull Uri uri) {
-        try (OutputStream os = getContentResolver().openOutputStream(uri);
-             OutputStreamWriter writer = new OutputStreamWriter(os, StandardCharsets.UTF_8)) {
-            // UTF-8 BOM ensures Excel opens Bengali names & districts cleanly without Mojibake
-            writer.write('\uFEFF');
-            writer.write("Name,Phone,PhoneSource,Email,Occupation,District,Division,Country,Latitude,Longitude,OutreachConsent,Language,AppVersion,LastUpdated\r\n");
-
-            SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
-            for (CloudModels.UserProfileRecord u : filteredUsers) {
-                String updated = u.updatedAt != null ? df.format(u.updatedAt.toDate()) : "";
-                String latStr = u.latitude != null ? String.format(Locale.US, "%.5f", u.latitude) : "";
-                String lonStr = u.longitude != null ? String.format(Locale.US, "%.5f", u.longitude) : "";
-                String consentStr = Boolean.TRUE.equals(u.outreachConsent) ? "Yes" : "No";
-
-                writer.write(csvCell(u.displayName)); writer.write(',');
-                writer.write(csvCell(u.phoneNumber)); writer.write(',');
-                writer.write(csvCell(u.phoneSource)); writer.write(',');
-                writer.write(csvCell(u.email)); writer.write(',');
-                writer.write(csvCell(u.occupation)); writer.write(',');
-                writer.write(csvCell(u.locationName)); writer.write(',');
-                writer.write(csvCell(u.adminArea)); writer.write(',');
-                writer.write(csvCell(u.country)); writer.write(',');
-                writer.write(csvCell(latStr)); writer.write(',');
-                writer.write(csvCell(lonStr)); writer.write(',');
-                writer.write(csvCell(consentStr)); writer.write(',');
-                writer.write(csvCell(u.language)); writer.write(',');
-                writer.write(csvCell(u.appVersion)); writer.write(',');
-                writer.write(csvCell(updated));
-                writer.write("\r\n");
+        try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+            if (os == null) {
+                Toast.makeText(this, "CSV export failed: cannot open file.", Toast.LENGTH_LONG).show();
+                return;
             }
-            writer.flush();
+            // Write exact UTF-8 BOM raw bytes so Excel & Google Sheets open Bengali text cleanly without mojibake
+            os.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
+            try (OutputStreamWriter writer = new OutputStreamWriter(os, StandardCharsets.UTF_8)) {
+                writer.write("Name,Phone,PhoneStatus,Email,Occupation,District,Area,Division,Country,OutreachConsent,Language,AppVersion,LastUpdated\r\n");
+
+                SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
+                for (CloudModels.UserProfileRecord u : filteredUsers) {
+                    BangladeshDistrictNormalizer.NormalizedLocation norm = normalizeUserLocation(u);
+                    String updated = u.updatedAt != null ? df.format(u.updatedAt.toDate()) : "";
+                    String consentStr = Boolean.TRUE.equals(u.outreachConsent) ? "Yes" : "No";
+                    String cleanPhone = formatExcelSafePhone(u.phoneNumber);
+                    String phoneStatus = formatPhoneStatusCsv(u.phoneNumber, u.phoneSource);
+                    String occCsv = formatOccupationCsv(u.occupation);
+                    String langCsv = "en".equalsIgnoreCase(u.language) ? "English" : "Bangla";
+                    String countryCsv = !safeTrim(u.country).isEmpty() ? safeTrim(u.country) : "Bangladesh";
+
+                    writer.write(csvCell(u.displayName)); writer.write(',');
+                    writer.write(csvCell(cleanPhone)); writer.write(',');
+                    writer.write(csvCell(phoneStatus)); writer.write(',');
+                    writer.write(csvCell(u.email)); writer.write(',');
+                    writer.write(csvCell(occCsv)); writer.write(',');
+                    writer.write(csvCell(norm.districtEn)); writer.write(',');
+                    writer.write(csvCell(norm.areaName)); writer.write(',');
+                    writer.write(csvCell(norm.divisionEn)); writer.write(',');
+                    writer.write(csvCell(countryCsv)); writer.write(',');
+                    writer.write(csvCell(consentStr)); writer.write(',');
+                    writer.write(csvCell(langCsv)); writer.write(',');
+                    writer.write(csvCell(u.appVersion)); writer.write(',');
+                    writer.write(csvCell(updated));
+                    writer.write("\r\n");
+                }
+                writer.flush();
+            }
             Toast.makeText(this, getString(R.string.admin_directory_export_success, filteredUsers.size()),
                     Toast.LENGTH_LONG).show();
         } catch (Exception e) {
@@ -334,10 +363,44 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Formats phone numbers without a leading '+' and with clean spacing/hyphen so Excel
+     * renders them as plain text (never turning +88017... into 8.8017E+12 or #NAME?).
+     */
+    private static String formatExcelSafePhone(String raw) {
+        String trimmed = safeTrim(raw);
+        if (trimmed.isEmpty()) return "";
+        String digits = trimmed.replaceAll("[^0-9]", "");
+        if (digits.startsWith("01") && digits.length() == 11) {
+            return "880 " + digits.substring(1, 5) + "-" + digits.substring(5);
+        }
+        if (digits.startsWith("8801") && digits.length() == 13) {
+            return "880 " + digits.substring(3, 7) + "-" + digits.substring(7);
+        }
+        if (!digits.isEmpty() && digits.length() >= 8) {
+            return digits.substring(0, 3) + " " + digits.substring(3);
+        }
+        return trimmed.replace("+", "");
+    }
+
+    private static String formatPhoneStatusCsv(String phone, String source) {
+        if (safeTrim(phone).isEmpty()) return "Not Provided";
+        if ("GOOGLE_HINT".equals(source)) return "Verified (SIM)";
+        if ("MANUAL_FALLBACK".equals(source)) return "Manual Entry";
+        return "Provided";
+    }
+
+    private static String formatOccupationCsv(String occ) {
+        if ("FARMER".equals(occ)) return "Farmer";
+        if ("BUSINESS".equals(occ)) return "Business";
+        if ("GENERAL".equals(occ)) return "General";
+        return "Not Specified";
+    }
+
     private String csvCell(String raw) {
         String s = raw != null ? raw.replace("\r", " ").replace("\n", " ").trim() : "";
-        // Neutralize spreadsheet formula injection (=, +, -, @) except standard phone numbers with leading '+'
-        if (!s.isEmpty() && (s.startsWith("=") || s.startsWith("@"))) {
+        // Neutralize CSV formula injection (=, +, -, @) for safe opening in Excel/Sheets
+        if (!s.isEmpty() && (s.startsWith("=") || s.startsWith("+") || s.startsWith("-") || s.startsWith("@"))) {
             s = "'" + s;
         }
         return "\"" + s.replace("\"", "\"\"") + "\"";
@@ -446,7 +509,7 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
                 String srcTag = "GOOGLE_HINT".equals(u.phoneSource)
                         ? (isBn ? " • সিম যাচাইকৃত" : " • SIM Verified")
                         : ("MANUAL_FALLBACK".equals(u.phoneSource)
-                        ? (isBn ? " • নম্বর যুক্ত" : " • Fallback Entry") : "");
+                        ? (isBn ? " • নম্বর যুক্ত" : " • Manual Entry") : "");
                 h.b.tvUserPhone.setText(phone + srcTag);
                 h.b.layoutOutreachActions.setVisibility(View.VISIBLE);
                 h.b.btnUserCall.setOnClickListener(v -> listener.onCall(u));
@@ -457,10 +520,23 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
                 h.b.layoutOutreachActions.setVisibility(View.GONE);
             }
 
-            String loc = safeTrim(u.locationName);
-            String div = safeTrim(u.adminArea);
-            String locLine = !loc.isEmpty() && !div.isEmpty() ? (loc + ", " + div)
-                    : (!loc.isEmpty() ? loc : (isBn ? "লোকেশন এখনো সিঙ্ক হয়নি" : "Location not synced yet"));
+            BangladeshDistrictNormalizer.NormalizedLocation norm = normalizeUserLocation(u);
+            String districtDisplay = isBn && !norm.districtBn.isEmpty() ? norm.districtBn : norm.districtEn;
+            String divDisplay = isBn && !norm.divisionBn.isEmpty() ? norm.divisionBn : norm.divisionEn;
+            String locLine;
+            if (!districtDisplay.isEmpty()) {
+                StringBuilder sb = new StringBuilder();
+                if (!norm.areaName.isEmpty()) {
+                    sb.append(norm.areaName).append(", ");
+                }
+                sb.append(districtDisplay);
+                if (!divDisplay.isEmpty()) {
+                    sb.append(" • ").append(divDisplay);
+                }
+                locLine = sb.toString();
+            } else {
+                locLine = isBn ? "লোকেশন এখনো সিঙ্ক হয়নি" : "Location not synced yet";
+            }
             if (u.latitude != null && u.longitude != null) {
                 locLine += String.format(Locale.US, " (%.3f, %.3f)", u.latitude, u.longitude);
             }

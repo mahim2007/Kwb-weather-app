@@ -148,4 +148,28 @@
     <color name="onboarding_emblem_start">#E0F2FE</color>
     <color name="onboarding_emblem_end">#F0F9FF</color>
     <color name="onboarding_emblem_stroke">#BAE6FD</color>
+
+    <!-- Kaktarua Store Glassmorphism Tokens (Light) -->
+    <color name="store_canvas_top">#D2EAFF</color>
+    <color name="store_canvas_mid">#E3F6F1</color>
+    <color name="store_canvas_bottom">#F5F9FE</color>
+    <color name="store_orb_primary">#4D38BDF8</color>
+    <color name="store_orb_emerald">#3D10B981</color>
+    <color name="store_glass_card_bg">#D4FFFFFF</color>
+    <color name="store_glass_card_strong">#EBFFFFFF</color>
+    <color name="store_glass_stroke">#F2FFFFFF</color>
+    <color name="store_glass_divider">#DCE8F2</color>
+    <color name="store_glass_pill_bg">#C7FFFFFF</color>
+    <color name="store_glass_badge_bg">#E0FFFFFF</color>
+    <color name="store_glass_badge_text">#0F172A</color>
+    <color name="store_accent_emerald">#0F766E</color>
+    <color name="store_accent_emerald_soft">#CCFBF1</color>
+    <color name="store_price_text">#0B5D56</color>
+    <color name="store_rating_amber">#D97706</color>
+    <color name="store_stockout_pill_bg">#EBFFF1F2</color>
+    <color name="store_stockout_pill_stroke">#FECDD3</color>
+    <color name="store_stockout_pill_text">#BE123C</color>
+    <color name="store_stockout_btn_bg">#CCF1F5F9</color>
+    <color name="store_stockout_btn_stroke">#CBD5E1</color>
+    <color name="store_stockout_btn_text">#64748B</color>
 </resources>

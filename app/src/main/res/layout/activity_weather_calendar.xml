@@ -308,36 +308,49 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
+                        android:clipToPadding="false"
                         android:scrollbars="none">
 
-                        <LinearLayout
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chip_group_cal_ai"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal">
+                            app:chipSpacingHorizontal="8dp"
+                            app:selectionRequired="true"
+                            app:singleLine="true"
+                            app:singleSelection="true">
 
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_cal_ai_general"
-                                style="@style/Widget.Material3.Chip.Assist"
+                                style="@style/Widget.Material3.Chip.Filter"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginEnd="6dp"
-                                android:text="@string/wb_cal_ai_chip_general" />
+                                android:checkable="true"
+                                android:checked="true"
+                                android:text="@string/wb_cal_ai_chip_general"
+                                android:textSize="12.5sp"
+                                app:checkedIconVisible="true" />
 
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_cal_ai_travel"
-                                style="@style/Widget.Material3.Chip.Assist"
+                                style="@style/Widget.Material3.Chip.Filter"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginEnd="6dp"
-                                android:text="@string/wb_cal_ai_chip_travel" />
+                                android:checkable="true"
+                                android:text="@string/wb_cal_ai_chip_travel"
+                                android:textSize="12.5sp"
+                                app:checkedIconVisible="true" />
 
                             <com.google.android.material.chip.Chip
                                 android:id="@+id/chip_cal_ai_agri"
-                                style="@style/Widget.Material3.Chip.Assist"
+                                style="@style/Widget.Material3.Chip.Filter"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/wb_cal_ai_chip_agri" />
-                        </LinearLayout>
+                                android:checkable="true"
+                                android:text="@string/wb_cal_ai_chip_agri"
+                                android:textSize="12.5sp"
+                                app:checkedIconVisible="true" />
+                        </com.google.android.material.chip.ChipGroup>
                     </HorizontalScrollView>
 
                     <com.google.android.material.button.MaterialButton

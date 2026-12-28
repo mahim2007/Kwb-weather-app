@@ -62,29 +62,30 @@ public class MainWeatherViewModel extends AndroidViewModel {
     public PreferencesManager getPrefs() { return prefs; }
     public WeatherRepository getRepository() { return repository; }
 
-    private static final long RESUME_REFRESH_INTERVAL_MS = 5 * 60 * 1000L; // 5 minutes
+    private static final long RESUME_REFRESH_INTERVAL_MS = 2 * 60 * 1000L; // 2 minutes
     private static final long CLOUD_SYNC_COOLDOWN_MS = 15 * 1000L; // Deduplicate rapid startup syncs
     private long lastCloudSyncAtMillis = 0L;
     private boolean startupFetchInFlight = false;
+    private long activeRequestToken = 0L;
 
     /**
-     * Smooth cold-start loader: renders Room cache immediately with ZERO loading spinner flash,
-     * then silently refreshes fresh weather in the background if cache is older than 5 minutes.
+     * Startup loader: immediately shows last snapshot so UI isn't blank, while ALWAYS
+     * fetching fresh live weather right away in the background.
      */
     public void loadStartupWeather() {
         loadActiveLocationWeather(false, false);
         refreshCloudDataIfSignedIn(false);
     }
 
-    /** Explicit manual pull-to-refresh or Retry button action. */
+    /** Explicit manual pull-to-refresh or Retry button action — always fetches live network data. */
     public void refreshAll() {
         loadActiveLocationWeather(true, true);
         refreshCloudDataIfSignedIn(true);
     }
 
     /**
-     * Smooth resume helper: avoids unnecessary loading spinner flashes when returning
-     * from sub-screens if fresh weather for the exact active location is already in memory.
+     * Smooth resume helper: refreshes when returning from sub-screens if data is older than 2 min
+     * or location changed.
      */
     public void loadActiveLocationWeatherIfStale() {
         if (startupFetchInFlight) {
@@ -101,7 +102,7 @@ public class MainWeatherViewModel extends AndroidViewModel {
                     && Math.abs(snap.latitude - prefs.getActiveLat()) < 0.01
                     && Math.abs(snap.longitude - prefs.getActiveLon()) < 0.01;
             long ageMs = System.currentTimeMillis() - snap.fetchedAtMillis;
-            if (sameLocation && ageMs >= 0 && ageMs < RESUME_REFRESH_INTERVAL_MS) {
+            if (sameLocation && !snap.fromCache && ageMs >= 0 && ageMs < RESUME_REFRESH_INTERVAL_MS) {
                 return;
             }
         }
@@ -115,6 +116,7 @@ public class MainWeatherViewModel extends AndroidViewModel {
     private void loadActiveLocationWeather(boolean showSpinner, boolean forceNetwork) {
         WeatherUiState current = weatherState.getValue();
         WeatherSnapshot existingSnapshot = current != null ? current.snapshot : null;
+        final long requestToken = ++activeRequestToken;
         startupFetchInFlight = true;
 
         if (showSpinner || existingSnapshot == null) {
@@ -131,7 +133,7 @@ public class MainWeatherViewModel extends AndroidViewModel {
                 new WeatherRepository.CacheFirstWeatherCallback() {
                     @Override
                     public void onCacheHit(WeatherSnapshot cached, boolean willRefreshInBackground) {
-                        // Show cached snapshot immediately with spinner OFF for instant launch feel
+                        if (requestToken != activeRequestToken || forceNetwork) return;
                         if (!willRefreshInBackground) {
                             startupFetchInFlight = false;
                         }
@@ -142,6 +144,7 @@ public class MainWeatherViewModel extends AndroidViewModel {
 
                     @Override
                     public void onFreshSuccess(WeatherSnapshot data) {
+                        if (requestToken != activeRequestToken) return;
                         startupFetchInFlight = false;
                         weatherState.setValue(new WeatherUiState(false, data, null));
                         automatedAlerts = AutomatedAlertEngine.evaluate(data, prefs.isBengali());
@@ -150,6 +153,7 @@ public class MainWeatherViewModel extends AndroidViewModel {
 
                     @Override
                     public void onError(String message) {
+                        if (requestToken != activeRequestToken) return;
                         startupFetchInFlight = false;
                         WeatherUiState latest = weatherState.getValue();
                         WeatherSnapshot keepSnap = latest != null && latest.snapshot != null

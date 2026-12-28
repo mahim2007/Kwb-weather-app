@@ -291,13 +291,17 @@ public final class DeviceLocationHelper {
                 if (list != null && !list.isEmpty()) {
                     Address a = list.get(0);
                     if (a.getLocality() != null && !a.getLocality().trim().isEmpty()) {
-                        name = a.getLocality().trim();
+                        name = BangladeshDistrictNormalizer.stripLocationSuffix(a.getLocality().trim());
                     } else if (a.getSubAdminArea() != null && !a.getSubAdminArea().trim().isEmpty()) {
-                        name = a.getSubAdminArea().trim();
+                        name = BangladeshDistrictNormalizer.stripLocationSuffix(a.getSubAdminArea().trim());
                     } else if (a.getSubLocality() != null && !a.getSubLocality().trim().isEmpty()) {
-                        name = a.getSubLocality().trim();
+                        name = BangladeshDistrictNormalizer.stripLocationSuffix(a.getSubLocality().trim());
                     }
-                    if (a.getAdminArea() != null) admin = a.getAdminArea().trim();
+                    if (a.getAdminArea() != null) {
+                        String rawAdmin = a.getAdminArea().trim();
+                        String cleanDiv = BangladeshDistrictNormalizer.cleanDivisionName(rawAdmin);
+                        admin = !cleanDiv.isEmpty() ? cleanDiv : rawAdmin;
+                    }
                     if (a.getCountryName() != null && !a.getCountryName().trim().isEmpty()) {
                         country = a.getCountryName().trim();
                     }

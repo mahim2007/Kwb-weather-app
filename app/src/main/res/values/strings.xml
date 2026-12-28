@@ -91,8 +91,8 @@
 
     <!-- KWB Weather Models Tab -->
     <string name="kwb_models_title">Weather Maps</string>
-    <string name="kwb_model_radar_1">Radar Link 1</string>
-    <string name="kwb_model_sat_1">Satellite Link 1</string>
+    <string name="kwb_model_radar_1">BAF Doppler Radar</string>
+    <string name="kwb_model_sat_1">CyclonicWX IR Satellite</string>
     <string name="kwb_model_sat_2">Live Satellite 2</string>
     <string name="kwb_model_radar_2">Radar Link 2</string>
     <string name="kwb_model_wind">Wind Radar</string>
@@ -278,11 +278,11 @@
     <string name="ai_agent_hint">Ask about rain, fog, travel, crops, or districts...</string>
     <string name="ai_agent_welcome">Assalamu Alaikum! I am Kaktarua AI Agent.\nAsk me about today\'s weather plan, fog or rain timing, travel routes, agriculture, or upload a sky photo for instant Sky Scan cloud analysis.</string>
     <string name="ai_chip_sky_scan">Sky Scan</string>
-    <string name="ai_chip_today_plan">Today\'s Plan</string>
-    <string name="ai_chip_rain_fog">Rain &amp; Fog</string>
-    <string name="ai_chip_travel">Travel Route</string>
-    <string name="ai_chip_agri">Crop Advice</string>
-    <string name="ai_chip_safety">Storm Safety</string>
+    <string name="ai_chip_today_plan">আজ আবহাওয়া কেমন থাকবে?</string>
+    <string name="ai_chip_rain_fog">Will it rain today?</string>
+    <string name="ai_chip_travel">What is the weather forecast for tomorrow?</string>
+    <string name="ai_chip_agri">আজকে বৃষ্টি হবে কি?</string>
+    <string name="ai_chip_safety">আগামীকাল বৃষ্টি হবে কি না?</string>
     <string name="ai_radar_analyze_btn">AI Analyze</string>
     <string name="ai_radar_analyzing">Analyzing live BAF radar echoes with AI...</string>
     <string name="ai_radar_result_title">Kaktarua AI Radar Analysis</string>
@@ -313,9 +313,9 @@
     <string name="ai_welcome_greeting">Assalamu Alaikum!</string>
     <string name="ai_welcome_subtitle">Ask about live weather, rain, travel, or crop advice</string>
     <string name="ai_tile_sky_sub">Analyze clouds from photo</string>
-    <string name="ai_tile_plan_sub">Outfit &amp; umbrella check</string>
-    <string name="ai_tile_rain_sub">Next 24h rain &amp; fog</string>
-    <string name="ai_tile_agri_sub">Irrigation &amp; crop care</string>
+    <string name="ai_tile_plan_sub">Tap to insert question</string>
+    <string name="ai_tile_rain_sub">Tap to insert question</string>
+    <string name="ai_tile_agri_sub">Tap to insert question</string>
     <string name="ai_signin_gate_title">Sign in for Kaktarua AI</string>
     <string name="ai_signin_gate_desc">Sign in with Google to get 20 cloud-synced AI requests per day for your account.</string>
     <string name="ai_signin_gate_btn">Sign in with Google</string>
@@ -384,31 +384,24 @@
 
     <!-- Seed & Nursery Store (WeatherBird Special Service) -->
     <string name="dock_seed_nursery">Seeds</string>
-    <string name="feature_seed_nursery">Seed &amp; Nursery Store</string>
-    <string name="seed_store_title">Seed &amp; Nursery Store</string>
-    <string name="seed_store_subtitle">Weather-matched seeds, fruit saplings &amp; rooftop plants</string>
-    <string name="seed_search_hint">Search seeds, fruit trees, flowers, or herbs...</string>
+    <string name="feature_seed_nursery">Kaktarua Store</string>
+    <string name="seed_store_title">Kaktarua Store</string>
+    <string name="seed_store_subtitle">Weather gear, hybrid seeds &amp; grafted saplings</string>
+    <string name="seed_search_hint">Search instruments, seeds, or saplings...</string>
     <string name="seed_filter_all">All</string>
-    <string name="seed_filter_best">Best Now</string>
+    <string name="seed_filter_instruments">Instruments</string>
     <string name="seed_filter_seeds">Seeds</string>
     <string name="seed_filter_saplings">Saplings</string>
-    <string name="seed_filter_rooftop">Rooftop &amp; Flowers</string>
-    <string name="seed_ai_btn">AI Planting Guide</string>
-    <string name="seed_ai_title">Kaktarua AI Nursery Advisor</string>
-    <string name="seed_ai_loading">Checking today\'s weather &amp; soil suitability for planting...</string>
-    <string name="seed_add_to_bag">Add</string>
-    <string name="seed_bag_view">View Bag</string>
-    <string name="seed_bag_title">Nursery Bag &amp; Order Slip</string>
-    <string name="seed_bag_empty">Your nursery bag is empty. Add seeds or saplings to create a planting list or order inquiry.</string>
-    <string name="seed_bag_copy">Copy List</string>
-    <string name="seed_bag_share">Share Order</string>
-    <string name="seed_bag_call">Call Nursery</string>
-    <string name="seed_bag_clear">Clear</string>
-    <string name="seed_copied_toast">Nursery order list copied</string>
-    <string name="seed_badge_ideal">Ideal Today</string>
-    <string name="seed_badge_good">Good Season</string>
-    <string name="seed_badge_care">Needs Shade/Care</string>
-    <string name="seed_weather_loading">Checking local planting weather...</string>
+    <string name="store_preview_badge">Preview Catalog • Restocking Soon</string>
+    <string name="store_preview_desc">Curated weather instruments, certified hybrid seeds &amp; grafted saplings. Online ordering opens soon.</string>
+    <string name="store_out_of_stock">Out of Stock</string>
+    <string name="store_out_of_stock_coming_soon">Out of Stock • Restocking Soon</string>
+    <string name="store_detail_order_notice">Online checkout and delivery booking will launch in an upcoming update. All items are currently listed for catalog preview.</string>
+    <string name="store_detail_highlights_title">Key Highlights &amp; Specs</string>
+    <string name="store_empty_title">No matching products</string>
+    <string name="store_empty_subtitle">Try a different keyword or select another category.</string>
+    <string name="store_items_count">%d items</string>
+    <string name="store_clear_search_desc">Clear search</string>
 
     <!-- Hourly Quick Weather Notification (Google Weather style) -->
     <string name="notif_hourly_quick_title">Hourly Quick Weather Updates</string>

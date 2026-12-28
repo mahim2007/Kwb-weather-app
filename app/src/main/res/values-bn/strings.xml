@@ -91,8 +91,8 @@
 
     <!-- KWB Weather Models Tab -->
     <string name="kwb_models_title">রাডার ও ম্যাপ</string>
-    <string name="kwb_model_radar_1">রাডার লিংক ১</string>
-    <string name="kwb_model_sat_1">স্যাটেলাইট লিংক ১</string>
+    <string name="kwb_model_radar_1">BAF ডপলার রাডার</string>
+    <string name="kwb_model_sat_1">CyclonicWX IR স্যাটেলাইট</string>
     <string name="kwb_model_sat_2">লাইভ স্যাটেলাইট লিংক ২</string>
     <string name="kwb_model_radar_2">রাডার লিংক ২</string>
     <string name="kwb_model_wind">Wind Radar</string>
@@ -278,11 +278,11 @@
     <string name="ai_agent_hint">বৃষ্টি, কুয়াশা, ভ্রমণ, ফসল বা যেকোনো জেলা সম্পর্কে জিজ্ঞাসা করুন...</string>
     <string name="ai_agent_welcome">আসসালামু আলাইকুম! আমি কাকতাড়ুয়া AI এজেন্ট।\nআজকের আবহাওয়া পরিকল্পনা, বৃষ্টি বা কুয়াশার সময়, ভ্রমণ রুট, কৃষি পরামর্শ কিংবা আকাশের ছবি তুলে মেঘ ও ঝড়ের ঝুঁকি সম্পর্কে সরাসরি জানতে পারেন।</string>
     <string name="ai_chip_sky_scan">আকাশ স্ক্যান</string>
-    <string name="ai_chip_today_plan">আজকের পরিকল্পনা</string>
-    <string name="ai_chip_rain_fog">বৃষ্টি ও কুয়াশা</string>
-    <string name="ai_chip_travel">ভ্রমণ পরামর্শ</string>
-    <string name="ai_chip_agri">কৃষি পরামর্শ</string>
-    <string name="ai_chip_safety">ঝড় ও সতর্কতা</string>
+    <string name="ai_chip_today_plan">আজ আবহাওয়া কেমন থাকবে?</string>
+    <string name="ai_chip_rain_fog">Will it rain today?</string>
+    <string name="ai_chip_travel">What is the weather forecast for tomorrow?</string>
+    <string name="ai_chip_agri">আজকে বৃষ্টি হবে কি?</string>
+    <string name="ai_chip_safety">আগামীকাল বৃষ্টি হবে কি না?</string>
     <string name="ai_radar_analyze_btn">AI বিশ্লেষণ</string>
     <string name="ai_radar_analyzing">বিএএফ রাডার চিত্র AI দিয়ে বিশ্লেষণ করা হচ্ছে...</string>
     <string name="ai_radar_result_title">কাকতাড়ুয়া AI রাডার বিশ্লেষণ</string>
@@ -313,9 +313,9 @@
     <string name="ai_welcome_greeting">আসসালামু আলাইকুম!</string>
     <string name="ai_welcome_subtitle">আবহাওয়া, বৃষ্টি, ভ্রমণ বা কৃষি বিষয়ে জিজ্ঞাসা করুন</string>
     <string name="ai_tile_sky_sub">ছবি থেকে মেঘ ও ঝড় যাচাই</string>
-    <string name="ai_tile_plan_sub">পোশাক ও ছাতার পরামর্শ</string>
-    <string name="ai_tile_rain_sub">আগামী ২৪ ঘণ্টার বৃষ্টি ও কুয়াশা</string>
-    <string name="ai_tile_agri_sub">সেচ, স্প্রে ও ফসল সুরক্ষা</string>
+    <string name="ai_tile_plan_sub">ট্যাপ করে চ্যাটবক্সে বসান</string>
+    <string name="ai_tile_rain_sub">ট্যাপ করে চ্যাটবক্সে বসান</string>
+    <string name="ai_tile_agri_sub">ট্যাপ করে চ্যাটবক্সে বসান</string>
     <string name="ai_signin_gate_title">কাকতাড়ুয়া AI ব্যবহারে সাইন ইন করুন</string>
     <string name="ai_signin_gate_desc">প্রতিটি Google অ্যাকাউন্টে প্রতিদিন ২০টি করে ক্লাউড-সিঙ্কড AI রিকোয়েস্ট পাবেন।</string>
     <string name="ai_signin_gate_btn">Google দিয়ে সাইন ইন</string>
@@ -384,31 +384,24 @@
 
     <!-- Seed & Nursery Store (WeatherBird Special Service) -->
     <string name="dock_seed_nursery">বীজ ও চারা</string>
-    <string name="feature_seed_nursery">বীজ ও নার্সারি স্টোর</string>
-    <string name="seed_store_title">বীজ ও নার্সারি স্টোর</string>
-    <string name="seed_store_subtitle">আবহাওয়া উপযোগী বীজ, ফলদ চারা ও ছাদবাগান নার্সারি</string>
-    <string name="seed_search_hint">বীজ, ফলদ চারা, ফুল বা সবজি খুঁজুন...</string>
+    <string name="feature_seed_nursery">কাকতাড়ুয়া স্টোর</string>
+    <string name="seed_store_title">কাকতাড়ুয়া স্টোর</string>
+    <string name="seed_store_subtitle">আবহাওয়া যন্ত্র, উন্নত বীজ ও কলমের চারা</string>
+    <string name="seed_search_hint">থার্মোমিটার, বীজ বা ফলজ চারা খুঁজুন...</string>
     <string name="seed_filter_all">সব</string>
-    <string name="seed_filter_best">এখন উপযোগী</string>
-    <string name="seed_filter_seeds">বীজ</string>
-    <string name="seed_filter_saplings">ফলদ চারা</string>
-    <string name="seed_filter_rooftop">ছাদবাগান ও ফুল</string>
-    <string name="seed_ai_btn">AI রোপণ পরামর্শ</string>
-    <string name="seed_ai_title">কাকতাড়ুয়া AI নার্সারি পরামর্শদাতা</string>
-    <string name="seed_ai_loading">বর্তমান আবহাওয়া অনুযায়ী বীজ ও চারা রোপণের পরামর্শ তৈরি হচ্ছে...</string>
-    <string name="seed_add_to_bag">যোগ করুন</string>
-    <string name="seed_bag_view">তালিকা দেখুন</string>
-    <string name="seed_bag_title">নার্সারি ব্যাগ ও অর্ডার স্লিপ</string>
-    <string name="seed_bag_empty">আপনার নার্সারি ব্যাগ খালি আছে। পছন্দের বীজ বা চারা যোগ করে অর্ডার তালিকা তৈরি করুন।</string>
-    <string name="seed_bag_copy">কপি করুন</string>
-    <string name="seed_bag_share">শেয়ার করুন</string>
-    <string name="seed_bag_call">কল করুন</string>
-    <string name="seed_bag_clear">খালি করুন</string>
-    <string name="seed_copied_toast">নার্সারি অর্ডার তালিকা কপি হয়েছে</string>
-    <string name="seed_badge_ideal">আজকের জন্য আদর্শ</string>
-    <string name="seed_badge_good">উপযোগী মৌসুম</string>
-    <string name="seed_badge_care">ছায়া ও যত্ন প্রয়োজন</string>
-    <string name="seed_weather_loading">স্থানীয় আবহাওয়া ও রোপণ উপযোগিতা যাচাই হচ্ছে...</string>
+    <string name="seed_filter_instruments">আবহাওয়া যন্ত্র</string>
+    <string name="seed_filter_seeds">উন্নত বীজ</string>
+    <string name="seed_filter_saplings">ফলজ চারা</string>
+    <string name="store_preview_badge">প্রিভিউ ক্যাটালগ • শীঘ্রই স্টকে আসছে</string>
+    <string name="store_preview_desc">আবহাওয়া ও কৃষি পর্যবেক্ষণের মানসম্মত যন্ত্র, হাইব্রিড বীজ ও কলমের চারা। অনলাইন অর্ডার খুব শীঘ্রই চালু হবে।</string>
+    <string name="store_out_of_stock">স্টক আউট</string>
+    <string name="store_out_of_stock_coming_soon">স্টক আউট • শীঘ্রই আসছে</string>
+    <string name="store_detail_order_notice">অনলাইন অর্ডার ও হোম ডেলিভারি সুবিধা পরবর্তী আপডেটে চালু হবে। বর্তমানে সকল পণ্য প্রিভিউ ক্যাটালগ হিসেবে প্রদর্শিত হচ্ছে।</string>
+    <string name="store_detail_highlights_title">মূল বৈশিষ্ট্য ও বিবরণ</string>
+    <string name="store_empty_title">কোনো পণ্য পাওয়া যায়নি</string>
+    <string name="store_empty_subtitle">অন্য শব্দ দিয়ে খুঁজুন অথবা ভিন্ন ক্যাটাগরি বেছে নিন।</string>
+    <string name="store_items_count">%dটি পণ্য</string>
+    <string name="store_clear_search_desc">খোঁজা মুছুন</string>
 
     <!-- Hourly Quick Weather Notification (Google Weather style) -->
     <string name="notif_hourly_quick_title">প্রতি ঘণ্টায় কুইক আবহাওয়া আপডেট</string>

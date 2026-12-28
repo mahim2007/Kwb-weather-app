@@ -387,25 +387,11 @@ public class AiAgentActivity extends AppCompatActivity {
 
         binding.btnRemoveImage.setOnClickListener(v -> clearPendingImage());
 
-        binding.chipTodayPlan.setOnClickListener(v -> sendPrompt(isBn
-                ? "আজকের আবহাওয়া অনুযায়ী আমার পোশাক, বাইরে যাওয়া ও ছাতা নেওয়া উচিত কিনা সংক্ষেপে বলুন।"
-                : "Based on today's live weather, what should I wear and should I carry an umbrella or adjust plans?"));
-
-        binding.chipRainFog.setOnClickListener(v -> sendPrompt(isBn
-                ? "আজকে কখন বৃষ্টি বা কুয়াশা থাকতে পারে এবং আকাশ কেমন থাকবে?"
-                : "When is rain or fog likely today, and how will sky conditions change over the next 24 hours?"));
-
-        binding.chipTravel.setOnClickListener(v -> sendPrompt(isBn
-                ? "আজ ভ্রমণ বা হাইওয়ে যাত্রার জন্য আবহাওয়া ও দৃষ্টিসীমা কেমন থাকবে? কোনো ঝুঁকি আছে কি?"
-                : "How are visibility, wind, and rain conditions for road or highway travel today?"));
-
-        binding.chipAgri.setOnClickListener(v -> sendPrompt(isBn
-                ? "আগামী কয়েক দিনের আবহাওয়া বিবেচনায় কৃষকদের সেচ, স্প্রে ও ফসল সুরক্ষায় কী করণীয়?"
-                : "Based on the upcoming forecast, what should local farmers do regarding irrigation, spraying, and crop care?"));
-
-        binding.chipSafety.setOnClickListener(v -> sendPrompt(isBn
-                ? "আজ কোনো কালবৈশাখী, বজ্রপাত, তাপপ্রবাহ বা দমকা হাওয়ার ঝুঁকি আছে কি? থাকলে কী সতর্কতা নেব?"
-                : "Is there any storm, lightning, heat, or high-wind risk right now, and what safety precautions should be taken?"));
+        binding.chipTodayPlan.setOnClickListener(v -> fillPromptInput(getString(R.string.ai_chip_today_plan)));
+        binding.chipRainFog.setOnClickListener(v -> fillPromptInput(getString(R.string.ai_chip_rain_fog)));
+        binding.chipAgri.setOnClickListener(v -> fillPromptInput(getString(R.string.ai_chip_agri)));
+        binding.chipTravel.setOnClickListener(v -> fillPromptInput(getString(R.string.ai_chip_travel)));
+        binding.chipSafety.setOnClickListener(v -> fillPromptInput(getString(R.string.ai_chip_safety)));
 
         binding.btnSend.setOnClickListener(v -> submitTypedPrompt());
         binding.etPrompt.setOnEditorActionListener((v, actionId, event) -> {
@@ -423,6 +409,14 @@ public class AiAgentActivity extends AppCompatActivity {
             }
             @Override public void afterTextChanged(Editable s) {}
         });
+        updateSendButtonState();
+    }
+
+    private void fillPromptInput(@NonNull String promptText) {
+        if (binding == null) return;
+        binding.etPrompt.setText(promptText);
+        binding.etPrompt.setSelection(binding.etPrompt.length());
+        binding.etPrompt.requestFocus();
         updateSendButtonState();
     }
 

@@ -34,6 +34,7 @@ public class WeatherCalendarActivity extends AppCompatActivity {
 
     private String selectedIsoDate = "";
     private String selectedDateContext = "";
+    private String selectedAiFocus = "GENERAL";
     private int activeAiRequestSeq = 0;
 
     @Override
@@ -54,10 +55,22 @@ public class WeatherCalendarActivity extends AppCompatActivity {
                 + " • " + prefs.getActiveLocationName());
         binding.tvCalDetails.setText(isBn ? "আবহাওয়ার তথ্য লোড হচ্ছে..." : "Loading weather data...");
 
-        binding.btnCalAiAnalyze.setOnClickListener(v -> requestCalendarAiAdvice("GENERAL"));
-        binding.chipCalAiGeneral.setOnClickListener(v -> requestCalendarAiAdvice("GENERAL"));
-        binding.chipCalAiTravel.setOnClickListener(v -> requestCalendarAiAdvice("TRAVEL"));
-        binding.chipCalAiAgri.setOnClickListener(v -> requestCalendarAiAdvice("AGRI"));
+        binding.chipGroupCalAi.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds == null || checkedIds.isEmpty()) {
+                selectedAiFocus = "GENERAL";
+                return;
+            }
+            int checkedId = checkedIds.get(0);
+            if (checkedId == R.id.chip_cal_ai_travel) {
+                selectedAiFocus = "TRAVEL";
+            } else if (checkedId == R.id.chip_cal_ai_agri) {
+                selectedAiFocus = "AGRI";
+            } else {
+                selectedAiFocus = "GENERAL";
+            }
+        });
+
+        binding.btnCalAiAnalyze.setOnClickListener(v -> requestCalendarAiAdvice(selectedAiFocus));
 
         repository.loadWeather(
                 prefs.getActiveLocationName(),

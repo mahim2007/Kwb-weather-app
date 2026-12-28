@@ -117,10 +117,12 @@ public class WeatherRepository {
     }
 
     /**
-     * Ultra-fast cache-first weather loader:
-     * 1) Reads Room cache in ~3ms and immediately emits it so Home renders instantaneously (<100ms).
-     * 2) If cache is < 5 min old and !forceNetwork, skips redundant network traffic completely.
-     * 3) Otherwise fetches weather + station calibration IN PARALLEL (2x faster) and smoothly updates UI.
+     * Fast live-first weather loader:
+     * - When forceNetwork == true (manual pull-to-refresh, retry, location change): NEVER emits cached
+     *   data or cancels the refresh indicator — goes straight to live network in parallel and returns
+     *   fresh real-time data with an updated timestamp.
+     * - When forceNetwork == false (cold startup): displays cached snapshot immediately for instant UI,
+     *   then ALWAYS fetches fresh live data in parallel in the background so current weather is always live.
      */
     public void loadWeatherCacheFirst(String locationName, String adminArea, String country,
                                       double lat, double lon, boolean forceNetwork,
@@ -128,28 +130,24 @@ public class WeatherRepository {
         ioExecutor.execute(() -> {
             String key = buildLocationKey(lat, lon);
             WeatherSnapshot cachedSnap = null;
-            long cacheAgeMs = Long.MAX_VALUE;
-            try {
-                WeatherCacheEntity cached = dao.getWeatherCacheByKey(key);
-                if (cached != null && cached.snapshotJson != null) {
-                    WeatherSnapshot parsed = gson.fromJson(cached.snapshotJson, WeatherSnapshot.class);
-                    if (parsed != null) {
-                        cacheAgeMs = Math.max(0L, System.currentTimeMillis() - cached.updatedAtMillis);
-                        parsed.fromCache = true;
-                        parsed.stale = cacheAgeMs > STALE_THRESHOLD_MS;
-                        parsed.fetchedAtMillis = cached.updatedAtMillis;
-                        cachedSnap = parsed;
+            if (!forceNetwork) {
+                try {
+                    WeatherCacheEntity cached = dao.getWeatherCacheByKey(key);
+                    if (cached != null && cached.snapshotJson != null) {
+                        WeatherSnapshot parsed = gson.fromJson(cached.snapshotJson, WeatherSnapshot.class);
+                        if (parsed != null) {
+                            long cacheAgeMs = Math.max(0L, System.currentTimeMillis() - cached.updatedAtMillis);
+                            parsed.fromCache = true;
+                            parsed.stale = cacheAgeMs > STALE_THRESHOLD_MS;
+                            parsed.fetchedAtMillis = cached.updatedAtMillis;
+                            cachedSnap = parsed;
+                        }
                     }
-                }
-            } catch (Exception ignored) {}
+                } catch (Exception ignored) {}
 
-            boolean shouldFetchNetwork = forceNetwork || cachedSnap == null || cacheAgeMs >= FRESH_CACHE_SKIP_MS;
-            if (cachedSnap != null) {
-                final WeatherSnapshot immediate = cachedSnap;
-                final boolean willRefresh = shouldFetchNetwork;
-                mainHandler.post(() -> callback.onCacheHit(immediate, willRefresh));
-                if (!shouldFetchNetwork) {
-                    return;
+                if (cachedSnap != null) {
+                    final WeatherSnapshot immediate = cachedSnap;
+                    mainHandler.post(() -> callback.onCacheHit(immediate, true));
                 }
             }
 
@@ -165,12 +163,19 @@ public class WeatherRepository {
                 SynopObservationClient.StationDataset preloadedStations = null;
                 if (stationFuture != null) {
                     try {
-                        preloadedStations = stationFuture.get(2500L, java.util.concurrent.TimeUnit.MILLISECONDS);
+                        // Keep refresh super snappy: wait at most 1.2s for station calibration
+                        preloadedStations = stationFuture.get(1200L, java.util.concurrent.TimeUnit.MILLISECONDS);
                     } catch (Exception ignored) {
                         stationFuture.cancel(true);
                     }
                 }
-                calibrateWithRecordedStation(fresh, preloadedStations);
+                if (preloadedStations != null) {
+                    calibrateWithRecordedStation(fresh, preloadedStations);
+                }
+
+                fresh.fromCache = false;
+                fresh.stale = false;
+                fresh.fetchedAtMillis = System.currentTimeMillis();
 
                 dao.upsertWeatherCache(new WeatherCacheEntity(
                         key, locationName, lat, lon, gson.toJson(fresh),
@@ -178,13 +183,12 @@ public class WeatherRepository {
                 ));
                 mainHandler.post(() -> callback.onFreshSuccess(fresh));
             } catch (Exception netErr) {
-                if (cachedSnap != null) {
-                    // Already rendered cached snapshot; keep it cleanly without error screen
+                if (!forceNetwork && cachedSnap != null) {
                     final WeatherSnapshot fallback = cachedSnap;
                     mainHandler.post(() -> callback.onFreshSuccess(fallback));
                     return;
                 }
-                String msg = sanitizeUserError(netErr.getMessage(), "Unable to load weather data. Please check your internet connection.");
+                String msg = sanitizeUserError(netErr.getMessage(), "Unable to load live weather. Please check your internet connection.");
                 mainHandler.post(() -> callback.onError(msg));
             }
         });

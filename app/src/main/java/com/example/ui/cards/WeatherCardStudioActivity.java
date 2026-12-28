@@ -265,8 +265,8 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
             return false;
         });
 
-        // Popular quick-pick district chips
-        String[] quickKeys = {"Dhaka", "Chattogram", "Sylhet", "Rajshahi", "Khulna", "Rangpur", "Barishal", "Cox's Bazar"};
+        // Rangpur Division's 8 districts as quick-pick suggestion chips (users can still search all 64 districts)
+        String[] quickKeys = {"Rangpur", "Dinajpur", "Thakurgaon", "Panchagarh", "Nilphamari", "Lalmonirhat", "Kurigram", "Gaibandha"};
         for (String key : quickKeys) {
             BangladeshDirectory.Place place = matchDistrictByText(key);
             if (place == null) continue;
@@ -289,7 +289,17 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
     private BangladeshDirectory.Place findInitialDistrict() {
         String activeName = prefs.getActiveLocationName();
         BangladeshDirectory.Place matched = matchDistrictByText(activeName);
-        return matched != null ? matched : allDistricts.get(0);
+        if (matched != null) return matched;
+
+        com.example.util.BangladeshDistrictNormalizer.NormalizedLocation norm =
+                com.example.util.BangladeshDistrictNormalizer.resolve(
+                        activeName, prefs.getActiveLocationAdmin(), prefs.getActiveLat(), prefs.getActiveLon());
+        if (norm.knownDistrict) {
+            BangladeshDirectory.Place canonicalMatch = matchDistrictByText(norm.districtEn);
+            if (canonicalMatch != null) return canonicalMatch;
+        }
+        BangladeshDirectory.Place rangpur = matchDistrictByText("Rangpur");
+        return rangpur != null ? rangpur : allDistricts.get(0);
     }
 
     private BangladeshDirectory.Place matchDistrictByText(String text) {

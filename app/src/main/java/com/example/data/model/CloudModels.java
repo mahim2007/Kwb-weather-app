@@ -220,7 +220,7 @@ public final class CloudModels {
 
         public boolean aiAssistantEnabled = true;
         public boolean communityReportsEnabled = false;
-        public boolean seedNurseryEnabled = false;
+        public boolean seedNurseryEnabled = true;
         public boolean weatherCardsEnabled = true;
         public boolean agricultureEnabled = true;
         public boolean radarMapEnabled = true;

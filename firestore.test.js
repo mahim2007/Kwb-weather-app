@@ -341,15 +341,37 @@ test("Community weather reports: create PENDING, admin verifies, community confi
   await assertSucceeds(
     bobDb.collection("weather_reports").where("status", "==", "VERIFIED").get()
   );
+
+  // Super Admin can list all reports and delete moderation history cleanly
+  await assertSucceeds(superAdminDb.collection("weather_reports").limit(50).get());
+  await assertFails(bobDb.collection("weather_reports").doc("rep_001").delete());
+  await assertSucceeds(superAdminDb.collection("weather_reports").doc("rep_001").delete());
 });
 
-test("Audit logs are append-only for meteorologists/admins and immutable", async () => {
+test("Audit logs: no edits allowed, ordinary users/admins cannot delete, Super Admin can list and delete", async () => {
   const now = new Date(Date.now() - 2000);
   const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
     email: SUPER_ADMIN_EMAIL,
     email_verified: true,
   }).firestore();
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const regularAdminEmail = "regular.admin@gmail.com";
+  const regularAdminDb = testEnv.authenticatedContext("reg_admin_uid", {
+    email: regularAdminEmail,
+    email_verified: true,
+  }).firestore();
+
+  // Assign regular ADMIN role
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(regularAdminEmail).set({
+      userId: regularAdminEmail,
+      email: regularAdminEmail,
+      role: "ADMIN",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
 
   await assertSucceeds(
     superAdminDb.collection("audit_logs").doc("log_001").set({
@@ -363,13 +385,16 @@ test("Audit logs are append-only for meteorologists/admins and immutable", async
     })
   );
 
-  // Cannot update or delete audit logs even as Super Admin
+  // Cannot update (alter) audit logs even as Super Admin
   await assertFails(
     superAdminDb.collection("audit_logs").doc("log_001").update({
       details: "Altered log",
     })
   );
-  await assertFails(superAdminDb.collection("audit_logs").doc("log_001").delete());
+
+  // Ordinary user and regular ADMIN cannot delete audit logs
+  await assertFails(aliceDb.collection("audit_logs").doc("log_001").delete());
+  await assertFails(regularAdminDb.collection("audit_logs").doc("log_001").delete());
 
   // Ordinary user cannot write audit logs
   await assertFails(
@@ -383,6 +408,10 @@ test("Audit logs are append-only for meteorologists/admins and immutable", async
       createdAt: now,
     })
   );
+
+  // Super Admin can list and delete audit logs
+  await assertSucceeds(superAdminDb.collection("audit_logs").limit(60).get());
+  await assertSucceeds(superAdminDb.collection("audit_logs").doc("log_001").delete());
 });
 
 test("Per-account AI daily quota: isolated by UID, bounded +1/-1 updates, anti-cheat delete/reset denied", async () => {

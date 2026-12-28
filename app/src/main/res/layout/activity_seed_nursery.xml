@@ -1,370 +1,344 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_background"
-    android:orientation="vertical">
+    android:background="@drawable/bg_store_canvas">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="@color/md_surface"
-        app:navigationIcon="@drawable/ic_back"
-        app:navigationIconTint="@color/md_on_surface"
-        app:subtitle="@string/seed_store_subtitle"
-        app:subtitleTextAppearance="@style/TextAppearance.Material3.LabelSmall"
-        app:subtitleTextColor="@color/md_on_surface_variant"
-        app:title="@string/seed_store_title"
-        app:titleTextColor="@color/md_on_surface" />
+    <!-- Ambient Glassmorphism Glow Orbs -->
+    <View
+        android:layout_width="280dp"
+        android:layout_height="280dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="-64dp"
+        android:layout_marginEnd="-72dp"
+        android:background="@drawable/bg_store_orb_sky"
+        android:importantForAccessibility="no" />
 
     <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/md_outline_variant" />
+        android:layout_width="300dp"
+        android:layout_height="300dp"
+        android:layout_gravity="center_vertical|start"
+        android:layout_marginStart="-110dp"
+        android:layout_marginTop="40dp"
+        android:background="@drawable/bg_store_orb_emerald"
+        android:importantForAccessibility="no" />
 
-    <FrameLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <androidx.core.widget.NestedScrollView
+        <!-- Minimal Frosted Top Header -->
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingHorizontal="16dp"
-            android:paddingTop="14dp"
-            android:paddingBottom="96dp">
+            android:paddingTop="12dp"
+            android:paddingBottom="10dp">
+
+            <FrameLayout
+                android:id="@+id/btn_store_back"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:clickable="true"
+                android:contentDescription="@string/cd_back"
+                android:focusable="true">
+
+                <View
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_store_glass_pill" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_back"
+                    app:tint="@color/md_on_surface" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_store_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/seed_store_title"
+                    android:textColor="@color/md_on_surface"
+                    android:textSize="18.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_store_subtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/seed_store_subtitle"
+                    android:textColor="@color/md_on_surface_variant"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_store_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_store_glass_pill"
+                android:includeFontPadding="false"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="7dp"
+                android:textColor="@color/store_accent_emerald"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Unified Smooth Scroll Content -->
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/scroll_store_content"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:fillViewport="true"
+            android:overScrollMode="never"
+            android:paddingBottom="28dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- Live Planting Weather & AI Advisor Card -->
-                <com.google.android.material.card.MaterialCardView
+                <!-- Compact Glassmorphism Preview Banner -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/dock_nursery_bg"
-                    app:cardCornerRadius="22dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/home_card_stroke"
-                    app:strokeWidth="1dp">
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_store_glass_hero"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <FrameLayout
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/bg_dock_icon_squircle"
+                        android:backgroundTint="@color/store_accent_emerald_soft">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_seedling"
+                            app:tint="@color/store_accent_emerald" />
+                    </FrameLayout>
 
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <FrameLayout
-                                android:layout_width="42dp"
-                                android:layout_height="42dp"
-                                android:background="@drawable/bg_dock_icon_circle"
-                                android:backgroundTint="@color/md_surface">
-
-                                <ImageView
-                                    android:layout_width="22dp"
-                                    android:layout_height="22dp"
-                                    android:layout_gravity="center"
-                                    android:contentDescription="@string/seed_store_title"
-                                    android:src="@drawable/ic_seedling"
-                                    app:tint="@color/dock_nursery_fg" />
-                            </FrameLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="12dp"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:id="@+id/tv_nursery_weather_title"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/seed_weather_loading"
-                                    android:textColor="@color/dock_nursery_fg"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/tv_nursery_weather_tip"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:lineSpacingExtra="2dp"
-                                    android:textColor="@color/md_on_surface"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btn_ask_nursery_ai"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="12dp"
-                            android:ellipsize="end"
-                            android:gravity="center"
-                            android:includeFontPadding="false"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:maxLines="1"
-                            android:text="@string/seed_ai_btn"
-                            android:textAllCaps="false"
-                            android:textColor="@android:color/white"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            app:backgroundTint="@color/dock_nursery_fg"
-                            app:cornerRadius="18dp"
-                            app:icon="@drawable/ic_ai_spark"
-                            app:iconGravity="textStart"
-                            app:iconPadding="8dp"
-                            app:iconSize="18dp"
-                            app:iconTint="@android:color/white" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- AI Nursery Advisor Streaming Result Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_seed_ai_result"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:visibility="gone"
-                    app:cardBackgroundColor="@color/md_surface"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/dock_nursery_fg"
-                    app:strokeWidth="1dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <ImageView
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:contentDescription="@string/seed_ai_title"
-                                android:src="@drawable/ic_ai_spark"
-                                app:tint="@color/dock_nursery_fg" />
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:layout_weight="1"
-                                android:text="@string/seed_ai_title"
-                                android:textColor="@color/dock_nursery_fg"
-                                android:textSize="13.5sp"
-                                android:textStyle="bold" />
-
-                            <ProgressBar
-                                android:id="@+id/progress_seed_ai"
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:visibility="gone" />
-                        </LinearLayout>
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
                         <TextView
-                            android:id="@+id/tv_seed_ai_body"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:lineSpacingExtra="3dp"
-                            android:textColor="@color/md_on_surface"
-                            android:textSize="13sp" />
+                            android:includeFontPadding="false"
+                            android:text="@string/store_preview_badge"
+                            android:textColor="@color/store_accent_emerald"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:lineSpacingExtra="2dp"
+                            android:text="@string/store_preview_desc"
+                            android:textColor="@color/md_on_surface_variant"
+                            android:textSize="12sp" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
 
-                <!-- Search Input -->
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                <!-- Minimal Frosted Glass Search Bar -->
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    app:boxBackgroundColor="@color/md_surface"
-                    app:boxCornerRadiusBottomEnd="18dp"
-                    app:boxCornerRadiusBottomStart="18dp"
-                    app:boxCornerRadiusTopEnd="18dp"
-                    app:boxCornerRadiusTopStart="18dp"
-                    app:boxStrokeColor="@color/home_card_stroke"
-                    app:endIconMode="clear_text"
-                    app:hintEnabled="false"
-                    app:startIconDrawable="@drawable/ic_search"
-                    app:startIconTint="@color/md_on_surface_variant">
+                    android:layout_height="48dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_store_glass_pill"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="4dp">
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/et_seed_search"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/md_on_surface_variant" />
+
+                    <EditText
+                        android:id="@+id/et_store_search"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
                         android:hint="@string/seed_search_hint"
                         android:imeOptions="actionSearch"
                         android:inputType="text"
                         android:maxLines="1"
-                        android:paddingVertical="10dp"
                         android:textColor="@color/md_on_surface"
+                        android:textColorHint="@color/md_on_surface_variant"
                         android:textSize="13.5sp" />
-                </com.google.android.material.textfield.TextInputLayout>
 
-                <!-- Category Filter Chips -->
+                    <ImageButton
+                        android:id="@+id/btn_clear_search"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/store_clear_search_desc"
+                        android:src="@drawable/ic_close"
+                        android:visibility="gone"
+                        app:tint="@color/md_on_surface_variant" />
+                </LinearLayout>
+
+                <!-- Category Filter Pills -->
                 <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="16dp"
                     android:scrollbars="none">
 
                     <com.google.android.material.chip.ChipGroup
-                        android:id="@+id/chip_group_nursery_filter"
+                        android:id="@+id/chip_group_store_category"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        app:chipSpacingHorizontal="8dp"
                         app:selectionRequired="true"
                         app:singleLine="true"
                         app:singleSelection="true">
 
                         <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_filter_all"
+                            android:id="@+id/chip_store_all"
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:checkable="true"
                             android:checked="true"
-                            android:text="@string/seed_filter_all" />
+                            android:text="@string/seed_filter_all"
+                            android:textSize="12.5sp"
+                            app:checkedIconVisible="false"
+                            app:chipCornerRadius="18dp" />
 
                         <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_filter_best"
+                            android:id="@+id/chip_store_instruments"
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/seed_filter_best" />
+                            android:checkable="true"
+                            android:text="@string/seed_filter_instruments"
+                            android:textSize="12.5sp"
+                            app:checkedIconVisible="false"
+                            app:chipCornerRadius="18dp" />
 
                         <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_filter_seeds"
+                            android:id="@+id/chip_store_seeds"
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/seed_filter_seeds" />
+                            android:checkable="true"
+                            android:text="@string/seed_filter_seeds"
+                            android:textSize="12.5sp"
+                            app:checkedIconVisible="false"
+                            app:chipCornerRadius="18dp" />
 
                         <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_filter_saplings"
+                            android:id="@+id/chip_store_saplings"
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/seed_filter_saplings" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chip_filter_rooftop"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/seed_filter_rooftop" />
+                            android:checkable="true"
+                            android:text="@string/seed_filter_saplings"
+                            android:textSize="12.5sp"
+                            app:checkedIconVisible="false"
+                            app:chipCornerRadius="18dp" />
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 
-                <TextView
-                    android:id="@+id/tv_catalog_count"
+                <!-- 2-Column Glassmorphism Product Grid -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_store_products"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:layout_marginBottom="4dp"
-                    android:textColor="@color/md_on_surface_variant"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:paddingHorizontal="16dp"
+                    android:paddingBottom="12dp" />
 
-                <!-- Product List -->
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rv_seed_catalog"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:nestedScrollingEnabled="false" />
-
-                <TextView
-                    android:id="@+id/tv_seed_empty_search"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:padding="28dp"
-                    android:textColor="@color/md_on_surface_variant"
-                    android:textSize="13sp"
-                    android:visibility="gone" />
-            </LinearLayout>
-        </androidx.core.widget.NestedScrollView>
-
-        <!-- Floating Sticky Nursery Bag Bar -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card_bag_bar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            android:layout_marginHorizontal="16dp"
-            android:layout_marginBottom="14dp"
-            android:visibility="gone"
-            app:cardBackgroundColor="@color/dock_nursery_fg"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="6dp"
-            app:strokeWidth="0dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="12dp">
-
+                <!-- Clean Empty State -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/layout_store_empty"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:layout_marginHorizontal="24dp"
+                    android:layout_marginTop="28dp"
+                    android:background="@drawable/bg_store_glass_card"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="28dp"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:alpha="0.65"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/md_on_surface_variant" />
 
                     <TextView
-                        android:id="@+id/tv_bag_summary_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@android:color/white"
-                        android:textSize="14sp"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/store_empty_title"
+                        android:textColor="@color/md_on_surface"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tv_bag_summary_sub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="#D1FAE5"
-                        android:textSize="11.5sp" />
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="@string/store_empty_subtitle"
+                        android:textColor="@color/md_on_surface_variant"
+                        android:textSize="12.5sp" />
                 </LinearLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_open_bag"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:gravity="center"
-                    android:includeFontPadding="false"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="@string/seed_bag_view"
-                    android:textAllCaps="false"
-                    android:textColor="@color/dock_nursery_fg"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@android:color/white"
-                    app:cornerRadius="16dp" />
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-    </FrameLayout>
-</LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</FrameLayout>
