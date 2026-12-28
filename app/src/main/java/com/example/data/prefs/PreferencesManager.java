@@ -458,6 +458,7 @@ public class PreferencesManager {
     }
 
     private static final String KEY_CACHED_APP_RELEASE_JSON = "cached_app_release_config_v1";
+    private static final String KEY_CACHED_LIVE_CONTROL_JSON = "cached_app_live_control_v1";
 
     public String getCachedAppReleaseConfigJson() {
         return prefs.getString(KEY_CACHED_APP_RELEASE_JSON, "");
@@ -465,5 +466,13 @@ public class PreferencesManager {
 
     public void setCachedAppReleaseConfigJson(String json) {
         prefs.edit().putString(KEY_CACHED_APP_RELEASE_JSON, json != null ? json : "").apply();
+    }
+
+    public String getCachedLiveControlConfigJson() {
+        return prefs.getString(KEY_CACHED_LIVE_CONTROL_JSON, "");
+    }
+
+    public void setCachedLiveControlConfigJson(String json) {
+        prefs.edit().putString(KEY_CACHED_LIVE_CONTROL_JSON, json != null ? json : "").apply();
     }
 }

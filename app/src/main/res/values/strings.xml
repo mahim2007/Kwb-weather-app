@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Kaktarua</string>
+    <string name="app_name">Kaktarua WeatherBird</string>
     <string name="brand_title">Kaktarua • কাকতাড়ুয়া</string>
     <string name="brand_subtitle_en">Friend of Farmers</string>
     <string name="brand_tagline_bn">কৃষকের বন্ধু</string>
@@ -98,6 +98,9 @@
     <string name="kwb_model_wind">Wind Radar</string>
     <string name="kwb_model_sat_3">Satellite Link 3</string>
     <string name="kwb_model_xweather">Live XWeather</string>
+    <string name="kwb_model_himawari_natural">Himawari Live Satellite</string>
+    <string name="kwb_model_sat_lightning">IR Satellite &amp; Lightning</string>
+    <string name="kwb_model_bd_rain_radar">Bangladesh Rain Radar</string>
     <string name="kwb_models_loading">Loading live weather map...</string>
     <string name="kwb_models_loading_sub">Fetching live imagery...</string>
     <string name="kwb_models_error">Unable to load this weather model right now. Check your internet connection or open it in browser.</string>
@@ -718,4 +721,37 @@
     <string name="delete_account_success">Your account and cloud data have been permanently deleted.</string>
     <string name="delete_account_reauth_msg">For security, please sign in with Google once more to confirm account deletion.</string>
     <string name="delete_account_reauth_ready">Verification complete. Tap Delete Account again to finalize.</string>
+
+    <!-- Developer Profile -->
+    <string name="profile_dev_title">Developer Profile</string>
+    <string name="profile_dev_sub">Md Mahim • Android App Developer &amp; Creator</string>
+    <string name="dev_badge_label">Developer Profile</string>
+    <string name="dev_name">Md Mahim</string>
+    <string name="dev_role">Android App Developer &amp; Creator</string>
+    <string name="dev_pill_traits">Clean • Fast • Ad-Free</string>
+    <string name="dev_bio">Kaktarua WeatherBird is crafted by Md Mahim — built to deliver fast, accurate, ad-free hyperlocal weather, live radar maps, and farmer advisories across Bangladesh.</string>
+    <string name="dev_facebook_btn">View Facebook Profile</string>
+    <string name="dev_facebook_handle">facebook.com/m.mahim2007</string>
+    <string name="dev_close_btn">Close</string>
+
+    <!-- Cloud Live Control & Global Kill-Switch -->
+    <string name="admin_live_control_title">Cloud Live Control &amp; Kill-Switch</string>
+    <string name="admin_live_control_sub">Instant app shutdown, live notice banner, feature flags &amp; cloud links — no APK update needed</string>
+    <string name="live_ctrl_status_online">LIVE</string>
+    <string name="live_ctrl_status_paused">APP PAUSED</string>
+    <string name="live_ctrl_save_btn">Publish Live Changes</string>
+    <string name="live_ctrl_saving">Publishing to cloud…</string>
+    <string name="live_ctrl_saved_toast">Live configuration published! Active for all users immediately.</string>
+    <string name="live_ctrl_kill_section">Emergency Global Kill-Switch</string>
+    <string name="live_ctrl_kill_switch_label">Shut Down App Globally</string>
+    <string name="live_ctrl_kill_switch_desc">Immediately blocks all regular users with a full-screen notice. Admins &amp; Super Admins can always enter to turn the app back on.</string>
+    <string name="live_ctrl_admin_shutdown_banner">APP SHUTDOWN ACTIVE — Blocked for all regular users. Only Admins can access. Tap to manage.</string>
+    <string name="shutdown_badge">SERVICE NOTICE</string>
+    <string name="shutdown_default_title">Service Temporarily Paused</string>
+    <string name="shutdown_default_message">Kaktarua WeatherBird is currently paused by the administrator for maintenance or updates. Please check back shortly.</string>
+    <string name="shutdown_btn_retry">Check Again</string>
+    <string name="shutdown_btn_website">Visit Website</string>
+    <string name="shutdown_btn_exit">Exit App</string>
+    <string name="shutdown_still_paused_toast">Service is still paused. Please try again shortly.</string>
+    <string name="feature_paused_by_admin">This feature is temporarily paused by Kaktarua WeatherBird administration.</string>
 </resources>

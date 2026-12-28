@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:cardBackgroundColor="@color/md_surface"
+    app:cardCornerRadius="28dp"
+    app:cardElevation="8dp"
+    app:strokeColor="@color/severity_emergency_text"
+    app:strokeWidth="1.5dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="20dp">
+
+        <!-- Red Status Pill -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_badge_pill"
+            android:backgroundTint="@color/severity_emergency_bg"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="5dp"
+            android:text="@string/shutdown_badge"
+            android:textColor="@color/severity_emergency_text"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <!-- Power / Pause Circle Icon -->
+        <FrameLayout
+            android:layout_width="74dp"
+            android:layout_height="74dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_dock_icon_circle"
+            android:backgroundTint="@color/severity_emergency_bg">
+
+            <ImageView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/shutdown_badge"
+                android:src="@drawable/ic_power_switch"
+                app:tint="@color/severity_emergency_text" />
+        </FrameLayout>
+
+        <!-- Custom Title -->
+        <TextView
+            android:id="@+id/tv_shutdown_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/shutdown_default_title"
+            android:textColor="@color/md_on_surface"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <!-- Custom Message -->
+        <TextView
+            android:id="@+id/tv_shutdown_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/shutdown_default_message"
+            android:textColor="@color/md_on_surface_variant"
+            android:textSize="13.5sp" />
+
+        <!-- Optional Website / Support Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_shutdown_website"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="18dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/shutdown_btn_website"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:cornerRadius="16dp" />
+
+        <!-- Retry / Check Again Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_shutdown_retry"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="12dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="@string/shutdown_btn_retry"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:cornerRadius="16dp" />
+
+        <!-- Exit App Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_shutdown_exit"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            android:text="@string/shutdown_btn_exit"
+            android:textColor="@color/severity_emergency_text"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

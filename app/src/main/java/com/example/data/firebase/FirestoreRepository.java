@@ -12,6 +12,7 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
 
@@ -981,6 +982,163 @@ public class FirestoreRepository {
             FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
             callback.onError("Unable to reach cloud config.");
         });
+    }
+
+    // --- REAL-TIME CLOUD LIVE CONTROL & GLOBAL APP KILL-SWITCH ---
+
+    /**
+     * Subscribes to /app_config/live_control in real time so emergency shutdowns, live banners,
+     * feature flags, and cloud URLs take effect within ~1 second without any APK update.
+     */
+    public ListenerRegistration listenAppLiveControl(Callback<CloudModels.AppLiveControlConfig> callback) {
+        final String path = "app_config/live_control";
+        return db.collection("app_config").document("live_control")
+                .addSnapshotListener((snap, err) -> {
+                    if (err != null) {
+                        FirestoreErrorHandler.handleFirestoreError(err, FirestoreErrorHandler.OperationType.GET, path);
+                        callback.onError("Unable to sync live control.");
+                        return;
+                    }
+                    CloudModels.AppLiveControlConfig cfg = null;
+                    if (snap != null && snap.exists()) {
+                        cfg = snap.toObject(
+                                CloudModels.AppLiveControlConfig.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        );
+                    }
+                    callback.onSuccess(cfg != null ? cfg : new CloudModels.AppLiveControlConfig());
+                });
+    }
+
+    /**
+     * One-shot fetch of /app_config/live_control (used by Admin Live Control screen and Shutdown Retry button).
+     */
+    public void fetchAppLiveControl(Callback<CloudModels.AppLiveControlConfig> callback) {
+        final String path = "app_config/live_control";
+        db.collection("app_config").document("live_control")
+                .get()
+                .addOnSuccessListener(snap -> {
+                    CloudModels.AppLiveControlConfig cfg = null;
+                    if (snap != null && snap.exists()) {
+                        cfg = snap.toObject(
+                                CloudModels.AppLiveControlConfig.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        );
+                    }
+                    callback.onSuccess(cfg != null ? cfg : new CloudModels.AppLiveControlConfig());
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
+                    callback.onError("Unable to load live control config.");
+                });
+    }
+
+    /**
+     * Admin-only save to /app_config/live_control. Enforces exact firestore.rules schema parity,
+     * preserves immutable createdAt on update, and records an audit log entry.
+     */
+    public void saveAppLiveControl(CloudModels.AppLiveControlConfig cfg, Callback<Void> callback) {
+        if (!isSignedIn()) {
+            callback.onError("Sign in required.");
+            return;
+        }
+        String uid = requireUserId();
+        String sev = (cfg.bannerSeverity != null) ? cfg.bannerSeverity.trim().toUpperCase(java.util.Locale.US) : "INFO";
+        if (!"INFO".equals(sev) && !"WARNING".equals(sev) && !"EMERGENCY".equals(sev)) {
+            sev = "INFO";
+        }
+
+        String supportUrl = sanitizeOptionalUrl(cfg.shutdownSupportUrl, 500);
+        if (supportUrl == null) { callback.onError("Support URL must start with https:// or http://"); return; }
+        String bannerUrl = sanitizeOptionalUrl(cfg.bannerActionUrl, 500);
+        if (bannerUrl == null) { callback.onError("Banner URL must start with https:// or http://"); return; }
+        String downloadUrl = sanitizeOptionalUrl(cfg.appDownloadUrl, 500);
+        if (downloadUrl == null) { callback.onError("Download URL must start with https:// or http://"); return; }
+        String webUrl = sanitizeOptionalUrl(cfg.websiteUrl, 500);
+        if (webUrl == null) { callback.onError("Website URL must start with https:// or http://"); return; }
+        String radarUrl = sanitizeOptionalUrl(cfg.customRadarUrl, 1500);
+        if (radarUrl == null) { callback.onError("Custom Radar URL must start with https:// or http://"); return; }
+
+        final String path = "app_config/live_control";
+        DocumentReference ref = db.collection("app_config").document("live_control");
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("appShutdownEnabled", cfg.appShutdownEnabled);
+        map.put("shutdownTitleBn", trimMax(cfg.shutdownTitleBn, 120));
+        map.put("shutdownTitleEn", trimMax(cfg.shutdownTitleEn, 120));
+        map.put("shutdownMessageBn", trimMax(cfg.shutdownMessageBn, 1000));
+        map.put("shutdownMessageEn", trimMax(cfg.shutdownMessageEn, 1000));
+        map.put("shutdownSupportUrl", supportUrl);
+
+        map.put("bannerEnabled", cfg.bannerEnabled);
+        map.put("bannerSeverity", sev);
+        map.put("bannerTitleBn", trimMax(cfg.bannerTitleBn, 140));
+        map.put("bannerTitleEn", trimMax(cfg.bannerTitleEn, 140));
+        map.put("bannerBodyBn", trimMax(cfg.bannerBodyBn, 600));
+        map.put("bannerBodyEn", trimMax(cfg.bannerBodyEn, 600));
+        map.put("bannerActionUrl", bannerUrl);
+
+        map.put("aiAssistantEnabled", cfg.aiAssistantEnabled);
+        map.put("communityReportsEnabled", cfg.communityReportsEnabled);
+        map.put("seedNurseryEnabled", cfg.seedNurseryEnabled);
+        map.put("weatherCardsEnabled", cfg.weatherCardsEnabled);
+        map.put("agricultureEnabled", cfg.agricultureEnabled);
+        map.put("radarMapEnabled", cfg.radarMapEnabled);
+
+        map.put("appDownloadUrl", downloadUrl);
+        map.put("websiteUrl", webUrl);
+
+        map.put("customRadarEnabled", cfg.customRadarEnabled);
+        map.put("customRadarNameBn", trimMax(cfg.customRadarNameBn, 60));
+        map.put("customRadarNameEn", trimMax(cfg.customRadarNameEn, 60));
+        map.put("customRadarUrl", radarUrl);
+
+        map.put("updatedBy", uid);
+        map.put("updatedAt", FieldValue.serverTimestamp());
+
+        final String summary = "shutdown=" + cfg.appShutdownEnabled
+                + ", banner=" + cfg.bannerEnabled
+                + ", ai=" + cfg.aiAssistantEnabled
+                + ", community=" + cfg.communityReportsEnabled
+                + ", seeds=" + cfg.seedNurseryEnabled
+                + ", customRadar=" + cfg.customRadarEnabled;
+
+        ref.get().addOnSuccessListener(existing -> {
+            if (existing != null && existing.exists()) {
+                ref.update(map)
+                        .addOnSuccessListener(v -> {
+                            writeAuditLog("UPDATE_LIVE_CONTROL", "app_config", "live_control", "Updated live control: " + summary);
+                            callback.onSuccess(null);
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                            callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Update failed (Admin required).");
+                        });
+            } else {
+                map.put("createdAt", FieldValue.serverTimestamp());
+                ref.set(map)
+                        .addOnSuccessListener(v -> {
+                            writeAuditLog("UPDATE_LIVE_CONTROL", "app_config", "live_control", "Published live control: " + summary);
+                            callback.onSuccess(null);
+                        })
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                            callback.onError(e.getLocalizedMessage() != null ? e.getLocalizedMessage() : "Publish failed (Admin required).");
+                        });
+            }
+        }).addOnFailureListener(e -> {
+            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
+            callback.onError("Unable to reach cloud config.");
+        });
+    }
+
+    private String sanitizeOptionalUrl(String raw, int maxLen) {
+        String trimmed = trimMax(raw, maxLen);
+        if (trimmed.isEmpty()) return "";
+        if (trimmed.startsWith("https://") || trimmed.startsWith("http://")) {
+            return trimmed;
+        }
+        return null;
     }
 
     // --- USER FEEDBACK & BUG REPORTING ---

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">কাকতাড়ুয়া</string>
+    <string name="app_name">Kaktarua WeatherBird</string>
     <string name="brand_title">কাকতাড়ুয়া • Kaktarua</string>
     <string name="brand_subtitle_en">কৃষকের বন্ধু</string>
     <string name="brand_tagline_bn">কৃষকের বন্ধু</string>
@@ -98,6 +98,9 @@
     <string name="kwb_model_wind">Wind Radar</string>
     <string name="kwb_model_sat_3">Satellite Link 3</string>
     <string name="kwb_model_xweather">Live XWeather</string>
+    <string name="kwb_model_himawari_natural">হিমাওয়ারি লাইভ স্যাটেলাইট</string>
+    <string name="kwb_model_sat_lightning">স্যাটেলাইট IR ও বজ্রপাত</string>
+    <string name="kwb_model_bd_rain_radar">বাংলাদেশ লাইভ রাডার</string>
     <string name="kwb_models_loading">লাইভ আবহাওয়া ম্যাপ লোড হচ্ছে...</string>
     <string name="kwb_models_loading_sub">অনুগ্রহ করে একটু অপেক্ষা করুন...</string>
     <string name="kwb_models_error">এই আবহাওয়া মডেলটি লোড করা যায়নি। ইন্টারনেট সংযোগ পরীক্ষা করুন অথবা ব্রাউজারে খুলুন।</string>
@@ -718,4 +721,37 @@
     <string name="delete_account_success">আপনার অ্যাকাউন্ট ও ক্লাউড তথ্য স্থায়ীভাবে মুছে ফেলা হয়েছে।</string>
     <string name="delete_account_reauth_msg">নিরাপত্তার স্বার্থে অ্যাকাউন্ট মুছতে অনুগ্রহ করে আরেকবার Google দিয়ে সাইন ইন করুন।</string>
     <string name="delete_account_reauth_ready">যাচাই সম্পন্ন হয়েছে। চূড়ান্তভাবে মুছতে আবার অ্যাকাউন্ট মুছুন বাটনে ট্যাপ করুন।</string>
+
+    <!-- Developer Profile -->
+    <string name="profile_dev_title">ডেভেলপার পরিচিতি</string>
+    <string name="profile_dev_sub">Md Mahim • অ্যাপ নির্মাতা ও ডেভেলপার</string>
+    <string name="dev_badge_label">ডেভেলপার পরিচিতি</string>
+    <string name="dev_name">Md Mahim</string>
+    <string name="dev_role">Android App Developer &amp; Creator</string>
+    <string name="dev_pill_traits">Clean • Fast • Ad-Free</string>
+    <string name="dev_bio">Kaktarua WeatherBird অ্যাপটির নির্মাতা Md Mahim। সহজ, বিজ্ঞাপনমুক্ত, দ্রুত এবং নির্ভরযোগ্য আবহাওয়া পূর্বাভাস, লাইভ রাডার ও কৃষি পরামর্শ সবার হাতে পৌঁছে দেওয়ার লক্ষ্যে এই অ্যাপটি তৈরি করা হয়েছে।</string>
+    <string name="dev_facebook_btn">Facebook প্রোফাইল দেখুন</string>
+    <string name="dev_facebook_handle">facebook.com/m.mahim2007</string>
+    <string name="dev_close_btn">বন্ধ করুন</string>
+
+    <!-- Cloud Live Control & Global Kill-Switch -->
+    <string name="admin_live_control_title">ক্লাউড লাইভ কন্ট্রোল ও অ্যাপ বন্ধ</string>
+    <string name="admin_live_control_sub">যেকোনো সময় অ্যাপ বন্ধ/চালু, লাইভ নোটিশ ব্যানার, ফিচার কন্ট্রোল ও ডায়নামিক লিংক — APK আপডেট ছাড়াই</string>
+    <string name="live_ctrl_status_online">চালু</string>
+    <string name="live_ctrl_status_paused">অ্যাপ বন্ধ</string>
+    <string name="live_ctrl_save_btn">লাইভ আপডেট প্রকাশ করুন</string>
+    <string name="live_ctrl_saving">ক্লাউডে প্রকাশ হচ্ছে…</string>
+    <string name="live_ctrl_saved_toast">লাইভ কন্ট্রোল আপডেট হয়েছে! সব ব্যবহারকারীর অ্যাপে তাৎক্ষণিক কার্যকর হবে।</string>
+    <string name="live_ctrl_kill_section">জরুরি গ্লোবাল কিল-সুইচ (অ্যাপ বন্ধ)</string>
+    <string name="live_ctrl_kill_switch_label">সবার জন্য অ্যাপ বন্ধ রাখুন</string>
+    <string name="live_ctrl_kill_switch_desc">চালু করলে তাৎক্ষণিকভাবে সব সাধারণ ব্যবহারকারীর জন্য অ্যাপ বন্ধ হয়ে যাবে। অ্যাডমিনরা প্রবেশ করে যেকোনো সময় আবার চালু করতে পারবেন।</string>
+    <string name="live_ctrl_admin_shutdown_banner">অ্যাপ বর্তমানে সবার জন্য বন্ধ আছে — শুধু অ্যাডমিন প্রবেশ করতে পারছেন। পরিবর্তন করতে ট্যাপ করুন।</string>
+    <string name="shutdown_badge">জরুরি বিজ্ঞপ্তি</string>
+    <string name="shutdown_default_title">সেবা সাময়িকভাবে বন্ধ রয়েছে</string>
+    <string name="shutdown_default_message">রক্ষণাবেক্ষণ বা প্রশাসনিক কারণে Kaktarua WeatherBird অ্যাপটি সাময়িকভাবে বন্ধ রাখা হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
+    <string name="shutdown_btn_retry">পুনরায় যাচাই করুন</string>
+    <string name="shutdown_btn_website">ওয়েবসাইট দেখুন</string>
+    <string name="shutdown_btn_exit">অ্যাপ বন্ধ করুন</string>
+    <string name="shutdown_still_paused_toast">সেবাটি এখনো সাময়িকভাবে বন্ধ রয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
+    <string name="feature_paused_by_admin">এই ফিচারটি বর্তমানে অ্যাডমিন কর্তৃক সাময়িকভাবে বন্ধ রাখা হয়েছে।</string>
 </resources>

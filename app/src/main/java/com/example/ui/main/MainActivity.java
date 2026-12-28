@@ -51,6 +51,8 @@ public class MainActivity extends AppCompatActivity {
     private MainWeatherViewModel viewModel;
     private final com.example.ui.common.AppUpdateManager appUpdateManager =
             new com.example.ui.common.AppUpdateManager();
+    private final com.example.ui.common.CloudLiveConfigManager liveConfigManager =
+            new com.example.ui.common.CloudLiveConfigManager();
     private int activeTabId = 0;
     private long lastDispatchedSnapshotMillis = -1L;
 
@@ -153,6 +155,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         observeAlertBadge();
+        viewModel.getUserRole().observe(this, role -> liveConfigManager.updateVerifiedRole(role));
+        liveConfigManager.startObserving(this);
         viewModel.refreshAll();
 
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -269,6 +273,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         appUpdateManager.checkForUpdates(this);
+        liveConfigManager.reevaluate(this);
         viewModel.loadActiveLocationWeatherIfStale();
         updateAlertsNavBadge();
         com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
@@ -277,6 +282,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         appUpdateManager.dismissActiveDialog();
+        liveConfigManager.stopObserving();
         super.onDestroy();
     }
 

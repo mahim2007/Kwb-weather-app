@@ -40,6 +40,12 @@ import com.example.util.WeatherVoiceHelper;
 import com.example.viewmodel.MainWeatherViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import android.net.Uri;
+import android.text.TextUtils;
+import androidx.core.content.ContextCompat;
+import com.example.ui.admin.CloudLiveControlActivity;
+import com.example.ui.common.CloudLiveConfigManager;
+
 import java.util.List;
 import java.util.Locale;
 
@@ -53,6 +59,13 @@ public class HomeFragment extends Fragment {
     private WeatherVoiceHelper voiceHelper;
     private boolean briefingExpanded = false;
     private String activeSummaryKey = "";
+    private final CloudLiveConfigManager.ConfigListener liveConfigListener = (cfg, adminBypass) -> {
+        if (binding == null || !isAdded()) return;
+        binding.getRoot().post(() -> {
+            if (binding == null || !isAdded()) return;
+            applyLiveControlUi(cfg, adminBypass);
+        });
+    };
 
     @Nullable
     @Override
@@ -129,8 +142,13 @@ public class HomeFragment extends Fragment {
         binding.cardHeroWeather.setOnClickListener(openDetail);
         binding.btnDetailedMetrics.setOnClickListener(openDetail);
 
-        binding.cardHomeAiAgent.setOnClickListener(v ->
-                startActivity(new Intent(requireContext(), AiAgentActivity.class)));
+        binding.cardHomeAiAgent.setOnClickListener(v -> {
+            if (!CloudLiveConfigManager.getCurrentConfig(requireContext()).aiAssistantEnabled) {
+                showFeaturePausedDialog(getString(R.string.ai_agent_title));
+                return;
+            }
+            startActivity(new Intent(requireContext(), AiAgentActivity.class));
+        });
 
         binding.btnToggleBriefing.setOnClickListener(v -> {
             briefingExpanded = !briefingExpanded;
@@ -160,17 +178,43 @@ public class HomeFragment extends Fragment {
         binding.cardHomeAlert.setOnClickListener(openAlertAction);
         binding.btnHomeAlertDetails.setOnClickListener(openAlertAction);
 
-        // WeatherBird Special Services Quick Dock (Community & Seed/Nursery locked for Beta)
-        binding.cardHubWeatherCards.setOnClickListener(v -> startActivity(new Intent(requireContext(), WeatherCardStudioActivity.class)));
-        binding.cardHubAgriculture.setOnClickListener(v -> startActivity(new Intent(requireContext(), AgricultureActivity.class)));
-        binding.cardHubCommunity.setOnClickListener(v ->
-                showFeatureUnderDevelopmentDialog(getString(R.string.feature_community)));
+        // WeatherBird Special Services Quick Dock (Controlled in real-time via Cloud Live Control)
+        binding.cardHubWeatherCards.setOnClickListener(v -> {
+            if (!CloudLiveConfigManager.getCurrentConfig(requireContext()).weatherCardsEnabled) {
+                showFeaturePausedDialog(getString(R.string.dock_cards));
+                return;
+            }
+            startActivity(new Intent(requireContext(), WeatherCardStudioActivity.class));
+        });
+        binding.cardHubAgriculture.setOnClickListener(v -> {
+            if (!CloudLiveConfigManager.getCurrentConfig(requireContext()).agricultureEnabled) {
+                showFeaturePausedDialog(getString(R.string.dock_agriculture));
+                return;
+            }
+            startActivity(new Intent(requireContext(), AgricultureActivity.class));
+        });
+        binding.cardHubCommunity.setOnClickListener(v -> {
+            if (CloudLiveConfigManager.getCurrentConfig(requireContext()).communityReportsEnabled) {
+                startActivity(new Intent(requireContext(), CommunityReportsActivity.class));
+            } else {
+                showFeatureUnderDevelopmentDialog(getString(R.string.feature_community));
+            }
+        });
         binding.cardHubTravel.setOnClickListener(v -> startActivity(new Intent(requireContext(), TravelWeatherActivity.class)));
-        binding.cardHubSeedNursery.setOnClickListener(v ->
-                showFeatureUnderDevelopmentDialog(getString(R.string.feature_seed_nursery)));
+        binding.cardHubSeedNursery.setOnClickListener(v -> {
+            if (CloudLiveConfigManager.getCurrentConfig(requireContext()).seedNurseryEnabled) {
+                startActivity(new Intent(requireContext(), SeedNurseryActivity.class));
+            } else {
+                showFeatureUnderDevelopmentDialog(getString(R.string.feature_seed_nursery));
+            }
+        });
         binding.cardHubCompare.setOnClickListener(v -> startActivity(new Intent(requireContext(), WeatherComparisonActivity.class)));
         binding.cardHubCalendar.setOnClickListener(v -> startActivity(new Intent(requireContext(), WeatherCalendarActivity.class)));
         binding.cardHubRadar.setOnClickListener(v -> {
+            if (!CloudLiveConfigManager.getCurrentConfig(requireContext()).radarMapEnabled) {
+                showFeaturePausedDialog(getString(R.string.dock_radar));
+                return;
+            }
             if (getActivity() instanceof MainActivity) {
                 ((MainActivity) getActivity()).navigateToTab(R.id.nav_map);
             }
@@ -181,6 +225,15 @@ public class HomeFragment extends Fragment {
                 startActivity(new Intent(requireContext(), EmergencyGuideActivity.class)));
         binding.cardHubShareApp.setOnClickListener(v ->
                 WeatherShareHelper.shareAppInvite(requireContext(), prefs.isBengali()));
+
+        binding.cardAdminShutdownWarning.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), CloudLiveControlActivity.class)));
+
+        CloudLiveConfigManager.addListener(liveConfigListener);
+        applyLiveControlUi(
+                CloudLiveConfigManager.getCurrentConfig(requireContext()),
+                CloudLiveConfigManager.isAdminBypassAccount()
+        );
 
         attachTactilePressFeedback(
                 binding.cardHubWeatherCards,
@@ -199,6 +252,88 @@ public class HomeFragment extends Fragment {
         );
 
         observeViewModel();
+    }
+
+    private void applyLiveControlUi(@NonNull CloudModels.AppLiveControlConfig cfg, boolean adminBypass) {
+        if (binding == null || !isAdded()) return;
+        boolean isBn = viewModel != null && viewModel.getPrefs().isBengali();
+
+        // 1. Admin Shutdown Bypass Warning Strip
+        binding.cardAdminShutdownWarning.setVisibility(
+                cfg.appShutdownEnabled && adminBypass ? View.VISIBLE : View.GONE);
+
+        // 2. Cloud Live Notice / Announcement Banner
+        String title = isBn ? cfg.bannerTitleBn : cfg.bannerTitleEn;
+        if (TextUtils.isEmpty(title)) title = isBn ? cfg.bannerTitleEn : cfg.bannerTitleBn;
+        String body = isBn ? cfg.bannerBodyBn : cfg.bannerBodyEn;
+        if (TextUtils.isEmpty(body)) body = isBn ? cfg.bannerBodyEn : cfg.bannerBodyBn;
+
+        boolean hasBannerText = !TextUtils.isEmpty(title) || !TextUtils.isEmpty(body);
+        if (cfg.bannerEnabled && hasBannerText) {
+            binding.cardCloudLiveBanner.setVisibility(View.VISIBLE);
+            binding.tvCloudBannerTitle.setVisibility(TextUtils.isEmpty(title) ? View.GONE : View.VISIBLE);
+            binding.tvCloudBannerTitle.setText(title != null ? title : "");
+            binding.tvCloudBannerBody.setVisibility(TextUtils.isEmpty(body) ? View.GONE : View.VISIBLE);
+            binding.tvCloudBannerBody.setText(body != null ? body : "");
+
+            int bgColorRes;
+            int fgColorRes;
+            int strokeColorRes;
+            if ("EMERGENCY".equalsIgnoreCase(cfg.bannerSeverity)) {
+                bgColorRes = R.color.severity_emergency_bg;
+                fgColorRes = R.color.severity_emergency_text;
+                strokeColorRes = R.color.severity_emergency_text;
+            } else if ("WARNING".equalsIgnoreCase(cfg.bannerSeverity)) {
+                bgColorRes = R.color.severity_warning_bg;
+                fgColorRes = R.color.severity_warning_text;
+                strokeColorRes = R.color.severity_warning_text;
+            } else {
+                bgColorRes = R.color.md_primary_container;
+                fgColorRes = R.color.md_on_primary_container;
+                strokeColorRes = R.color.md_primary;
+            }
+
+            int bgColor = ContextCompat.getColor(requireContext(), bgColorRes);
+            int fgColor = ContextCompat.getColor(requireContext(), fgColorRes);
+            int strokeColor = ContextCompat.getColor(requireContext(), strokeColorRes);
+
+            binding.cardCloudLiveBanner.setCardBackgroundColor(bgColor);
+            binding.cardCloudLiveBanner.setStrokeColor(strokeColor);
+            binding.tvCloudBannerTitle.setTextColor(fgColor);
+            binding.tvCloudBannerBody.setTextColor(fgColor);
+            binding.imgCloudBannerLink.setColorFilter(fgColor);
+
+            final String actionUrl = (cfg.bannerActionUrl != null
+                    && (cfg.bannerActionUrl.startsWith("https://") || cfg.bannerActionUrl.startsWith("http://")))
+                    ? cfg.bannerActionUrl.trim()
+                    : "";
+            binding.imgCloudBannerLink.setVisibility(actionUrl.isEmpty() ? View.GONE : View.VISIBLE);
+            binding.cardCloudLiveBanner.setClickable(!actionUrl.isEmpty());
+            binding.cardCloudLiveBanner.setOnClickListener(actionUrl.isEmpty() ? null : v -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(actionUrl)));
+                } catch (Exception ignored) {}
+            });
+        } else {
+            binding.cardCloudLiveBanner.setVisibility(View.GONE);
+        }
+
+        // 3. Dynamic Beta Feature Unlocks (Community & Seed Nursery)
+        binding.badgeCommunityLock.setVisibility(cfg.communityReportsEnabled ? View.GONE : View.VISIBLE);
+        binding.flCommunityIconBox.setAlpha(cfg.communityReportsEnabled ? 1.0f : 0.72f);
+
+        binding.badgeSeedLock.setVisibility(cfg.seedNurseryEnabled ? View.GONE : View.VISIBLE);
+        binding.flSeedIconBox.setAlpha(cfg.seedNurseryEnabled ? 1.0f : 0.72f);
+    }
+
+    private void showFeaturePausedDialog(@NonNull String featureName) {
+        if (!isAdded()) return;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setIcon(R.drawable.ic_power_switch)
+                .setTitle(featureName)
+                .setMessage(R.string.feature_paused_by_admin)
+                .setPositiveButton(R.string.btn_got_it, (dialog, which) -> dialog.dismiss())
+                .show();
     }
 
     private void showFeatureUnderDevelopmentDialog(@NonNull String featureName) {
@@ -261,6 +396,12 @@ public class HomeFragment extends Fragment {
                 renderWeather(latestSnapshot, prefs);
             }
             refreshUniversalAlertBanner(prefs.isBengali());
+            if (binding != null && isAdded()) {
+                applyLiveControlUi(
+                        CloudLiveConfigManager.getCurrentConfig(requireContext()),
+                        CloudLiveConfigManager.isAdminBypassAccount()
+                );
+            }
         }
     }
 
@@ -544,6 +685,7 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        CloudLiveConfigManager.removeListener(liveConfigListener);
         if (voiceHelper != null) {
             voiceHelper.shutdown();
             voiceHelper = null;

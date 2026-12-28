@@ -40,9 +40,12 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.R;
+import com.example.data.model.CloudModels;
+import com.example.data.prefs.PreferencesManager;
 import com.example.data.remote.BafRadarFetcher;
 import com.example.databinding.FragmentWeatherMapBinding;
 import com.example.ui.cards.CardExportHelper;
+import com.example.ui.common.CloudLiveConfigManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.ByteArrayInputStream;
@@ -167,6 +170,7 @@ public class WeatherMapFragment extends Fragment {
 
     private static final class WeatherModelItem {
         @StringRes final int labelRes;
+        @Nullable final String customLabel;
         final String key;
         final String url;
         final ModelMode mode;
@@ -175,15 +179,34 @@ public class WeatherMapFragment extends Fragment {
 
         WeatherModelItem(@StringRes int labelRes, String key, String url, ModelMode mode, String host, String baseOrigin) {
             this.labelRes = labelRes;
+            this.customLabel = null;
             this.key = key;
             this.url = url;
             this.mode = mode;
             this.host = host;
             this.baseOrigin = baseOrigin;
         }
+
+        WeatherModelItem(@NonNull String customLabel, String key, String url, ModelMode mode, String host, String baseOrigin) {
+            this.labelRes = 0;
+            this.customLabel = customLabel;
+            this.key = key;
+            this.url = url;
+            this.mode = mode;
+            this.host = host;
+            this.baseOrigin = baseOrigin;
+        }
+
+        @NonNull
+        String resolveLabel(@NonNull Context context) {
+            if (customLabel != null && !customLabel.trim().isEmpty()) {
+                return customLabel.trim();
+            }
+            return labelRes != 0 ? context.getString(labelRes) : key;
+        }
     }
 
-    private static final WeatherModelItem[] MODELS = new WeatherModelItem[] {
+    private static final WeatherModelItem[] BASE_MODELS = new WeatherModelItem[] {
             new WeatherModelItem(
                     R.string.kwb_model_radar_1,
                     "baf_radar",
@@ -199,6 +222,30 @@ public class WeatherMapFragment extends Fragment {
                     ModelMode.CYCLONICWX_IMAGE,
                     "cyclonicwx.com",
                     "https://cyclonicwx.com/"
+            ),
+            new WeatherModelItem(
+                    R.string.kwb_model_himawari_natural,
+                    "cira_himawari",
+                    "https://slider.cira.colostate.edu/?sat=himawari&sec=full_disk&x=2390&y=6220&z=4&angle=0&im=6&ts=1&st=0&et=0&speed=250&motion=loop&maps%5Bborders%5D=white&maps%5Bcountry_labels%5D=gold&maps%5Bcountries%5D=black&maps%5Bcoastlines%5D=gold&maps%5Bstate_labels%5D=gold&maps%5Bstates%5D=black&maps%5Bcities%5D=black&maps%5Blat%5D=white&mops%5Bstate_labels%5D=0&mhidden%5Bborders%5D=1&mhidden%5Bstates%5D=1&p%5B0%5D=natural_color&opacity%5B0%5D=1&pause=20230322091000&slider=-1&hide_controls=0&mouse_draw=0&follow_feature=0&follow_hide=0&s=rammb-slider&draw_color=FFD700&draw_width=6",
+                    ModelMode.INTERACTIVE_WEBVIEW,
+                    "slider.cira.colostate.edu",
+                    "https://slider.cira.colostate.edu/"
+            ),
+            new WeatherModelItem(
+                    R.string.kwb_model_sat_lightning,
+                    "weathernerds_ir",
+                    "https://www.weathernerds.org/satellite/?initsatsrc=On&initsatname=Himawari&initsattype=ir&initcscheme=ir2&initimdimx=751&initimdimy=780&initrange=31.500:-292.000:2.500:-258.500&initloop=True&initnframes=50&initlightningge=On&initlightninggw=Off&initltngfed=Off&initltngtoe=Off&initinterstates=On&initwarnings=On&initlatlon=On&initascatb=Off&initascatc=Off&initascatambb=Off&initascatambc=Off&initsst=Off&initecens=Off&initgefs=Off",
+                    ModelMode.INTERACTIVE_WEBVIEW,
+                    "www.weathernerds.org",
+                    "https://www.weathernerds.org/"
+            ),
+            new WeatherModelItem(
+                    R.string.kwb_model_bd_rain_radar,
+                    "weatherandradar_bd",
+                    "https://www.weatherandradar.com/weather-map/thakurgaon/4309483?center=23.76,89.6&placemark=26.031,88.4699&zoom=7&tz=Asia%2FDhaka",
+                    ModelMode.WEATHER_COM_CLEAN,
+                    "www.weatherandradar.com",
+                    "https://www.weatherandradar.com/"
             ),
             new WeatherModelItem(
                     R.string.kwb_model_sat_2,
@@ -242,9 +289,17 @@ public class WeatherMapFragment extends Fragment {
             )
     };
 
+    private final List<WeatherModelItem> activeModels = new ArrayList<>();
+    private String lastCloudRadarSignature = "";
+
     private FragmentWeatherMapBinding binding;
     private final List<TextView> chipViews = new ArrayList<>();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final CloudLiveConfigManager.ConfigListener liveConfigListener = (cfg, bypass) -> {
+        if (isAdded() && binding != null) {
+            mainHandler.post(() -> syncCloudRadarModels(cfg));
+        }
+    };
     private final LinkedHashMap<Integer, WebView> warmWebViews = new LinkedHashMap<>(4, 0.75f, true);
     private final Map<Integer, String> resolvedImageUrls = new HashMap<>();
     private final Set<Integer> opticalViewportModels = new HashSet<>();
@@ -265,14 +320,17 @@ public class WeatherMapFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        rebuildActiveModelsList(CloudLiveConfigManager.getCurrentConfig(requireContext()));
+
         if (savedInstanceState != null) {
-            activeModelIndex = Math.max(0, Math.min(MODELS.length - 1,
+            activeModelIndex = Math.max(0, Math.min(activeModels.size() - 1,
                     savedInstanceState.getInt(STATE_MODEL_INDEX, 0)));
             isFullscreen = savedInstanceState.getBoolean(STATE_FULLSCREEN, false);
         }
 
         prefetchModelDns();
         buildModelChips();
+        CloudLiveConfigManager.addListener(liveConfigListener);
 
         binding.btnModelDownload.setOnClickListener(v -> promptSaveCurrentModelImage(null));
         binding.btnFsDownload.setOnClickListener(v -> promptSaveCurrentModelImage(null));
@@ -286,13 +344,62 @@ public class WeatherMapFragment extends Fragment {
         binding.btnModelOpenBrowser.setOnClickListener(v -> openCurrentModelInBrowser());
         binding.btnModelErrorBrowser.setOnClickListener(v -> openCurrentModelInBrowser());
         binding.btnModelRetry.setOnClickListener(v -> reloadCurrentModel());
-        binding.btnLaunchCustomTab.setOnClickListener(v -> launchInAppCustomTab(MODELS[activeModelIndex].url));
+        binding.btnLaunchCustomTab.setOnClickListener(v -> {
+            if (activeModelIndex >= 0 && activeModelIndex < activeModels.size()) {
+                launchInAppCustomTab(activeModels.get(activeModelIndex).url);
+            }
+        });
 
         binding.btnMapZoomIn.setOnClickListener(v -> performZoom(true));
         binding.btnMapZoomOut.setOnClickListener(v -> performZoom(false));
 
         setFullscreenMode(isFullscreen);
         selectModel(activeModelIndex, false, false);
+    }
+
+    private void rebuildActiveModelsList(@NonNull CloudModels.AppLiveControlConfig cfg) {
+        activeModels.clear();
+        activeModels.addAll(Arrays.asList(BASE_MODELS));
+        String sig = "";
+        if (cfg.customRadarEnabled && cfg.customRadarUrl != null
+                && (cfg.customRadarUrl.startsWith("https://") || cfg.customRadarUrl.startsWith("http://"))) {
+            boolean isBn = new PreferencesManager(requireContext()).isBengali();
+            String label = isBn ? cfg.customRadarNameBn : cfg.customRadarNameEn;
+            if (label == null || label.trim().isEmpty()) {
+                label = isBn ? cfg.customRadarNameEn : cfg.customRadarNameBn;
+            }
+            if (label == null || label.trim().isEmpty()) {
+                label = isBn ? "বিশেষ লাইভ রাডার" : "Live Cloud Radar";
+            }
+            String url = cfg.customRadarUrl.trim();
+            Uri parsed = Uri.parse(url);
+            String host = parsed.getHost() != null ? parsed.getHost() : "";
+            String origin = (parsed.getScheme() != null && !host.isEmpty())
+                    ? (parsed.getScheme() + "://" + host + "/") : "https://kaktarua.org/";
+            activeModels.add(new WeatherModelItem(label.trim(), "cloud_custom_radar", url,
+                    ModelMode.INTERACTIVE_WEBVIEW, host, origin));
+            sig = label.trim() + "|" + url;
+        }
+        lastCloudRadarSignature = sig;
+    }
+
+    private void syncCloudRadarModels(@NonNull CloudModels.AppLiveControlConfig cfg) {
+        if (!isAdded() || binding == null) return;
+        String prevSig = lastCloudRadarSignature;
+        rebuildActiveModelsList(cfg);
+        if (!prevSig.equals(lastCloudRadarSignature)) {
+            int customIdx = BASE_MODELS.length;
+            WebView oldCustom = warmWebViews.remove(customIdx);
+            if (oldCustom != null) {
+                binding.webContainer.removeView(oldCustom);
+                destroyWebViewSafely(oldCustom);
+            }
+            if (activeModelIndex >= activeModels.size()) {
+                activeModelIndex = 0;
+            }
+            buildModelChips();
+            selectModel(activeModelIndex, activeModelIndex == customIdx, false);
+        }
     }
 
     @Override
@@ -303,8 +410,10 @@ public class WeatherMapFragment extends Fragment {
     }
 
     private void prefetchModelDns() {
+        final List<WeatherModelItem> snapshot = new ArrayList<>(activeModels);
         IO_EXECUTOR.execute(() -> {
-            for (WeatherModelItem m : MODELS) {
+            for (WeatherModelItem m : snapshot) {
+                if (m.host == null || m.host.isEmpty()) continue;
                 try {
                     InetAddress.getByName(m.host);
                 } catch (Exception ignored) {}
@@ -451,8 +560,8 @@ public class WeatherMapFragment extends Fragment {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (binding == null) return;
-                WeatherModelItem item = MODELS[modelIndex];
+                if (binding == null || modelIndex < 0 || modelIndex >= activeModels.size()) return;
+                WeatherModelItem item = activeModels.get(modelIndex);
                 if (item.mode == ModelMode.WEATHER_COM_CLEAN) {
                     injectWeatherComCleanCss(view);
                 } else if ((item.mode == ModelMode.BAF_RADAR_IMAGE || item.mode == ModelMode.CYCLONICWX_IMAGE)
@@ -523,10 +632,10 @@ public class WeatherMapFragment extends Fragment {
         int gap = Math.round(8 * density);
         int minHeight = Math.round(36 * density);
 
-        for (int i = 0; i < MODELS.length; i++) {
+        for (int i = 0; i < activeModels.size(); i++) {
             final int index = i;
             TextView chip = new TextView(requireContext());
-            chip.setText(MODELS[i].labelRes);
+            chip.setText(activeModels.get(i).resolveLabel(requireContext()));
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             chip.setSingleLine(true);
             chip.setMinHeight(minHeight);
@@ -538,7 +647,7 @@ public class WeatherMapFragment extends Fragment {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i < MODELS.length - 1) {
+            if (i < activeModels.size() - 1) {
                 lp.setMarginEnd(gap);
             }
             chip.setLayoutParams(lp);
@@ -578,11 +687,12 @@ public class WeatherMapFragment extends Fragment {
     }
 
     private void selectModel(int index, boolean forceReload, boolean triggeredByUserTap) {
-        if (binding == null || index < 0 || index >= MODELS.length) return;
+        if (binding == null || index < 0 || index >= activeModels.size()) return;
         activeModelIndex = index;
-        WeatherModelItem model = MODELS[index];
+        WeatherModelItem model = activeModels.get(index);
+        String resolvedLabel = model.resolveLabel(requireContext());
 
-        binding.tvActiveModelSubtitle.setText(model.labelRes);
+        binding.tvActiveModelSubtitle.setText(resolvedLabel);
         updateChipStyles();
 
         if (hideLoadingGuard != null) {
@@ -600,7 +710,7 @@ public class WeatherMapFragment extends Fragment {
             binding.cardModelLoading.setVisibility(View.GONE);
             binding.progressModelLoad.setVisibility(View.GONE);
             binding.layoutMapZoomControls.setVisibility(View.GONE);
-            binding.tvCustomTabTitle.setText(model.labelRes);
+            binding.tvCustomTabTitle.setText(resolvedLabel);
             binding.cardCustomTabLauncher.setVisibility(View.VISIBLE);
             if (triggeredByUserTap || forceReload) {
                 launchInAppCustomTab(model.url);
@@ -665,7 +775,7 @@ public class WeatherMapFragment extends Fragment {
         opticalViewportModels.remove(index);
         resolvedImageUrls.remove(index);
         binding.cardModelError.setVisibility(View.GONE);
-        binding.tvModelLoadingLabel.setText(model.labelRes);
+        binding.tvModelLoadingLabel.setText(resolvedLabel);
         binding.cardModelLoading.setVisibility(View.VISIBLE);
         binding.progressModelLoad.setVisibility(View.VISIBLE);
         binding.progressModelLoad.setProgress(15);
@@ -689,7 +799,7 @@ public class WeatherMapFragment extends Fragment {
                 resolvedImageUrls.put(index, model.url);
                 opticalViewportModels.add(index);
                 loadDirectImageOpticalViewport(webViewRef, model.url, model.baseOrigin,
-                        getString(model.labelRes), forceReload);
+                        resolvedLabel, forceReload);
                 break;
             case WEATHER_COM_CLEAN:
             case INTERACTIVE_WEBVIEW:
@@ -704,6 +814,7 @@ public class WeatherMapFragment extends Fragment {
      * (zero website banner, menu, or sidebars) and opens it in our crisp 10x optical zoom viewport.
      */
     private void loadBafRadarCleanImage(final int modelIndex, @NonNull final WebView webView, final boolean forceReload) {
+        final String fallbackUrl = (modelIndex >= 0 && modelIndex < activeModels.size()) ? activeModels.get(modelIndex).url : "https://met.baf.mil.bd/Radar";
         BafRadarFetcher.fetchLatestRadarImages(new BafRadarFetcher.Callback() {
             @Override
             public void onSuccess(BafRadarFetcher.FetchResult result) {
@@ -719,14 +830,14 @@ public class WeatherMapFragment extends Fragment {
                     }
                 }
                 // Fallback: load page and isolate primary radar image in DOM
-                webView.loadUrl(MODELS[modelIndex].url);
+                webView.loadUrl(fallbackUrl);
             }
 
             @Override
             public void onError(String message) {
                 if (!isAdded() || binding == null || warmWebViews.get(modelIndex) != webView) return;
                 // Fallback: load page and isolate primary radar image in DOM
-                webView.loadUrl(MODELS[modelIndex].url);
+                webView.loadUrl(fallbackUrl);
             }
         });
     }
@@ -736,7 +847,8 @@ public class WeatherMapFragment extends Fragment {
      * so the user sees ONLY the pure high-resolution satellite image with optical zoom.
      */
     private void loadCyclonicWxCleanImage(final int modelIndex, @NonNull final WebView webView, final boolean forceReload) {
-        final String pageUrl = MODELS[modelIndex].url;
+        final String pageUrl = (modelIndex >= 0 && modelIndex < activeModels.size())
+                ? activeModels.get(modelIndex).url : "https://cyclonicwx.com/floater/bofb/ir/";
         IO_EXECUTOR.execute(() -> {
             String extractedUrl = null;
             Request req = new Request.Builder()
@@ -890,11 +1002,13 @@ public class WeatherMapFragment extends Fragment {
                 cleaned = cleaned.substring(1, cleaned.length() - 1).replace("\\/", "/");
             }
             if ((cleaned.startsWith("http://") || cleaned.startsWith("https://"))
-                    && warmWebViews.get(modelIndex) == webView) {
+                    && warmWebViews.get(modelIndex) == webView
+                    && modelIndex >= 0 && modelIndex < activeModels.size()) {
+                WeatherModelItem item = activeModels.get(modelIndex);
                 resolvedImageUrls.put(modelIndex, cleaned);
                 opticalViewportModels.add(modelIndex);
-                loadDirectImageOpticalViewport(webView, cleaned, MODELS[modelIndex].baseOrigin,
-                        getString(MODELS[modelIndex].labelRes), false);
+                loadDirectImageOpticalViewport(webView, cleaned, item.baseOrigin,
+                        item.resolveLabel(requireContext()), false);
             }
         });
     }
@@ -958,9 +1072,9 @@ public class WeatherMapFragment extends Fragment {
      * for WebGL/interactive map canvases.
      */
     private void promptSaveCurrentModelImage(@Nullable String hitImageUrl) {
-        if (!isAdded() || binding == null) return;
+        if (!isAdded() || binding == null || activeModelIndex < 0 || activeModelIndex >= activeModels.size()) return;
         final int modelIdx = activeModelIndex;
-        final WeatherModelItem model = MODELS[modelIdx];
+        final WeatherModelItem model = activeModels.get(modelIdx);
         String resolvedUrl = resolvedImageUrls.get(modelIdx);
         final String directUrl = (resolvedUrl != null && !resolvedUrl.isEmpty()) ? resolvedUrl : hitImageUrl;
         final boolean hasDirectUrl = (directUrl != null && !directUrl.isEmpty());
@@ -1057,16 +1171,16 @@ public class WeatherMapFragment extends Fragment {
     }
 
     private void showModelError() {
-        if (binding == null) return;
+        if (binding == null || activeModelIndex < 0 || activeModelIndex >= activeModels.size()) return;
         binding.progressModelLoad.setVisibility(View.GONE);
         binding.cardModelLoading.setVisibility(View.GONE);
-        binding.tvModelErrorTitle.setText(MODELS[activeModelIndex].labelRes);
+        binding.tvModelErrorTitle.setText(activeModels.get(activeModelIndex).resolveLabel(requireContext()));
         binding.cardModelError.setVisibility(View.VISIBLE);
     }
 
     private void openCurrentModelInBrowser() {
-        if (!isAdded()) return;
-        launchInAppCustomTab(MODELS[activeModelIndex].url);
+        if (!isAdded() || activeModelIndex < 0 || activeModelIndex >= activeModels.size()) return;
+        launchInAppCustomTab(activeModels.get(activeModelIndex).url);
     }
 
     /**
@@ -1116,8 +1230,8 @@ public class WeatherMapFragment extends Fragment {
     }
 
     private boolean isHeavyWebGlModel(int index) {
-        if (index < 0 || index >= MODELS.length) return false;
-        ModelMode mode = MODELS[index].mode;
+        if (index < 0 || index >= activeModels.size()) return false;
+        ModelMode mode = activeModels.get(index).mode;
         return mode == ModelMode.INTERACTIVE_WEBVIEW || mode == ModelMode.WEATHER_COM_CLEAN;
     }
 
@@ -1160,6 +1274,7 @@ public class WeatherMapFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        CloudLiveConfigManager.removeListener(liveConfigListener);
         if (hideLoadingGuard != null) {
             mainHandler.removeCallbacks(hideLoadingGuard);
         }

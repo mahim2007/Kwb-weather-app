@@ -234,6 +234,40 @@ service cloud.firestore {
              isValidTimestamp(data.updatedAt);
     }
 
+    function isOptionalHttpUrl(val, maxLen) {
+      return val == null || (val is string && (val.size() == 0 || (val.size() >= 8 && val.size() <= maxLen && val.matches('^https?://.+'))));
+    }
+
+    function isValidAppLiveControl(data) {
+      return data.appShutdownEnabled is bool &&
+             (!('shutdownTitleBn' in data) || data.shutdownTitleBn == null || (data.shutdownTitleBn is string && data.shutdownTitleBn.size() <= 120)) &&
+             (!('shutdownTitleEn' in data) || data.shutdownTitleEn == null || (data.shutdownTitleEn is string && data.shutdownTitleEn.size() <= 120)) &&
+             (!('shutdownMessageBn' in data) || data.shutdownMessageBn == null || (data.shutdownMessageBn is string && data.shutdownMessageBn.size() <= 1000)) &&
+             (!('shutdownMessageEn' in data) || data.shutdownMessageEn == null || (data.shutdownMessageEn is string && data.shutdownMessageEn.size() <= 1000)) &&
+             (!('shutdownSupportUrl' in data) || isOptionalHttpUrl(data.shutdownSupportUrl, 500)) &&
+             data.bannerEnabled is bool &&
+             data.bannerSeverity is string && data.bannerSeverity in ['INFO', 'WARNING', 'EMERGENCY'] &&
+             (!('bannerTitleBn' in data) || data.bannerTitleBn == null || (data.bannerTitleBn is string && data.bannerTitleBn.size() <= 140)) &&
+             (!('bannerTitleEn' in data) || data.bannerTitleEn == null || (data.bannerTitleEn is string && data.bannerTitleEn.size() <= 140)) &&
+             (!('bannerBodyBn' in data) || data.bannerBodyBn == null || (data.bannerBodyBn is string && data.bannerBodyBn.size() <= 600)) &&
+             (!('bannerBodyEn' in data) || data.bannerBodyEn == null || (data.bannerBodyEn is string && data.bannerBodyEn.size() <= 600)) &&
+             (!('bannerActionUrl' in data) || isOptionalHttpUrl(data.bannerActionUrl, 500)) &&
+             data.aiAssistantEnabled is bool &&
+             data.communityReportsEnabled is bool &&
+             data.seedNurseryEnabled is bool &&
+             data.weatherCardsEnabled is bool &&
+             data.agricultureEnabled is bool &&
+             data.radarMapEnabled is bool &&
+             (!('appDownloadUrl' in data) || isOptionalHttpUrl(data.appDownloadUrl, 500)) &&
+             (!('websiteUrl' in data) || isOptionalHttpUrl(data.websiteUrl, 500)) &&
+             data.customRadarEnabled is bool &&
+             (!('customRadarNameBn' in data) || data.customRadarNameBn == null || (data.customRadarNameBn is string && data.customRadarNameBn.size() <= 60)) &&
+             (!('customRadarNameEn' in data) || data.customRadarNameEn == null || (data.customRadarNameEn is string && data.customRadarNameEn.size() <= 60)) &&
+             (!('customRadarUrl' in data) || isOptionalHttpUrl(data.customRadarUrl, 1500)) &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
     // --- 1. USERS & PRIVATE SUBCOLLECTIONS ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -519,28 +553,41 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // --- 8. PUBLIC APP RELEASE & FORCE-UPDATE CONFIG ---
+    // --- 8. PUBLIC APP RELEASE, LIVE CONTROL & KILL-SWITCH CONFIG ---
     match /app_config/{configId} {
-      // Single public non-PII config document readable by all app clients (including guest users on v1)
-      allow get: if configId == 'release';
+      // Single public non-PII config documents readable by all app clients (including guest users)
+      allow get: if configId == 'release' || configId == 'live_control';
       allow list: if false;
 
       allow create: if isSignedIn() &&
-                       configId == 'release' &&
                        incoming().updatedBy == request.auth.uid &&
-                       incoming().keys().hasAll(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'messageBn', 'messageEn', 'updatedBy', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'titleBn', 'titleEn', 'messageBn', 'messageEn', 'updatedBy', 'createdAt', 'updatedAt']) &&
                        isValidTimestamp(incoming().createdAt) &&
-                       isValidAppReleaseConfig(incoming()) &&
-                       isAdmin();
+                       isAdmin() &&
+                       (
+                         (configId == 'release' &&
+                          incoming().keys().hasAll(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'messageBn', 'messageEn', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                          incoming().keys().hasOnly(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'titleBn', 'titleEn', 'messageBn', 'messageEn', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                          isValidAppReleaseConfig(incoming()))
+                         ||
+                         (configId == 'live_control' &&
+                          incoming().keys().hasAll(['appShutdownEnabled', 'bannerEnabled', 'bannerSeverity', 'aiAssistantEnabled', 'communityReportsEnabled', 'seedNurseryEnabled', 'weatherCardsEnabled', 'agricultureEnabled', 'radarMapEnabled', 'customRadarEnabled', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                          incoming().keys().hasOnly(['appShutdownEnabled', 'shutdownTitleBn', 'shutdownTitleEn', 'shutdownMessageBn', 'shutdownMessageEn', 'shutdownSupportUrl', 'bannerEnabled', 'bannerSeverity', 'bannerTitleBn', 'bannerTitleEn', 'bannerBodyBn', 'bannerBodyEn', 'bannerActionUrl', 'aiAssistantEnabled', 'communityReportsEnabled', 'seedNurseryEnabled', 'weatherCardsEnabled', 'agricultureEnabled', 'radarMapEnabled', 'appDownloadUrl', 'websiteUrl', 'customRadarEnabled', 'customRadarNameBn', 'customRadarNameEn', 'customRadarUrl', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                          isValidAppLiveControl(incoming()))
+                       );
 
       allow update: if isSignedIn() &&
-                       configId == 'release' &&
-                       isValidAppReleaseConfig(incoming()) &&
                        incoming().createdAt == existing().createdAt &&
                        incoming().updatedBy == request.auth.uid &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'titleBn', 'titleEn', 'messageBn', 'messageEn', 'updatedBy', 'updatedAt']) &&
-                       isAdmin();
+                       isAdmin() &&
+                       (
+                         (configId == 'release' &&
+                          isValidAppReleaseConfig(incoming()) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['latestVersionCode', 'minRequiredVersionCode', 'latestVersionName', 'forceUpdate', 'downloadUrl', 'titleBn', 'titleEn', 'messageBn', 'messageEn', 'updatedBy', 'updatedAt']))
+                         ||
+                         (configId == 'live_control' &&
+                          isValidAppLiveControl(incoming()) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['appShutdownEnabled', 'shutdownTitleBn', 'shutdownTitleEn', 'shutdownMessageBn', 'shutdownMessageEn', 'shutdownSupportUrl', 'bannerEnabled', 'bannerSeverity', 'bannerTitleBn', 'bannerTitleEn', 'bannerBodyBn', 'bannerBodyEn', 'bannerActionUrl', 'aiAssistantEnabled', 'communityReportsEnabled', 'seedNurseryEnabled', 'weatherCardsEnabled', 'agricultureEnabled', 'radarMapEnabled', 'appDownloadUrl', 'websiteUrl', 'customRadarEnabled', 'customRadarNameBn', 'customRadarNameEn', 'customRadarUrl', 'updatedBy', 'updatedAt']))
+                       );
 
       allow delete: if false;
     }

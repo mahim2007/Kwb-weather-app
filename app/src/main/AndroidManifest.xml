@@ -71,6 +71,7 @@
         <activity android:name=".ui.admin.ApiConfigActivity" android:exported="false" />
         <activity android:name=".ui.admin.AuditLogActivity" android:exported="false" />
         <activity android:name=".ui.admin.AppUpdateControlActivity" android:exported="false" />
+        <activity android:name=".ui.admin.CloudLiveControlActivity" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

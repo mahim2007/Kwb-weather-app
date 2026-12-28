@@ -191,6 +191,108 @@
                     android:textStyle="bold" />
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Admin-Only Global Shutdown Active Warning Strip -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_admin_shutdown_warning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/severity_emergency_bg"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/severity_emergency_text"
+                app:strokeWidth="1.2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@string/live_ctrl_kill_section"
+                        android:src="@drawable/ic_power_switch"
+                        app:tint="@color/severity_emergency_text" />
+
+                    <TextView
+                        android:id="@+id/tv_admin_shutdown_warning"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/live_ctrl_admin_shutdown_banner"
+                        android:textColor="@color/severity_emergency_text"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Real-Time Cloud Live Notice / Announcement Banner (Zero-APK-Update OTA) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_cloud_live_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/md_primary_container"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/md_primary"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="13dp"
+                    android:paddingVertical="11dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_cloud_banner_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/md_on_primary_container"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_cloud_banner_body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/md_on_primary_container"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:id="@+id/img_cloud_banner_link"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="10dp"
+                        android:contentDescription="@string/shutdown_btn_website"
+                        android:src="@drawable/ic_open_external"
+                        android:visibility="gone"
+                        app:tint="@color/md_on_primary_container" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- =============================================================== -->
             <!-- 2. UNIVERSAL EMERGENCY ALERT BANNER                             -->
             <!-- =============================================================== -->
@@ -967,6 +1069,7 @@
                                     android:layout_height="48dp">
 
                                     <FrameLayout
+                                        android:id="@+id/fl_community_icon_box"
                                         android:layout_width="48dp"
                                         android:layout_height="48dp"
                                         android:layout_gravity="center"
@@ -985,6 +1088,7 @@
                                     </FrameLayout>
 
                                     <FrameLayout
+                                        android:id="@+id/badge_community_lock"
                                         android:layout_width="18dp"
                                         android:layout_height="18dp"
                                         android:layout_gravity="top|end"
@@ -1093,6 +1197,7 @@
                                     android:layout_height="48dp">
 
                                     <FrameLayout
+                                        android:id="@+id/fl_seed_icon_box"
                                         android:layout_width="48dp"
                                         android:layout_height="48dp"
                                         android:layout_gravity="center"
@@ -1111,6 +1216,7 @@
                                     </FrameLayout>
 
                                     <FrameLayout
+                                        android:id="@+id/badge_seed_lock"
                                         android:layout_width="18dp"
                                         android:layout_height="18dp"
                                         android:layout_gravity="top|end"

@@ -242,6 +242,42 @@
         "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp (FieldValue.serverTimestamp())." }
       },
       "required": ["latestVersionCode", "minRequiredVersionCode", "latestVersionName", "forceUpdate", "downloadUrl", "messageBn", "messageEn", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "AppLiveControlConfig": {
+      "title": "AppLiveControlConfig",
+      "description": "Public non-PII real-time cloud live control & emergency global app kill-switch config (document ID: live_control) managed by admins without requiring APK updates.",
+      "type": "object",
+      "properties": {
+        "appShutdownEnabled": { "type": "boolean", "description": "Emergency global kill-switch that blocks all non-admin users immediately." },
+        "shutdownTitleBn": { "type": "string", "description": "Optional Bengali shutdown title." },
+        "shutdownTitleEn": { "type": "string", "description": "Optional English shutdown title." },
+        "shutdownMessageBn": { "type": "string", "description": "Optional Bengali shutdown explanation." },
+        "shutdownMessageEn": { "type": "string", "description": "Optional English shutdown explanation." },
+        "shutdownSupportUrl": { "type": "string", "description": "Optional HTTPS website/support URL displayed on the shutdown screen." },
+        "bannerEnabled": { "type": "boolean", "description": "Shows a live cloud announcement banner on the Home screen." },
+        "bannerSeverity": { "type": "string", "enum": ["INFO", "WARNING", "EMERGENCY"], "description": "Visual severity tone of the live Home banner." },
+        "bannerTitleBn": { "type": "string", "description": "Optional Bengali live banner title." },
+        "bannerTitleEn": { "type": "string", "description": "Optional English live banner title." },
+        "bannerBodyBn": { "type": "string", "description": "Optional Bengali live banner body." },
+        "bannerBodyEn": { "type": "string", "description": "Optional English live banner body." },
+        "bannerActionUrl": { "type": "string", "description": "Optional HTTPS link opened when tapping the live banner." },
+        "aiAssistantEnabled": { "type": "boolean", "description": "Live feature toggle for Kaktarua AI Assistant." },
+        "communityReportsEnabled": { "type": "boolean", "description": "Live feature toggle to unlock/lock Community Reports without APK update." },
+        "seedNurseryEnabled": { "type": "boolean", "description": "Live feature toggle to unlock/lock Seed & Nursery Store without APK update." },
+        "weatherCardsEnabled": { "type": "boolean", "description": "Live feature toggle for Weather Cards Studio." },
+        "agricultureEnabled": { "type": "boolean", "description": "Live feature toggle for Agriculture Mode." },
+        "radarMapEnabled": { "type": "boolean", "description": "Live feature toggle for Radar & Satellite Map tab." },
+        "appDownloadUrl": { "type": "string", "description": "Dynamic official app download URL used in shares." },
+        "websiteUrl": { "type": "string", "description": "Dynamic official website URL used in shares." },
+        "customRadarEnabled": { "type": "boolean", "description": "Enables an OTA extra radar/satellite tab in the Weather Map." },
+        "customRadarNameBn": { "type": "string", "description": "Bengali chip label for the OTA radar tab." },
+        "customRadarNameEn": { "type": "string", "description": "English chip label for the OTA radar tab." },
+        "customRadarUrl": { "type": "string", "description": "HTTPS URL for the OTA radar/satellite view." },
+        "updatedBy": { "type": "string", "description": "UID of the admin who updated live control." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["appShutdownEnabled", "bannerEnabled", "bannerSeverity", "aiAssistantEnabled", "communityReportsEnabled", "seedNurseryEnabled", "weatherCardsEnabled", "agricultureEnabled", "radarMapEnabled", "customRadarEnabled", "updatedBy", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -291,7 +327,7 @@
     },
     "/app_config/{configId}": {
       "schema": { "$ref": "#/entities/AppReleaseConfig" },
-      "description": "Public remote app release & mandatory update policy (document ID: release)."
+      "description": "Public remote app configuration documents: release (mandatory update policy) and live_control (instant app kill-switch, live banner, feature toggles & cloud URLs)."
     }
   }
 }

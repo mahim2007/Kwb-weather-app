@@ -36,6 +36,9 @@ public final class WeatherShareHelper {
         String wind = WeatherFormatter.formatWind(s.windSpeedKmh, prefs);
         int rain = (s.daily != null && !s.daily.isEmpty()) ? s.daily.get(0).rainProbabilityMax : 0;
 
+        String downloadUrl = com.example.ui.common.CloudLiveConfigManager.getEffectiveDownloadUrl(context);
+        String websiteUrl = com.example.ui.common.CloudLiveConfigManager.getEffectiveWebsiteUrl(context);
+
         String body;
         if (isBn) {
             body = "কাকতাড়ুয়া আবহাওয়া আপডেট (" + city + ")\n"
@@ -45,8 +48,8 @@ public final class WeatherShareHelper {
                     + "বৃষ্টির সম্ভাবনা: " + rain + "% • আর্দ্রতা: " + s.humidity + "%\n"
                     + "বাতাস: " + wind + "\n\n"
                     + "কৃষক ও সবার জন্য নির্ভরযোগ্য আবহাওয়া অ্যাপ — কাকতাড়ুয়া ওয়েদারবার্ড\n"
-                    + "অ্যাপ ডাউনলোড: " + OFFICIAL_DOWNLOAD_URL + "\n"
-                    + "কাকতাড়ুয়া ওয়েদারবার্ড ওয়েবসাইট: " + OFFICIAL_WEBSITE_URL;
+                    + "অ্যাপ ডাউনলোড: " + downloadUrl + "\n"
+                    + "কাকতাড়ুয়া ওয়েদারবার্ড ওয়েবসাইট: " + websiteUrl;
         } else {
             body = "Kaktarua Weather Update (" + city + ")\n"
                     + "━━━━━━━━━━━━━━━\n"
@@ -55,8 +58,8 @@ public final class WeatherShareHelper {
                     + "Rain Chance: " + rain + "% • Humidity: " + s.humidity + "%\n"
                     + "Wind: " + wind + "\n\n"
                     + "Reliable weather & farmer alerts by Kaktarua WeatherBird\n"
-                    + "App Download: " + OFFICIAL_DOWNLOAD_URL + "\n"
-                    + "Kaktarua WeatherBird Website: " + OFFICIAL_WEBSITE_URL;
+                    + "App Download: " + downloadUrl + "\n"
+                    + "Kaktarua WeatherBird Website: " + websiteUrl;
         }
 
         launchShareSheet(context, isBn ? "আবহাওয়া শেয়ার করুন" : "Share Weather Update", body);
@@ -65,6 +68,8 @@ public final class WeatherShareHelper {
     public static void shareWeatherAlert(@NonNull Context context,
                                          @NonNull CloudModels.WeatherAlertItem alert,
                                          boolean isBn) {
+        String downloadUrl = com.example.ui.common.CloudLiveConfigManager.getEffectiveDownloadUrl(context);
+        String websiteUrl = com.example.ui.common.CloudLiveConfigManager.getEffectiveWebsiteUrl(context);
         String sev = alert.severity != null ? alert.severity.toUpperCase(Locale.US) : "ADVISORY";
         String sevLabel;
         if (isBn) {
@@ -91,22 +96,24 @@ public final class WeatherShareHelper {
             sb.append("\n").append(isBn ? "করণীয়:\n" : "Safety Actions:\n").append(actions).append("\n");
         }
         sb.append("\n").append(isBn
-                ? "— কাকতাড়ুয়া ওয়েদারবার্ড সতর্কবার্তা\nঅ্যাপ ডাউনলোড: " + OFFICIAL_DOWNLOAD_URL
-                + "\nকাকতাড়ুয়া ওয়েদারবার্ড ওয়েবসাইট: " + OFFICIAL_WEBSITE_URL
-                : "— Kaktarua WeatherBird Alert\nApp Download: " + OFFICIAL_DOWNLOAD_URL
-                + "\nKaktarua WeatherBird Website: " + OFFICIAL_WEBSITE_URL);
+                ? "— কাকতাড়ুয়া ওয়েদারবার্ড সতর্কবার্তা\nঅ্যাপ ডাউনলোড: " + downloadUrl
+                + "\nকাকতাড়ুয়া ওয়েদারবার্ড ওয়েবসাইট: " + websiteUrl
+                : "— Kaktarua WeatherBird Alert\nApp Download: " + downloadUrl
+                + "\nKaktarua WeatherBird Website: " + websiteUrl);
 
         launchShareSheet(context, isBn ? "সতর্কবার্তা শেয়ার করুন" : "Share Weather Alert", sb.toString());
     }
 
     public static void shareAppInvite(@NonNull Context context, boolean isBn) {
+        String downloadUrl = com.example.ui.common.CloudLiveConfigManager.getEffectiveDownloadUrl(context);
+        String websiteUrl = com.example.ui.common.CloudLiveConfigManager.getEffectiveWebsiteUrl(context);
         String body = isBn
                 ? "কাকতাড়ুয়া — বাংলাদেশের কৃষক ও সাধারণ মানুষের জন্য নির্ভরযোগ্য আবহাওয়া, কালবৈশাখী/ঘূর্ণিঝড় সতর্কতা, কৃষি ও মৎস্য পরামর্শ এবং বাংলা AI অ্যাপ!\n\n"
-                + "অ্যাপ ডাউনলোড: " + OFFICIAL_DOWNLOAD_URL + "\n"
-                + "কাকতাড়ুয়া ওয়েদারবার্ড ওয়েবসাইট: " + OFFICIAL_WEBSITE_URL
+                + "অ্যাপ ডাউনলোড: " + downloadUrl + "\n"
+                + "কাকতাড়ুয়া ওয়েদারবার্ড ওয়েবসাইট: " + websiteUrl
                 : "Kaktarua WeatherBird — Accurate Bangladesh weather, severe storm alerts, agriculture & fisheries guidance, and Bengali AI assistant!\n\n"
-                + "App Download: " + OFFICIAL_DOWNLOAD_URL + "\n"
-                + "Kaktarua WeatherBird Website: " + OFFICIAL_WEBSITE_URL;
+                + "App Download: " + downloadUrl + "\n"
+                + "Kaktarua WeatherBird Website: " + websiteUrl;
         launchShareSheet(context, isBn ? "কাকতাড়ুয়া অ্যাপ শেয়ার করুন" : "Share Kaktarua App", body);
     }
 

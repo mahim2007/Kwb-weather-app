@@ -162,6 +162,9 @@ public class AdminDashboardActivity extends AppCompatActivity {
         boolean isAdminRole = isSuper || "ADMIN".equals(verifiedRole);
         binding.btnAdminAppUpdate.setVisibility(isAdminRole ? View.VISIBLE : View.GONE);
         binding.dividerAppUpdate.setVisibility(isAdminRole ? View.VISIBLE : View.GONE);
+        binding.btnAdminLiveControl.setVisibility(isAdminRole ? View.VISIBLE : View.GONE);
+        binding.dividerLiveControl.setVisibility(isAdminRole ? View.VISIBLE : View.GONE);
+        updateLiveControlPill();
         if (isSuper) {
             binding.tvAdminRolePill.setText(R.string.admin_role_super_admin);
             binding.btnAdminUserDirectory.setVisibility(View.VISIBLE);
@@ -231,6 +234,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 startActivity(new Intent(this, ApiConfigActivity.class)));
         binding.btnAdminAppUpdate.setOnClickListener(v ->
                 startActivity(new Intent(this, AppUpdateControlActivity.class)));
+        binding.btnAdminLiveControl.setOnClickListener(v ->
+                startActivity(new Intent(this, CloudLiveControlActivity.class)));
         binding.btnAdminAuditLog.setOnClickListener(v ->
                 startActivity(new Intent(this, AuditLogActivity.class)));
 
@@ -379,6 +384,19 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
         // Live Background Telemetry Strip (95-station network + AI Edge Engine)
         updateInfrastructureTelemetry(forceStationRefresh);
+        updateLiveControlPill();
+    }
+
+    private void updateLiveControlPill() {
+        CloudModels.AppLiveControlConfig cfg =
+                com.example.ui.common.CloudLiveConfigManager.getCurrentConfig(this);
+        if (cfg.appShutdownEnabled) {
+            binding.tvLiveControlPill.setText(R.string.live_ctrl_status_paused);
+            styleBadge(binding.tvLiveControlPill, R.color.admin_kpi_alert_bg, R.color.admin_kpi_alert_text);
+        } else {
+            binding.tvLiveControlPill.setText(R.string.live_ctrl_status_online);
+            styleBadge(binding.tvLiveControlPill, R.color.admin_kpi_ok_bg, R.color.admin_kpi_ok_text);
+        }
     }
 
     private void updateInfrastructureTelemetry(boolean forceRefresh) {
@@ -523,6 +541,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         if (upper.contains("MODERATE_REPORT")) return isBn ? "রিপোর্ট মডারেশন" : "Moderated Report";
         if (upper.contains("ASSIGN_ROLE")) return isBn ? "অ্যাডমিন রোল নির্ধারণ" : "Assigned Role";
         if (upper.contains("APP_RELEASE")) return isBn ? "অ্যাপ আপডেট পলিসি হালনাগাদ" : "Updated App Release Policy";
+        if (upper.contains("LIVE_CONTROL")) return isBn ? "ক্লাউড লাইভ কন্ট্রোল আপডেট" : "Updated Cloud Live Control";
         if (upper.startsWith("STATUS_")) return isBn ? "পূর্বাভাস স্ট্যাটাস পরিবর্তন" : "Forecast Status Changed";
         return action.replace('_', ' ');
     }

@@ -678,5 +678,110 @@ test("App release & force-update config: public single-doc get for release, admi
   await assertFails(superAdminDb.collection("app_config").doc("release").delete());
 });
 
+test("Cloud Live Control & Global Kill-Switch (/app_config/live_control): public single-doc get, admin-only write, strict schema", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  const validLivePayload = {
+    appShutdownEnabled: false,
+    shutdownTitleBn: "সেবা সাময়িকভাবে বন্ধ",
+    shutdownTitleEn: "Service Temporarily Paused",
+    shutdownMessageBn: "রক্ষণাবেক্ষণের কাজ চলছে, কিছুক্ষণ পর চেষ্টা করুন।",
+    shutdownMessageEn: "Maintenance in progress, please try again soon.",
+    shutdownSupportUrl: "https://kaktarua.org",
+    bannerEnabled: true,
+    bannerSeverity: "WARNING",
+    bannerTitleBn: "ঘূর্ণিঝড় সতর্কতা",
+    bannerTitleEn: "Cyclone Watch",
+    bannerBodyBn: "উপকূলীয় এলাকায় ঝড়ো হাওয়ার সম্ভাবনা।",
+    bannerBodyEn: "Gusty winds likely along coastal districts.",
+    bannerActionUrl: "https://kaktarua.org/alerts",
+    aiAssistantEnabled: true,
+    communityReportsEnabled: false,
+    seedNurseryEnabled: false,
+    weatherCardsEnabled: true,
+    agricultureEnabled: true,
+    radarMapEnabled: true,
+    appDownloadUrl: "https://kwb.pro.bd",
+    websiteUrl: "https://kaktarua.org",
+    customRadarEnabled: true,
+    customRadarNameBn: "বিশেষ লাইভ রাডার",
+    customRadarNameEn: "Special Live Radar",
+    customRadarUrl: "https://www.weatherandradar.com/weather-map/thakurgaon/4309483",
+    updatedBy: SUPER_ADMIN_UID,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Unauthenticated and regular users cannot write or list /app_config
+  await assertFails(unauthDb.collection("app_config").doc("live_control").set(validLivePayload));
+  await assertFails(
+    aliceDb.collection("app_config").doc("live_control").set({
+      ...validLivePayload,
+      updatedBy: ALICE_UID,
+    })
+  );
+  await assertFails(unauthDb.collection("app_config").get());
+  await assertFails(aliceDb.collection("app_config").get());
+
+  // Malformed severity or unsafe URL scheme rejected even for Super Admin
+  await assertFails(
+    superAdminDb.collection("app_config").doc("live_control").set({
+      ...validLivePayload,
+      bannerSeverity: "CRITICAL_INVALID",
+    })
+  );
+  await assertFails(
+    superAdminDb.collection("app_config").doc("live_control").set({
+      ...validLivePayload,
+      customRadarUrl: "javascript:alert(1)",
+    })
+  );
+  await assertFails(
+    superAdminDb.collection("app_config").doc("live_control").set({
+      ...validLivePayload,
+      extraTamperedKey: true,
+    })
+  );
+
+  // Super Admin creates /app_config/live_control
+  await assertSucceeds(
+    superAdminDb.collection("app_config").doc("live_control").set(validLivePayload)
+  );
+
+  // Guest and signed-in users can read the single live_control doc
+  await assertSucceeds(unauthDb.collection("app_config").doc("live_control").get());
+  await assertSucceeds(aliceDb.collection("app_config").doc("live_control").get());
+
+  // Super Admin activates Global Kill-Switch and unlocks Community live (preserving createdAt)
+  await assertSucceeds(
+    superAdminDb.collection("app_config").doc("live_control").update({
+      appShutdownEnabled: true,
+      communityReportsEnabled: true,
+      bannerActionUrl: "",
+      updatedBy: SUPER_ADMIN_UID,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Immutable createdAt tampering denied
+  await assertFails(
+    superAdminDb.collection("app_config").doc("live_control").update({
+      createdAt: new Date(Date.now() - 300),
+      updatedBy: SUPER_ADMIN_UID,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+
+  // Deleting /app_config/live_control is forbidden
+  await assertFails(superAdminDb.collection("app_config").doc("live_control").delete());
+});
+
+
 
 

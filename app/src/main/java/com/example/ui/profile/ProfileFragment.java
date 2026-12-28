@@ -132,6 +132,9 @@ public class ProfileFragment extends Fragment {
         binding.btnOpenAbout.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), AboutActivity.class)));
 
+        binding.btnDeveloperProfile.setOnClickListener(v ->
+                DeveloperProfileDialogHelper.show(requireContext()));
+
         binding.btnSendFeedback.setOnClickListener(v ->
                 FeedbackDialogHelper.show(requireContext()));
 

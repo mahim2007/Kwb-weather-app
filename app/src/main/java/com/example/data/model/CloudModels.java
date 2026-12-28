@@ -199,4 +199,44 @@ public final class CloudModels {
 
         public AppReleaseConfig() {}
     }
+
+    @Keep
+    @IgnoreExtraProperties
+    public static class AppLiveControlConfig implements Serializable {
+        public boolean appShutdownEnabled = false;
+        public String shutdownTitleBn = "";
+        public String shutdownTitleEn = "";
+        public String shutdownMessageBn = "";
+        public String shutdownMessageEn = "";
+        public String shutdownSupportUrl = "https://kaktarua.org";
+
+        public boolean bannerEnabled = false;
+        public String bannerSeverity = "INFO"; // INFO, WARNING, EMERGENCY
+        public String bannerTitleBn = "";
+        public String bannerTitleEn = "";
+        public String bannerBodyBn = "";
+        public String bannerBodyEn = "";
+        public String bannerActionUrl = "";
+
+        public boolean aiAssistantEnabled = true;
+        public boolean communityReportsEnabled = false;
+        public boolean seedNurseryEnabled = false;
+        public boolean weatherCardsEnabled = true;
+        public boolean agricultureEnabled = true;
+        public boolean radarMapEnabled = true;
+
+        public String appDownloadUrl = "https://kwb.pro.bd";
+        public String websiteUrl = "https://kaktarua.org";
+
+        public boolean customRadarEnabled = false;
+        public String customRadarNameBn = "";
+        public String customRadarNameEn = "";
+        public String customRadarUrl = "";
+
+        public String updatedBy = "";
+        public transient Timestamp createdAt;
+        public transient Timestamp updatedAt;
+
+        public AppLiveControlConfig() {}
+    }
 }
