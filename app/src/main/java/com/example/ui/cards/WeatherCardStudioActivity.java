@@ -327,7 +327,7 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
         boolean isBn = prefs.isBengali();
         repository.loadWeather(
                 place.getDisplayName(isBn),
-                place.divisionEn + " Division",
+                !place.districtEn.isEmpty() ? place.districtEn : place.nameEn,
                 "Bangladesh",
                 place.lat,
                 place.lon,

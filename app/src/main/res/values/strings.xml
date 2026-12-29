@@ -879,7 +879,24 @@
     <string name="live_chat_date_yesterday">Yesterday</string>
     <string name="live_chat_jump_latest_desc">Jump to latest message</string>
     <string name="live_chat_info_title">Community Guidelines</string>
-    <string name="live_chat_info_body">• Share helpful real-time local rain, storm, fog, or temperature updates.\n• Highlighted gold and blue messages with ADMIN or METEOROLOGIST badges are official updates.\n• Keep the conversation respectful. Admins may remove spam or off-topic posts.\n• Long-press any message to copy or delete your own post.</string>
+    <string name="live_chat_info_body">• Share helpful real-time local rain, storm, fog, or sky photos.\n• Highlighted gold and blue messages with ADMIN or METEOROLOGIST badges are official updates.\n• Keep the conversation respectful. Admins may remove spam or off-topic posts.\n• Long-press any message to copy, report to Admin, or delete your own post.</string>
+    <string name="live_chat_members_online_fmt">%1$d online now</string>
+    <string name="live_chat_online_users_title">Currently Online in Chat</string>
+    <string name="live_chat_attach_photo_desc">Attach photo</string>
+    <string name="live_chat_remove_photo_desc">Remove attached photo</string>
+    <string name="live_chat_photo_ready">Photo ready to send</string>
+    <string name="live_chat_photo_processing">Preparing photo…</string>
+    <string name="live_chat_photo_error">Could not process the selected photo.</string>
+    <string name="live_chat_photo_desc">Shared community weather photo</string>
+    <string name="live_chat_report_btn">Report to Admin</string>
+    <string name="live_chat_report_title">Report Message to Admin</string>
+    <string name="live_chat_report_reason_spam">Spam or off-topic</string>
+    <string name="live_chat_report_reason_abusive">Abusive or disrespectful language</string>
+    <string name="live_chat_report_reason_misleading">False weather rumor or panic</string>
+    <string name="live_chat_report_reason_inappropriate_photo">Inappropriate image</string>
+    <string name="live_chat_report_note_hint">Optional note for admin…</string>
+    <string name="live_chat_report_submit">Send Report</string>
+    <string name="live_chat_report_sent">Report sent to Admin. Thank you for keeping the community safe.</string>
 
     <!-- Per-User Facebook-Style Access Permissions -->
     <string name="user_perm_section_title">Access &amp; Permission Controls</string>

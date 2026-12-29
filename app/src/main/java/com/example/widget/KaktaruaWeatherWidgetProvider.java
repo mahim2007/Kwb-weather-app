@@ -258,8 +258,13 @@ public class KaktaruaWeatherWidgetProvider extends AppWidgetProvider {
         boolean isBn = prefs.isBengali();
         RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget_kaktarua_weather);
 
-        String location = (s.locationName != null && !s.locationName.isEmpty())
-                ? s.locationName : prefs.getActiveLocationName();
+        String location = com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
+                (s.locationName != null && !s.locationName.isEmpty()) ? s.locationName : prefs.getActiveLocationName(),
+                (s.adminArea != null && !s.adminArea.isEmpty()) ? s.adminArea : prefs.getActiveLocationAdmin(),
+                (s.country != null && !s.country.isEmpty()) ? s.country : prefs.getActiveLocationCountry(),
+                s.latitude,
+                s.longitude,
+                isBn);
         views.setTextViewText(R.id.tv_widget_location, location);
 
         String clock = WeatherFormatter.formatShortClock(s.fetchedAtMillis, prefs);
@@ -309,7 +314,14 @@ public class KaktaruaWeatherWidgetProvider extends AppWidgetProvider {
     private static RemoteViews buildPlaceholderViews(@NonNull Context ctx, @NonNull PreferencesManager prefs) {
         boolean isBn = prefs.isBengali();
         RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.widget_kaktarua_weather);
-        views.setTextViewText(R.id.tv_widget_location, prefs.getActiveLocationName());
+        String placeholderLoc = com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
+                prefs.getActiveLocationName(),
+                prefs.getActiveLocationAdmin(),
+                prefs.getActiveLocationCountry(),
+                prefs.getActiveLat(),
+                prefs.getActiveLon(),
+                isBn);
+        views.setTextViewText(R.id.tv_widget_location, placeholderLoc);
         views.setTextViewText(R.id.tv_widget_updated, isBn ? "কাকতাড়ুয়া" : "Kaktarua");
         views.setTextViewText(R.id.tv_widget_temp, "--°");
         views.setTextViewText(R.id.tv_widget_condition, isBn ? "রিফ্রেশ করতে ট্যাপ করুন" : "Tap to refresh");

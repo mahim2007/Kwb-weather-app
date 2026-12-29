@@ -27,6 +27,11 @@ public class KaktaruaApplication extends Application {
 
         NotificationHelper.createChannels(this);
 
+        // Initialize self-updating Bangladesh administrative dataset & schedule invisible background sync
+        com.example.data.location.BangladeshAdminDataStore.initialize(this);
+        com.example.data.location.BangladeshAdminSyncWorker.schedulePeriodicSync(this);
+        com.example.data.location.BangladeshAdminDataStore.triggerSilentStartupSyncIfDue(this);
+
         // Configure OSMDroid user-agent per OpenStreetMap tile usage policy
         Configuration.getInstance().setUserAgentValue(getPackageName() + "/1.0 (Kaktarua WeatherBird)");
 

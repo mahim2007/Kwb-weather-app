@@ -82,26 +82,31 @@ public class SavedLocationsActivity extends AppCompatActivity {
         repository.observeSavedLocations().observe(this, list -> {
             List<WeatherAdapters.SimpleCardItem> items = new ArrayList<>();
             if (list != null) {
+                boolean isBn = prefs.isBengali();
                 for (SavedLocationEntity loc : list) {
+                    String formatted = com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
+                            loc.name, loc.adminArea, loc.country, loc.latitude, loc.longitude, isBn);
                     String title = (loc.customLabel != null && !loc.customLabel.isEmpty())
-                            ? loc.customLabel + " (" + loc.name + ")" : loc.name;
-                    String sub = (loc.adminArea != null && !loc.adminArea.isEmpty() ? loc.adminArea + ", " : "") + loc.country;
-                    String badge = loc.primaryLocation ? "PRIMARY" : (loc.alertsEnabled ? "ALERTS ON" : "MUTED");
-                    String footer = String.format(Locale.US, "%.4f°N, %.4f°E", loc.latitude, loc.longitude);
+                            ? loc.customLabel + " (" + formatted + ")" : formatted;
+                    String sub = String.format(Locale.US, "%.4f°N, %.4f°E", loc.latitude, loc.longitude);
+                    String badge = loc.primaryLocation ? (isBn ? "প্রধান" : "PRIMARY") : (loc.alertsEnabled ? "ALERTS ON" : "MUTED");
+                    String footer = loc.country != null ? loc.country : "";
 
                     items.add(new WeatherAdapters.SimpleCardItem(
                             title, sub, badge, footer,
-                            prefs.isBengali() ? "নাম পরিবর্তন" : "Rename",
-                            prefs.isBengali() ? "মুছুন" : "Remove",
+                            isBn ? "নাম পরিবর্তন" : "Rename",
+                            isBn ? "মুছুন" : "Remove",
                             () -> {
+                                prefs.setAutoGpsFollowEnabled(false);
                                 prefs.setActiveLocation(loc.name, loc.adminArea, loc.country, loc.latitude, loc.longitude);
-                                Toast.makeText(this, "Switched to " + loc.name, Toast.LENGTH_SHORT).show();
+                                com.example.notifications.FcmTopicManager.syncSubscriptions(this);
+                                Toast.makeText(this, isBn ? "সক্রিয় অবস্থান: " + formatted : "Switched to " + formatted, Toast.LENGTH_SHORT).show();
                                 finish();
                             },
                             () -> promptRename(loc),
                             () -> {
                                 repository.deleteLocation(loc);
-                                Toast.makeText(this, "Removed " + loc.name, Toast.LENGTH_SHORT).show();
+                                Toast.makeText(this, isBn ? "মুছে ফেলা হয়েছে: " + formatted : "Removed " + formatted, Toast.LENGTH_SHORT).show();
                             }
                     ));
                 }
@@ -134,12 +139,16 @@ public class SavedLocationsActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 binding.progressBar.setVisibility(View.GONE);
                 binding.btnTopAction.setEnabled(true);
+                prefs.setAutoGpsFollowEnabled(true);
                 prefs.setActiveLocation(loc.name, loc.adminArea, loc.country, loc.latitude, loc.longitude);
                 repository.saveLocation(loc.name, loc.adminArea, loc.country, loc.latitude, loc.longitude, true);
+                com.example.notifications.FcmTopicManager.syncSubscriptions(SavedLocationsActivity.this);
+                String formatted = com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
+                        loc.name, loc.adminArea, loc.country, loc.latitude, loc.longitude, prefs.isBengali());
                 Toast.makeText(SavedLocationsActivity.this,
                         prefs.isBengali()
-                                ? "অবস্থান আপডেট হয়েছে: " + loc.name
-                                : "Updated to " + loc.name,
+                                ? "অবস্থান আপডেট হয়েছে: " + formatted
+                                : "Updated to " + formatted,
                         Toast.LENGTH_SHORT).show();
                 finish();
             }

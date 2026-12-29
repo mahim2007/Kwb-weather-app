@@ -637,7 +637,7 @@ public class AiAgentActivity extends AppCompatActivity {
                 && !mentionedPlace.nameEn.equalsIgnoreCase(activeSnapshot.locationName)) {
             repository.loadWeather(
                     mentionedPlace.getDisplayName(isBn),
-                    mentionedPlace.divisionEn + " Division",
+                    !mentionedPlace.districtEn.isEmpty() ? mentionedPlace.districtEn : mentionedPlace.nameEn,
                     "Bangladesh",
                     mentionedPlace.lat,
                     mentionedPlace.lon,

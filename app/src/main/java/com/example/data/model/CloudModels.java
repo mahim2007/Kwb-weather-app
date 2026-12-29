@@ -251,8 +251,45 @@ public final class CloudModels {
         public String senderRole = "USER"; // USER, WEATHER_OBSERVER, METEOROLOGIST, ADMIN, SUPER_ADMIN
         public String locationName = "";
         public String text = "";
+        public String imageData = "";
         public transient Timestamp createdAt;
 
         public LiveChatMessage() {}
+    }
+
+    @Keep
+    @IgnoreExtraProperties
+    public static class LiveChatPresence implements Serializable {
+        @DocumentId
+        public String id = "";
+        public String userId = "";
+        public String displayName = "";
+        public boolean active = true;
+        public long lastSeenMillis = 0L;
+        public transient Timestamp lastSeenAt;
+
+        public LiveChatPresence() {}
+    }
+
+    @Keep
+    @IgnoreExtraProperties
+    public static class LiveChatReport implements Serializable {
+        @DocumentId
+        public String id = "";
+        public String messageId = "";
+        public String messageText = "";
+        public boolean hasImage = false;
+        public String senderId = "";
+        public String senderName = "";
+        public String reporterId = "";
+        public String reporterName = "";
+        public String reporterEmail = "";
+        public String reason = "";
+        public String status = "PENDING"; // PENDING, MESSAGE_DELETED, DISMISSED
+        public String reviewedBy = "";
+        public transient Timestamp createdAt;
+        public transient Timestamp updatedAt;
+
+        public LiveChatReport() {}
     }
 }

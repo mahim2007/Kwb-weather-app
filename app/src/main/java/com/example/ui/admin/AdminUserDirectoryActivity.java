@@ -326,12 +326,13 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
             // Write exact UTF-8 BOM raw bytes so Excel & Google Sheets open Bengali text cleanly without mojibake
             os.write(new byte[]{(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
             try (OutputStreamWriter writer = new OutputStreamWriter(os, StandardCharsets.UTF_8)) {
-                writer.write("Name,Phone,PhoneStatus,Email,Occupation,District,Area,Division,Country,OutreachConsent,Language,AppVersion,LastUpdated\r\n");
+                writer.write("Name,Phone,PhoneStatus,Email,Occupation,District,Area,Division,Country,OutreachConsent,Language,AppVersion,RegisteredAt\r\n");
 
                 SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US);
                 for (CloudModels.UserProfileRecord u : filteredUsers) {
                     BangladeshDistrictNormalizer.NormalizedLocation norm = normalizeUserLocation(u);
-                    String updated = u.updatedAt != null ? df.format(u.updatedAt.toDate()) : "";
+                    com.google.firebase.Timestamp regTs = u.createdAt != null ? u.createdAt : u.updatedAt;
+                    String updated = regTs != null ? df.format(regTs.toDate()) : "";
                     String consentStr = Boolean.TRUE.equals(u.outreachConsent) ? "Yes" : "No";
                     String cleanPhone = formatExcelSafePhone(u.phoneNumber);
                     String phoneStatus = formatPhoneStatusCsv(u.phoneNumber, u.phoneSource);
@@ -545,8 +546,9 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
             String consent = Boolean.TRUE.equals(u.outreachConsent)
                     ? h.b.getRoot().getContext().getString(R.string.admin_directory_consent_yes)
                     : h.b.getRoot().getContext().getString(R.string.admin_directory_consent_no);
-            String updated = u.updatedAt != null ? dateFmt.format(u.updatedAt.toDate()) : "";
-            h.b.tvUserMeta.setText(updated.isEmpty() ? consent : (consent + "  •  " + updated));
+            com.google.firebase.Timestamp regTs = u.createdAt != null ? u.createdAt : u.updatedAt;
+            String registered = regTs != null ? dateFmt.format(regTs.toDate()) : "";
+            h.b.tvUserMeta.setText(registered.isEmpty() ? consent : (consent + "  •  " + registered));
         }
 
         private String formatOccupation(View root, String occ) {

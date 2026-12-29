@@ -238,8 +238,9 @@ public class FirestoreRepository {
             String safeWind = ("ms".equals(windUnit) || "mph".equals(windUnit)) ? windUnit : "kmh";
             String safePressure = "mmHg".equals(pressureUnit) ? "mmHg" : "hPa";
 
-            // Immutable primary CRM profile fields: once phone, occupation, or primary GPS location
-            // is recorded in /users/{uid}, it is permanently locked and never overwritten later.
+            // Permanent Initial User Database Lock:
+            // Once initial registration details (name, email, phone, occupation, primary GPS location,
+            // consent, createdAt) are recorded on first sign-up, they are NEVER overwritten on re-login.
             String effectivePhone = (localPhone != null
                     && com.example.util.PhoneNumberHintHelper.isValidStoredPhoneNumber(localPhone))
                     ? trimMax(localPhone, 24) : "";
@@ -251,11 +252,20 @@ public class FirestoreRepository {
             }
             String effectiveOccupation = normalizeOccupation(localOccupation);
             boolean hydratedAny = false;
+            boolean cloudHasName = false;
+            boolean cloudHasEmail = false;
             boolean cloudHasPhone = false;
             boolean cloudHasOccupation = false;
             boolean cloudHasPrimaryLocation = false;
+            boolean cloudHasConsent = false;
 
             if (snapshot.exists()) {
+                String cloudName = snapshot.getString("displayName");
+                cloudHasName = cloudName != null && !cloudName.trim().isEmpty();
+                String cloudEmail = snapshot.getString("email");
+                cloudHasEmail = cloudEmail != null && !cloudEmail.trim().isEmpty();
+                cloudHasConsent = snapshot.get("outreachConsent") instanceof Boolean;
+
                 String cloudPhone = snapshot.getString("phoneNumber");
                 if (cloudPhone != null
                         && com.example.util.PhoneNumberHintHelper.isValidStoredPhoneNumber(cloudPhone)) {
@@ -295,64 +305,56 @@ public class FirestoreRepository {
                 return;
             }
 
-            Map<String, Object> map = new HashMap<>();
-            map.put("userId", uid);
-            String rawName = u.getDisplayName() != null && !u.getDisplayName().trim().isEmpty()
-                    ? u.getDisplayName() : "Kaktarua Member";
-            map.put("displayName", trimMax(rawName, 100));
-            if (u.getEmail() != null && !u.getEmail().trim().isEmpty()) {
-                map.put("email", trimMax(u.getEmail(), 200));
-            }
-            if (u.getPhotoUrl() != null && !u.getPhotoUrl().toString().trim().isEmpty()) {
-                map.put("photoUrl", trimMax(u.getPhotoUrl().toString(), 600));
-            }
-            if (!snapshot.exists() || !cloudHasPhone) {
-                if (!effectivePhone.isEmpty()) {
-                    map.put("phoneNumber", effectivePhone);
-                }
-                map.put("phoneSource", effectivePhoneSource);
-            }
-            if (!snapshot.exists() || !cloudHasOccupation) {
-                map.put("occupation", effectiveOccupation);
-            }
-            if (localConsent != null) {
-                map.put("outreachConsent", localConsent);
-            }
-
-            // Capture primary location ONCE from real GPS only; never overwrite once locked in Firestore
-            boolean shouldWritePrimaryLocation = hasInitialGps && (!snapshot.exists() || !cloudHasPrimaryLocation);
-            if (shouldWritePrimaryLocation) {
-                if (locationName != null && !locationName.trim().isEmpty()) {
-                    map.put("locationName", trimMax(locationName, 120));
-                }
-                if (adminArea != null && !adminArea.trim().isEmpty()) {
-                    map.put("adminArea", trimMax(adminArea, 120));
-                }
-                if (country != null && !country.trim().isEmpty()) {
-                    map.put("country", trimMax(country, 80));
-                }
-                if (latitude != null && !Double.isNaN(latitude) && latitude >= -90.0 && latitude <= 90.0) {
-                    map.put("latitude", latitude);
-                }
-                if (longitude != null && !Double.isNaN(longitude) && longitude >= -180.0 && longitude <= 180.0) {
-                    map.put("longitude", longitude);
-                }
-            }
-
-            map.put("appVersion", trimMax(BuildConfig.VERSION_NAME != null ? BuildConfig.VERSION_NAME : "1.0", 32));
-            map.put("language", safeLang);
-            map.put("themeMode", safeTheme);
-            map.put("tempUnit", safeTemp);
-            map.put("windUnit", safeWind);
-            map.put("pressureUnit", safePressure);
-            map.put("updatedAt", FieldValue.serverTimestamp());
-
             final String syncedFingerprint = uid + "|" + safeLang + "|" + safeTheme + "|" + safeTemp
                     + "|" + safeWind + "|" + safePressure + "|" + effectivePhone
                     + "|" + effectiveOccupation + "|" + hasInitialGps;
 
             if (!snapshot.exists()) {
+                Map<String, Object> map = new HashMap<>();
+                map.put("userId", uid);
+                String rawName = u.getDisplayName() != null && !u.getDisplayName().trim().isEmpty()
+                        ? u.getDisplayName() : "Kaktarua Member";
+                map.put("displayName", trimMax(rawName, 100));
+                if (u.getEmail() != null && !u.getEmail().trim().isEmpty()) {
+                    map.put("email", trimMax(u.getEmail(), 200));
+                }
+                if (u.getPhotoUrl() != null && !u.getPhotoUrl().toString().trim().isEmpty()) {
+                    map.put("photoUrl", trimMax(u.getPhotoUrl().toString(), 600));
+                }
+                if (!effectivePhone.isEmpty()) {
+                    map.put("phoneNumber", effectivePhone);
+                }
+                map.put("phoneSource", effectivePhoneSource);
+                map.put("occupation", effectiveOccupation);
+                if (localConsent != null) {
+                    map.put("outreachConsent", localConsent);
+                }
+                if (hasInitialGps) {
+                    if (locationName != null && !locationName.trim().isEmpty()) {
+                        map.put("locationName", trimMax(locationName, 120));
+                    }
+                    if (adminArea != null && !adminArea.trim().isEmpty()) {
+                        map.put("adminArea", trimMax(adminArea, 120));
+                    }
+                    if (country != null && !country.trim().isEmpty()) {
+                        map.put("country", trimMax(country, 80));
+                    }
+                    if (latitude != null && !Double.isNaN(latitude) && latitude >= -90.0 && latitude <= 90.0) {
+                        map.put("latitude", latitude);
+                    }
+                    if (longitude != null && !Double.isNaN(longitude) && longitude >= -180.0 && longitude <= 180.0) {
+                        map.put("longitude", longitude);
+                    }
+                }
+                map.put("appVersion", trimMax(BuildConfig.VERSION_NAME != null ? BuildConfig.VERSION_NAME : "1.0", 32));
+                map.put("language", safeLang);
+                map.put("themeMode", safeTheme);
+                map.put("tempUnit", safeTemp);
+                map.put("windUnit", safeWind);
+                map.put("pressureUnit", safePressure);
                 map.put("createdAt", FieldValue.serverTimestamp());
+                map.put("updatedAt", FieldValue.serverTimestamp());
+
                 docRef.set(map)
                         .addOnSuccessListener(unused -> {
                             lastSyncedProfileFingerprint = syncedFingerprint;
@@ -367,8 +369,65 @@ public class FirestoreRepository {
                             if (onWriteFinished != null) onWriteFinished.run();
                         });
             } else {
-                map.remove("userId");
-                docRef.update(map)
+                // Existing user: NEVER overwrite locked initial fields or bump updatedAt on re-login.
+                // Only fill genuinely missing initial fields (e.g., first GPS fix) or actual preference changes.
+                Map<String, Object> delta = new HashMap<>();
+                if (!cloudHasName && u.getDisplayName() != null && !u.getDisplayName().trim().isEmpty()) {
+                    delta.put("displayName", trimMax(u.getDisplayName(), 100));
+                }
+                if (!cloudHasEmail && u.getEmail() != null && !u.getEmail().trim().isEmpty()) {
+                    delta.put("email", trimMax(u.getEmail(), 200));
+                }
+                if (!cloudHasPhone && !effectivePhone.isEmpty()) {
+                    delta.put("phoneNumber", effectivePhone);
+                    delta.put("phoneSource", effectivePhoneSource);
+                }
+                if (!cloudHasOccupation && !"UNSPECIFIED".equals(effectiveOccupation)) {
+                    delta.put("occupation", effectiveOccupation);
+                }
+                if (!cloudHasConsent && localConsent != null) {
+                    delta.put("outreachConsent", localConsent);
+                }
+                if (hasInitialGps && !cloudHasPrimaryLocation) {
+                    if (locationName != null && !locationName.trim().isEmpty()) {
+                        delta.put("locationName", trimMax(locationName, 120));
+                    }
+                    if (adminArea != null && !adminArea.trim().isEmpty()) {
+                        delta.put("adminArea", trimMax(adminArea, 120));
+                    }
+                    if (country != null && !country.trim().isEmpty()) {
+                        delta.put("country", trimMax(country, 80));
+                    }
+                    if (latitude != null && !Double.isNaN(latitude) && latitude >= -90.0 && latitude <= 90.0) {
+                        delta.put("latitude", latitude);
+                    }
+                    if (longitude != null && !Double.isNaN(longitude) && longitude >= -180.0 && longitude <= 180.0) {
+                        delta.put("longitude", longitude);
+                    }
+                }
+
+                // Only sync preference changes when explicitly changed (never overwrite on passive re-login)
+                if (forceSync) {
+                    if (!safeLang.equals(snapshot.getString("language"))) delta.put("language", safeLang);
+                    if (!safeTheme.equals(snapshot.getString("themeMode"))) delta.put("themeMode", safeTheme);
+                    if (!safeTemp.equals(snapshot.getString("tempUnit"))) delta.put("tempUnit", safeTemp);
+                    if (!safeWind.equals(snapshot.getString("windUnit"))) delta.put("windUnit", safeWind);
+                    if (!safePressure.equals(snapshot.getString("pressureUnit"))) delta.put("pressureUnit", safePressure);
+                }
+
+                if (delta.isEmpty()) {
+                    // Existing user record is already complete and unchanged — preserve original record & timestamps!
+                    lastSyncedProfileFingerprint = syncedFingerprint;
+                    lastSyncedProfileAt = System.currentTimeMillis();
+                    if (hydratePrefs != null) {
+                        hydratePrefs.setProfileSyncPending(false);
+                    }
+                    if (onWriteFinished != null) onWriteFinished.run();
+                    return;
+                }
+
+                delta.put("updatedAt", FieldValue.serverTimestamp());
+                docRef.update(delta)
                         .addOnSuccessListener(unused -> {
                             lastSyncedProfileFingerprint = syncedFingerprint;
                             lastSyncedProfileAt = System.currentTimeMillis();
@@ -419,10 +478,12 @@ public class FirestoreRepository {
                             list.add(rec);
                         }
                     }
-                    // Sort newest updated first in-memory (no composite index required)
+                    // Sort by permanent initial registration date (createdAt descending, fallback updatedAt)
                     list.sort((a, b) -> {
-                        long ta = a.updatedAt != null ? a.updatedAt.toDate().getTime() : 0L;
-                        long tb = b.updatedAt != null ? b.updatedAt.toDate().getTime() : 0L;
+                        long ta = a.createdAt != null ? a.createdAt.toDate().getTime()
+                                : (a.updatedAt != null ? a.updatedAt.toDate().getTime() : 0L);
+                        long tb = b.createdAt != null ? b.createdAt.toDate().getTime()
+                                : (b.updatedAt != null ? b.updatedAt.toDate().getTime() : 0L);
                         return Long.compare(tb, ta);
                     });
                     callback.onSuccess(list);
@@ -1036,13 +1097,22 @@ public class FirestoreRepository {
     }
 
     public void sendLiveChatMessage(String text, String senderRole, String locationName, Callback<String> callback) {
+        sendLiveChatMessage(text, null, senderRole, locationName, callback);
+    }
+
+    public void sendLiveChatMessage(String text, String imageData, String senderRole, String locationName, Callback<String> callback) {
         if (!isSignedIn()) {
             callback.onError("Sign in required.");
             return;
         }
         String cleanText = trimMax(text, 400);
-        if (cleanText.isEmpty()) {
+        String cleanImage = (imageData != null && !imageData.trim().isEmpty()) ? imageData.trim() : null;
+        if (cleanText.isEmpty() && cleanImage == null) {
             callback.onError("Message cannot be empty.");
+            return;
+        }
+        if (cleanImage != null && cleanImage.length() > 260000) {
+            callback.onError("Image is too large. Please choose a smaller photo.");
             return;
         }
         FirebaseUser u = auth.getCurrentUser();
@@ -1051,11 +1121,7 @@ public class FirestoreRepository {
                 || "ADMIN".equals(senderRole)
                 || "METEOROLOGIST".equals(senderRole)
                 || "WEATHER_OBSERVER".equals(senderRole)) ? senderRole : "USER";
-        String displayName = (u.getDisplayName() != null && !u.getDisplayName().trim().isEmpty())
-                ? trimMax(u.getDisplayName(), 80)
-                : (u.getEmail() != null && u.getEmail().contains("@")
-                    ? trimMax(u.getEmail().substring(0, u.getEmail().indexOf('@')), 80)
-                    : "Kaktarua Member");
+        String displayName = resolveCurrentUserDisplayName(u);
 
         DocumentReference ref = db.collection("live_chat_messages").document();
         String path = ref.getPath();
@@ -1068,6 +1134,9 @@ public class FirestoreRepository {
             map.put("locationName", trimMax(locationName, 80));
         }
         map.put("text", cleanText);
+        if (cleanImage != null) {
+            map.put("imageData", cleanImage);
+        }
         map.put("createdAt", FieldValue.serverTimestamp());
 
         ref.set(map)
@@ -1088,6 +1157,196 @@ public class FirestoreRepository {
                     FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.DELETE, path);
                     callback.onError("Unable to delete message.");
                 });
+    }
+
+    // --- REAL-TIME LIVE CHAT PRESENCE (/live_chat_presence/{userId}) ---
+
+    public void setLiveChatPresenceActive() {
+        if (!isSignedIn()) return;
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = requireUserId();
+        String path = "live_chat_presence/" + uid;
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", uid);
+        map.put("displayName", resolveCurrentUserDisplayName(u));
+        map.put("active", true);
+        map.put("lastSeenMillis", System.currentTimeMillis());
+        map.put("lastSeenAt", FieldValue.serverTimestamp());
+
+        db.collection("live_chat_presence").document(uid)
+                .set(map)
+                .addOnFailureListener(e ->
+                        FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.WRITE, path));
+    }
+
+    public void clearLiveChatPresence() {
+        if (!isSignedIn()) return;
+        String uid = requireUserId();
+        db.collection("live_chat_presence").document(uid)
+                .delete()
+                .addOnFailureListener(e -> {
+                    // Best-effort cleanup on screen exit; expired heartbeats auto-drop in 65s
+                });
+    }
+
+    public ListenerRegistration observeLiveChatPresence(Callback<List<CloudModels.LiveChatPresence>> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess(new ArrayList<>());
+            return null;
+        }
+        String path = "live_chat_presence";
+        return db.collection(path)
+                .whereEqualTo("active", true)
+                .limit(200)
+                .addSnapshotListener((snaps, err) -> {
+                    if (err != null) {
+                        FirestoreErrorHandler.handleFirestoreError(err, FirestoreErrorHandler.OperationType.LIST, path);
+                        callback.onError("Unable to observe live presence.");
+                        return;
+                    }
+                    List<CloudModels.LiveChatPresence> list = new ArrayList<>();
+                    if (snaps != null) {
+                        for (DocumentSnapshot d : snaps.getDocuments()) {
+                            CloudModels.LiveChatPresence p = d.toObject(CloudModels.LiveChatPresence.class,
+                                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            if (p != null) {
+                                p.lastSeenAt = d.getTimestamp("lastSeenAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                                list.add(p);
+                            }
+                        }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    // --- LIVE CHAT MESSAGE REPORTING & ADMIN MODERATION (/live_chat_reports/{reportId}) ---
+
+    public void reportLiveChatMessage(CloudModels.LiveChatMessage msg, String reason, Callback<String> callback) {
+        if (!isSignedIn()) {
+            callback.onError("Sign in required.");
+            return;
+        }
+        if (msg == null || msg.id == null || msg.id.trim().isEmpty()) {
+            callback.onError("Invalid message.");
+            return;
+        }
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = requireUserId();
+        String cleanReason = trimMax(reason, 300);
+        if (cleanReason.isEmpty()) {
+            cleanReason = "Inappropriate content";
+        }
+        DocumentReference ref = db.collection("live_chat_reports").document();
+        String path = ref.getPath();
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("messageId", trimMax(msg.id, 128));
+        map.put("messageText", trimMax(msg.text != null ? msg.text : "", 400));
+        map.put("hasImage", msg.imageData != null && !msg.imageData.trim().isEmpty());
+        map.put("senderId", trimMax(msg.userId != null && !msg.userId.trim().isEmpty() ? msg.userId : "unknown", 128));
+        map.put("senderName", trimMax(msg.senderName != null && !msg.senderName.trim().isEmpty() ? msg.senderName : "Kaktarua Member", 80));
+        map.put("reporterId", uid);
+        map.put("reporterName", resolveCurrentUserDisplayName(u));
+        if (u.getEmail() != null && !u.getEmail().trim().isEmpty()) {
+            map.put("reporterEmail", trimMax(u.getEmail(), 200));
+        }
+        map.put("reason", cleanReason);
+        map.put("status", "PENDING");
+        map.put("createdAt", FieldValue.serverTimestamp());
+        map.put("updatedAt", FieldValue.serverTimestamp());
+
+        ref.set(map)
+                .addOnSuccessListener(v -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                    callback.onError("Could not submit report. Please try again.");
+                });
+    }
+
+    public void fetchLiveChatReports(Callback<List<CloudModels.LiveChatReport>> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess(new ArrayList<>());
+            return;
+        }
+        String path = "live_chat_reports";
+        db.collection(path)
+                .limit(60)
+                .get()
+                .addOnSuccessListener(snaps -> {
+                    List<CloudModels.LiveChatReport> list = new ArrayList<>();
+                    for (DocumentSnapshot d : snaps.getDocuments()) {
+                        CloudModels.LiveChatReport r = d.toObject(CloudModels.LiveChatReport.class,
+                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                        if (r != null) {
+                            r.createdAt = d.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            r.updatedAt = d.getTimestamp("updatedAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            list.add(r);
+                        }
+                    }
+                    // Pending reports first, then newest first
+                    list.sort((a, b) -> {
+                        boolean aPending = "PENDING".equalsIgnoreCase(a.status);
+                        boolean bPending = "PENDING".equalsIgnoreCase(b.status);
+                        if (aPending != bPending) return aPending ? -1 : 1;
+                        long ta = a.createdAt != null ? a.createdAt.toDate().getTime() : 0L;
+                        long tb = b.createdAt != null ? b.createdAt.toDate().getTime() : 0L;
+                        return Long.compare(tb, ta);
+                    });
+                    callback.onSuccess(list);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.LIST, path);
+                    callback.onError("Unable to load chat reports.");
+                });
+    }
+
+    public void updateLiveChatReportStatus(String reportId, String newStatus, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        String uid = requireUserId();
+        String path = "live_chat_reports/" + reportId;
+        Map<String, Object> map = new HashMap<>();
+        map.put("status", newStatus);
+        map.put("reviewedBy", uid);
+        map.put("updatedAt", FieldValue.serverTimestamp());
+
+        db.collection("live_chat_reports").document(reportId).update(map)
+                .addOnSuccessListener(v -> {
+                    writeAuditLog("CHAT_REPORT_" + newStatus, "live_chat_reports", reportId, "Marked chat report " + newStatus);
+                    callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                    callback.onError("Unable to update chat report.");
+                });
+    }
+
+    public void deleteLiveChatReport(String reportId, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        if (reportId == null || reportId.trim().isEmpty()) { callback.onError("Invalid report ID."); return; }
+        String path = "live_chat_reports/" + reportId;
+        db.collection("live_chat_reports").document(reportId).delete()
+                .addOnSuccessListener(v -> callback.onSuccess(null))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.DELETE, path);
+                    callback.onError("Failed to delete chat report.");
+                });
+    }
+
+    public void deleteAllLiveChatReports(List<String> reportIds, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        if (reportIds == null || reportIds.isEmpty()) { callback.onSuccess(null); return; }
+        deleteDocumentsInBatches("live_chat_reports", reportIds, 0, callback);
+    }
+
+    private String resolveCurrentUserDisplayName(FirebaseUser u) {
+        if (u == null) return "Kaktarua Member";
+        if (u.getDisplayName() != null && !u.getDisplayName().trim().isEmpty()) {
+            return trimMax(u.getDisplayName(), 80);
+        }
+        if (u.getEmail() != null && u.getEmail().contains("@")) {
+            return trimMax(u.getEmail().substring(0, u.getEmail().indexOf('@')), 80);
+        }
+        return "Kaktarua Member";
     }
 
     // --- ADMIN ROLES, API CONFIG & AUDIT LOGS ---

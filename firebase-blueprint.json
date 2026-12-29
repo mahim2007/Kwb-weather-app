@@ -295,6 +295,20 @@
       },
       "required": ["admin", "meteorologist", "weather_observer", "user", "updatedBy", "createdAt", "updatedAt"]
     },
+    "BangladeshAdminDataConfig": {
+      "title": "BangladeshAdminDataConfig",
+      "description": "Public non-PII versioned Bangladesh administrative dataset config (document ID: bd_admin_data) used for silent background synchronization of divisions, districts, and upazilas.",
+      "type": "object",
+      "properties": {
+        "data_version": { "type": "integer", "description": "Monotonically increasing dataset version number (e.g., 2026122901)." },
+        "datasetJson": { "type": "string", "description": "Optional inline JSON payload for the Bangladesh administrative dataset." },
+        "datasetUrl": { "type": "string", "description": "Optional HTTPS URL hosting the versioned Bangladesh administrative dataset JSON." },
+        "updatedBy": { "type": "string", "description": "UID of the admin who published the dataset update." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["data_version", "updatedBy", "createdAt", "updatedAt"]
+    },
     "AppDeviceTelemetry": {
       "title": "AppDeviceTelemetry",
       "description": "Non-PII per-install device presence and activity heartbeat powering Live App Statistics (online now, total downloads, active installs, 3/7/15/30-day inactivity).",
@@ -314,23 +328,58 @@
     },
     "LiveChatMessage": {
       "title": "LiveChatMessage",
-      "description": "Real-time community weather chat message inside Kaktarua AI with server-verified official Admin/Meteorologist role tags.",
+      "description": "Real-time community weather chat message with server-verified official Admin/Meteorologist role tags and optional compressed photo attachment.",
       "type": "object",
       "properties": {
         "userId": { "type": "string", "description": "Firebase Auth UID of the sender." },
         "senderName": { "type": "string", "description": "Sender display name." },
         "senderRole": { "type": "string", "enum": ["USER", "WEATHER_OBSERVER", "METEOROLOGIST", "ADMIN", "SUPER_ADMIN"], "description": "Server-verified role badge tag." },
         "locationName": { "type": "string", "description": "Optional active location name." },
-        "text": { "type": "string", "description": "Live chat message text (1-400 chars)." },
+        "text": { "type": "string", "description": "Live chat message text (0-400 chars; required if no imageData)." },
+        "imageData": { "type": "string", "description": "Optional Base64-encoded JPEG photo attachment (<=260,000 chars)." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
       },
       "required": ["userId", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "LiveChatPresence": {
+      "title": "LiveChatPresence",
+      "description": "Active real-time screen presence heartbeat for users currently inside the Community Live Chat screen.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the online user." },
+        "displayName": { "type": "string", "description": "Display name shown in the live online member list." },
+        "active": { "type": "boolean", "description": "Whether the user is currently active on the live chat screen." },
+        "lastSeenMillis": { "type": "integer", "description": "Client epoch millis of the last presence heartbeat." },
+        "lastSeenAt": { "type": "string", "format": "date-time", "description": "Authoritative server timestamp of the last presence heartbeat." }
+      },
+      "required": ["userId", "displayName", "active", "lastSeenMillis", "lastSeenAt"]
+    },
+    "LiveChatReport": {
+      "title": "LiveChatReport",
+      "description": "User-submitted moderation report for an abusive or spam live community chat message routed to Admin Moderation.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "description": "Document ID of the reported /live_chat_messages entry." },
+        "messageText": { "type": "string", "description": "Snapshot of the reported message text." },
+        "hasImage": { "type": "boolean", "description": "Whether the reported message included a photo attachment." },
+        "senderId": { "type": "string", "description": "UID of the reported message sender." },
+        "senderName": { "type": "string", "description": "Display name of the reported message sender." },
+        "reporterId": { "type": "string", "description": "UID of the reporting user." },
+        "reporterName": { "type": "string", "description": "Display name of the reporting user." },
+        "reporterEmail": { "type": "string", "description": "Optional email of the reporting user." },
+        "reason": { "type": "string", "description": "Selected reason and optional note for the report." },
+        "status": { "type": "string", "enum": ["PENDING", "MESSAGE_DELETED", "DISMISSED"], "description": "Moderation lifecycle status." },
+        "reviewedBy": { "type": "string", "description": "UID of the moderator/admin who resolved the report." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable submission server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last moderation update server timestamp." }
+      },
+      "required": ["messageId", "messageText", "hasImage", "senderId", "senderName", "reporterId", "reporterName", "reason", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Private user profiles and unit/language/theme settings."
+      "description": "Private user profiles with permanently locked initial registration fields and editable unit/language/theme settings."
     },
     "/users/{userId}/saved_locations/{locationId}": {
       "schema": { "$ref": "#/entities/SavedLocation" },
@@ -374,7 +423,7 @@
     },
     "/app_config/{configId}": {
       "schema": { "$ref": "#/entities/AppReleaseConfig" },
-      "description": "Remote app configuration documents: release (mandatory update policy), live_control (instant app kill-switch, live banner, feature toggles & cloud URLs), and role_permissions (Super Admin dynamic role switch matrix)."
+      "description": "Remote app configuration documents: release (mandatory update policy), live_control (instant app kill-switch, live banner, feature toggles & cloud URLs), bd_admin_data (self-updating Bangladesh administrative dataset), and role_permissions (Super Admin dynamic role switch matrix)."
     },
     "/app_devices/{deviceId}": {
       "schema": { "$ref": "#/entities/AppDeviceTelemetry" },
@@ -382,7 +431,15 @@
     },
     "/live_chat_messages/{messageId}": {
       "schema": { "$ref": "#/entities/LiveChatMessage" },
-      "description": "Real-time community weather live chat room inside Kaktarua AI with highlighted official Admin/Meteorologist messages."
+      "description": "Real-time community weather live chat room with optional photo attachments and highlighted official Admin/Meteorologist messages."
+    },
+    "/live_chat_presence/{userId}": {
+      "schema": { "$ref": "#/entities/LiveChatPresence" },
+      "description": "Real-time screen presence documents tracking who is currently inside the Live Community Chat screen."
+    },
+    "/live_chat_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/LiveChatReport" },
+      "description": "User reports of abusive live chat messages reviewed and resolved by Admins/Moderators."
     }
   }
 }

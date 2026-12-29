@@ -609,15 +609,70 @@ test("User CRM profile fields (Phone Hint, occupation, consent, GPS) & Super Adm
     })
   );
 
-  // Valid partial update of consent, occupation, and location succeeds
-  await assertSucceeds(
+  // Permanent Initial User DB lock: existing non-empty initial fields CANNOT be overwritten on re-login!
+  await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).update({
       occupation: "BUSINESS",
-      outreachConsent: false,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      phoneNumber: "+8801999999999",
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
       locationName: "Rajshahi",
       latitude: 24.3745,
       longitude: 88.6042,
       updatedAt: new Date(Date.now() - 300),
+    })
+  );
+
+  // Updating client preferences (language, themeMode, appVersion) still succeeds cleanly
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      language: "en",
+      themeMode: "light",
+      appVersion: "1.1",
+      updatedAt: new Date(Date.now() - 250),
+    })
+  );
+
+  // Backfilling initially missing fields ONCE (e.g. first GPS fix after signup) succeeds, then locks
+  await assertSucceeds(
+    bobDb.collection("users").doc(BOB_UID).set({
+      userId: BOB_UID,
+      displayName: "Bob Hasan",
+      email: "bob@example.com",
+      occupation: "UNSPECIFIED",
+      language: "bn",
+      themeMode: "light",
+      tempUnit: "C",
+      windUnit: "kmh",
+      pressureUnit: "hPa",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertSucceeds(
+    bobDb.collection("users").doc(BOB_UID).update({
+      phoneNumber: "+8801812345678",
+      phoneSource: "GOOGLE_HINT",
+      occupation: "GENERAL",
+      locationName: "Thakurgaon",
+      latitude: 26.0337,
+      longitude: 88.4617,
+      updatedAt: new Date(Date.now() - 200),
+    })
+  );
+  // Once backfilled, Bob's initial fields are now permanently locked too!
+  await assertFails(
+    bobDb.collection("users").doc(BOB_UID).update({
+      locationName: "Dhaka",
+      updatedAt: new Date(Date.now() - 100),
     })
   );
 
@@ -1386,6 +1441,221 @@ test("Facebook-Page-Style Per-User customPermissions on /admin_roles/{email}: in
       updatedAt: now,
     })
   );
+});
+
+test("Live Community Chat real-time presence (/live_chat_presence), photo attachments, and moderation reporting (/live_chat_reports)", async () => {
+  const now = new Date(Date.now() - 2000);
+  const nowMillis = Date.now() - 2000;
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice.community@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "bob.community@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const modEmail = "chat.mod@gmail.com";
+  const modDb = testEnv.authenticatedContext("chat_mod_uid", {
+    email: modEmail,
+    email_verified: true,
+  }).firestore();
+
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(modEmail).set({
+      userId: modEmail,
+      email: modEmail,
+      role: "METEOROLOGIST",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // 1. Real-time presence (/live_chat_presence/{userId})
+  await assertFails(unauthDb.collection("live_chat_presence").get());
+  await assertSucceeds(
+    aliceDb.collection("live_chat_presence").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Alice Rahman",
+      active: true,
+      lastSeenMillis: nowMillis,
+      lastSeenAt: now,
+    })
+  );
+  // Cross-user presence overwrite or deletion denied
+  await assertFails(
+    bobDb.collection("live_chat_presence").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Spoofed",
+      active: false,
+      lastSeenMillis: nowMillis,
+      lastSeenAt: now,
+    })
+  );
+  await assertFails(bobDb.collection("live_chat_presence").doc(ALICE_UID).delete());
+  // Signed-in Bob can observe online users; Alice clears her own presence on exit
+  await assertSucceeds(bobDb.collection("live_chat_presence").where("active", "==", true).get());
+  await assertSucceeds(aliceDb.collection("live_chat_presence").doc(ALICE_UID).delete());
+
+  // 2. Photo attachments in /live_chat_messages (photo-only AND photo+caption)
+  const sampleB64 = "A".repeat(120);
+  await assertSucceeds(
+    aliceDb.collection("live_chat_messages").doc("msg_photo_only").set({
+      userId: ALICE_UID,
+      senderName: "Alice Rahman",
+      senderRole: "USER",
+      locationName: "Thakurgaon",
+      text: "",
+      imageData: sampleB64,
+      createdAt: now,
+    })
+  );
+  // Empty text WITHOUT imageData rejected; oversized imageData (>260,000) rejected
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_empty_bad").set({
+      userId: ALICE_UID,
+      senderName: "Alice Rahman",
+      senderRole: "USER",
+      text: "",
+      createdAt: now,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_huge_img").set({
+      userId: ALICE_UID,
+      senderName: "Alice Rahman",
+      senderRole: "USER",
+      text: "Huge",
+      imageData: "A".repeat(260001),
+      createdAt: now,
+    })
+  );
+
+  // 3. Report to Admin (/live_chat_reports/{reportId})
+  await assertFails(unauthDb.collection("live_chat_reports").get());
+  await assertSucceeds(
+    bobDb.collection("live_chat_reports").doc("chat_rep_1").set({
+      messageId: "msg_photo_only",
+      messageText: "",
+      hasImage: true,
+      senderId: ALICE_UID,
+      senderName: "Alice Rahman",
+      reporterId: BOB_UID,
+      reporterName: "Bob Hasan",
+      reporterEmail: "bob.community@gmail.com",
+      reason: "Spam or unwanted ad",
+      status: "PENDING",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  // Cannot create report directly as DISMISSED or list all reports as ordinary user
+  await assertFails(
+    bobDb.collection("live_chat_reports").doc("chat_rep_bad").set({
+      messageId: "msg_photo_only",
+      messageText: "",
+      hasImage: true,
+      senderId: ALICE_UID,
+      senderName: "Alice Rahman",
+      reporterId: BOB_UID,
+      reporterName: "Bob Hasan",
+      reason: "Spam",
+      status: "DISMISSED",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+  await assertFails(bobDb.collection("live_chat_reports").get());
+
+  // Meteorologist (default moderateCommunity=true) can list reports, delete offending chat message, and mark MESSAGE_DELETED
+  await assertSucceeds(modDb.collection("live_chat_reports").limit(60).get());
+  await assertSucceeds(modDb.collection("live_chat_messages").doc("msg_photo_only").delete());
+  await assertSucceeds(
+    modDb.collection("live_chat_reports").doc("chat_rep_1").update({
+      status: "MESSAGE_DELETED",
+      reviewedBy: "chat_mod_uid",
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // Only Super Admin can permanently delete chat report history
+  await assertFails(modDb.collection("live_chat_reports").doc("chat_rep_1").delete());
+  await assertSucceeds(superAdminDb.collection("live_chat_reports").doc("chat_rep_1").delete());
+});
+
+test("Self-Updating Bangladesh Admin Dataset (/app_config/bd_admin_data): public single-doc get, admin-only write, HTTPS URL & schema validation", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const now = new Date(Date.now() - 2000);
+
+  const validPayload = {
+    data_version: 2026122902,
+    datasetUrl: "https://kaktarua.org/data/bd_admin_data_v2.json",
+    updatedBy: SUPER_ADMIN_UID,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  // Unauthenticated and regular users cannot write or list /app_config
+  await assertFails(unauthDb.collection("app_config").doc("bd_admin_data").set(validPayload));
+  await assertFails(
+    aliceDb.collection("app_config").doc("bd_admin_data").set({
+      ...validPayload,
+      updatedBy: ALICE_UID,
+    })
+  );
+  await assertFails(unauthDb.collection("app_config").get());
+
+  // Non-HTTPS URL or invalid data_version or extra key rejected even for Super Admin
+  await assertFails(
+    superAdminDb.collection("app_config").doc("bd_admin_data").set({
+      ...validPayload,
+      datasetUrl: "http://insecure.example.com/bd.json",
+    })
+  );
+  await assertFails(
+    superAdminDb.collection("app_config").doc("bd_admin_data").set({
+      ...validPayload,
+      data_version: 0,
+    })
+  );
+  await assertFails(
+    superAdminDb.collection("app_config").doc("bd_admin_data").set({
+      ...validPayload,
+      unexpectedField: "nope",
+    })
+  );
+
+  // Super Admin creates /app_config/bd_admin_data
+  await assertSucceeds(
+    superAdminDb.collection("app_config").doc("bd_admin_data").set(validPayload)
+  );
+
+  // Guest and signed-in users can read the single bd_admin_data doc for silent background sync
+  await assertSucceeds(unauthDb.collection("app_config").doc("bd_admin_data").get());
+  await assertSucceeds(aliceDb.collection("app_config").doc("bd_admin_data").get());
+
+  // Admin updates data_version cleanly while preserving immutable createdAt
+  await assertSucceeds(
+    superAdminDb.collection("app_config").doc("bd_admin_data").update({
+      data_version: 2026122903,
+      datasetJson: "{\"data_version\":2026122903,\"divisions\":[],\"districts\":[]}",
+      updatedBy: SUPER_ADMIN_UID,
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+
+  // Deleting /app_config/bd_admin_data is strictly forbidden
+  await assertFails(superAdminDb.collection("app_config").doc("bd_admin_data").delete());
 });
 
 

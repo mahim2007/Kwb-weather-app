@@ -1,0 +1,354 @@
+{
+  "data_version": 2026122901,
+  "updated_at": "2026-12-29",
+  "country": "Bangladesh",
+  "structure_meta": {
+    "divisions": 8,
+    "districts": 64,
+    "upazilas": 503,
+    "city_corporations": 13,
+    "municipalities": 332,
+    "thanas": 654,
+    "union_parishads": 4579
+  },
+  "divisions": [
+    { "en": "Dhaka", "bn": "ঢাকা", "aliases": ["dhaka division", "ঢাকা বিভাগ"] },
+    { "en": "Chattogram", "bn": "চট্টগ্রাম", "aliases": ["chittagong", "chittagong division", "chattogram division", "চট্টগ্রাম বিভাগ"] },
+    { "en": "Rajshahi", "bn": "রাজশাহী", "aliases": ["rajshahi division", "রাজশাহী বিভাগ"] },
+    { "en": "Khulna", "bn": "খুলনা", "aliases": ["khulna division", "খুলনা বিভাগ"] },
+    { "en": "Barishal", "bn": "বরিশাল", "aliases": ["barisal", "barisal division", "barishal division", "বরিশাল বিভাগ"] },
+    { "en": "Sylhet", "bn": "সিলেট", "aliases": ["sylhet division", "সিলেট বিভাগ"] },
+    { "en": "Rangpur", "bn": "রংপুর", "aliases": ["rangpur division", "রংপুর বিভাগ"] },
+    { "en": "Mymensingh", "bn": "ময়মনসিংহ", "aliases": ["mymensing", "mymensingh division", "ময়মনসিংহ", "ময়মনসিংহ বিভাগ", "ময়মনসিংহ বিভাগ"] }
+  ],
+  "districts": [
+    { "en": "Dhaka", "bn": "ঢাকা", "division": "Dhaka", "lat": 23.8103, "lon": 90.4125, "aliases": ["dhaka north", "dhaka south", "dncc", "dscc"] },
+    { "en": "Gazipur", "bn": "গাজীপুর", "division": "Dhaka", "lat": 24.0023, "lon": 90.4264, "aliases": ["gazipur city", "gcc"] },
+    { "en": "Narayanganj", "bn": "নারায়ণগঞ্জ", "division": "Dhaka", "lat": 23.6238, "lon": 90.5000, "aliases": ["narayangonj", "নারায়ণগঞ্জ", "ncc"] },
+    { "en": "Narsingdi", "bn": "নরসিংদী", "division": "Dhaka", "lat": 23.9322, "lon": 90.7154, "aliases": ["narshingdi"] },
+    { "en": "Tangail", "bn": "টাঙ্গাইল", "division": "Dhaka", "lat": 24.2513, "lon": 89.9167, "aliases": ["tangayl"] },
+    { "en": "Kishoreganj", "bn": "কিশোরগঞ্জ", "division": "Dhaka", "lat": 24.4449, "lon": 90.7766, "aliases": ["kishoregonj", "kishorganj"] },
+    { "en": "Manikganj", "bn": "মানিকগঞ্জ", "division": "Dhaka", "lat": 23.8617, "lon": 90.0003, "aliases": ["manikgonj"] },
+    { "en": "Munshiganj", "bn": "মুন্সীগঞ্জ", "division": "Dhaka", "lat": 23.5422, "lon": 90.5305, "aliases": ["munshigonj", "মুন্সিগঞ্জ"] },
+    { "en": "Faridpur", "bn": "ফরিদপুর", "division": "Dhaka", "lat": 23.6071, "lon": 89.8429, "aliases": ["faridpur city"] },
+    { "en": "Gopalganj", "bn": "গোপালগঞ্জ", "division": "Dhaka", "lat": 23.0051, "lon": 89.8266, "aliases": ["gopalgonj"] },
+    { "en": "Madaripur", "bn": "মাদারীপুর", "division": "Dhaka", "lat": 23.1641, "lon": 90.1897, "aliases": [] },
+    { "en": "Rajbari", "bn": "রাজবাড়ী", "division": "Dhaka", "lat": 23.7574, "lon": 89.6445, "aliases": ["রাজবাড়ী"] },
+    { "en": "Shariatpur", "bn": "শরীয়তপুর", "division": "Dhaka", "lat": 23.2423, "lon": 90.4348, "aliases": ["shariyatpur", "শরীয়তপুর"] },
+
+    { "en": "Chattogram", "bn": "চট্টগ্রাম", "division": "Chattogram", "lat": 22.3569, "lon": 91.7832, "aliases": ["chittagong", "chattogram city", "ccc"] },
+    { "en": "Cox's Bazar", "bn": "কক্সবাজার", "division": "Chattogram", "lat": 21.4272, "lon": 92.0058, "aliases": ["coxs bazar", "coxsbazar", "cox s bazar"] },
+    { "en": "Cumilla", "bn": "কুমিল্লা", "division": "Chattogram", "lat": 23.4607, "lon": 91.1809, "aliases": ["comilla", "cumilla city"] },
+    { "en": "Brahmanbaria", "bn": "ব্রাহ্মণবাড়িয়া", "division": "Chattogram", "lat": 23.9571, "lon": 91.1119, "aliases": ["bbaria", "brahman baria", "ব্রাহ্মণবাড়িয়া"] },
+    { "en": "Chandpur", "bn": "চাঁদপুর", "division": "Chattogram", "lat": 23.2333, "lon": 90.6713, "aliases": [] },
+    { "en": "Feni", "bn": "ফেনী", "division": "Chattogram", "lat": 23.0159, "lon": 91.3976, "aliases": [] },
+    { "en": "Noakhali", "bn": "নোয়াখালী", "division": "Chattogram", "lat": 22.8724, "lon": 91.0973, "aliases": ["নোয়াখালী"] },
+    { "en": "Lakshmipur", "bn": "লক্ষ্মীপুর", "division": "Chattogram", "lat": 22.9447, "lon": 90.8282, "aliases": ["laxmipur", "লক্ষীপুর"] },
+    { "en": "Rangamati", "bn": "রাঙ্গামাটি", "division": "Chattogram", "lat": 22.6533, "lon": 92.1789, "aliases": ["রাঙামাটি"] },
+    { "en": "Bandarban", "bn": "বান্দরবান", "division": "Chattogram", "lat": 22.1953, "lon": 92.2184, "aliases": [] },
+    { "en": "Khagrachhari", "bn": "খাগড়াছড়ি", "division": "Chattogram", "lat": 23.1193, "lon": 91.9847, "aliases": ["khagrachari", "খাগড়াছড়ি"] },
+
+    { "en": "Sylhet", "bn": "সিলেট", "division": "Sylhet", "lat": 24.8949, "lon": 91.8687, "aliases": ["sylhet city", "scc"] },
+    { "en": "Moulvibazar", "bn": "মৌলভীবাজার", "division": "Sylhet", "lat": 24.4829, "lon": 91.7774, "aliases": ["maulvibazar", "moulovibazar"] },
+    { "en": "Habiganj", "bn": "হবিগঞ্জ", "division": "Sylhet", "lat": 24.3745, "lon": 91.4155, "aliases": ["habigonj"] },
+    { "en": "Sunamganj", "bn": "সুনামগঞ্জ", "division": "Sylhet", "lat": 25.0658, "lon": 91.3950, "aliases": ["sunamgonj"] },
+
+    { "en": "Rajshahi", "bn": "রাজশাহী", "division": "Rajshahi", "lat": 24.3745, "lon": 88.6042, "aliases": ["rajshahi city", "rcc"] },
+    { "en": "Bogura", "bn": "বগুড়া", "division": "Rajshahi", "lat": 24.8465, "lon": 89.3776, "aliases": ["bogra", "বগুড়া", "bogura city"] },
+    { "en": "Pabna", "bn": "পাবনা", "division": "Rajshahi", "lat": 24.0064, "lon": 89.2372, "aliases": [] },
+    { "en": "Sirajganj", "bn": "সিরাজগঞ্জ", "division": "Rajshahi", "lat": 24.4534, "lon": 89.7007, "aliases": ["sirajgonj"] },
+    { "en": "Natore", "bn": "নাটোর", "division": "Rajshahi", "lat": 24.4206, "lon": 89.0003, "aliases": [] },
+    { "en": "Naogaon", "bn": "নওগাঁ", "division": "Rajshahi", "lat": 24.7936, "lon": 88.9318, "aliases": [] },
+    { "en": "Chapainawabganj", "bn": "চাঁপাইনবাবগঞ্জ", "division": "Rajshahi", "lat": 24.5965, "lon": 88.2775, "aliases": ["chapai nawabganj", "chapainawabgonj", "nawabganj"] },
+    { "en": "Joypurhat", "bn": "জয়পুরহাট", "division": "Rajshahi", "lat": 25.0968, "lon": 89.0227, "aliases": ["jaipurhat", "জয়পুরহাট"] },
+
+    { "en": "Khulna", "bn": "খুলনা", "division": "Khulna", "lat": 22.8456, "lon": 89.5403, "aliases": ["khulna city", "kcc"] },
+    { "en": "Jashore", "bn": "যশোর", "division": "Khulna", "lat": 23.1634, "lon": 89.2182, "aliases": ["jessore"] },
+    { "en": "Satkhira", "bn": "সাতক্ষীরা", "division": "Khulna", "lat": 22.7185, "lon": 89.0705, "aliases": [] },
+    { "en": "Bagerhat", "bn": "বাগেরহাট", "division": "Khulna", "lat": 22.6516, "lon": 89.7859, "aliases": [] },
+    { "en": "Kushtia", "bn": "কুষ্টিয়া", "division": "Khulna", "lat": 23.9013, "lon": 89.1205, "aliases": ["কুষ্টিয়া"] },
+    { "en": "Jhenaidah", "bn": "ঝিনাইদহ", "division": "Khulna", "lat": 23.5448, "lon": 89.1539, "aliases": ["jhenaidaha", "jhenidah"] },
+    { "en": "Chuadanga", "bn": "চুয়াডাঙ্গা", "division": "Khulna", "lat": 23.6402, "lon": 88.8418, "aliases": ["চুয়াডাঙ্গা"] },
+    { "en": "Magura", "bn": "মাগুরা", "division": "Khulna", "lat": 23.4873, "lon": 89.4199, "aliases": [] },
+    { "en": "Meherpur", "bn": "মেহেরপুর", "division": "Khulna", "lat": 23.7622, "lon": 88.6318, "aliases": [] },
+    { "en": "Narail", "bn": "নড়াইল", "division": "Khulna", "lat": 23.1725, "lon": 89.5127, "aliases": ["norail", "নড়াইল"] },
+
+    { "en": "Barishal", "bn": "বরিশাল", "division": "Barishal", "lat": 22.7010, "lon": 90.3535, "aliases": ["barisal", "barishal city", "bcc"] },
+    { "en": "Patuakhali", "bn": "পটুয়াখালী", "division": "Barishal", "lat": 22.3596, "lon": 90.3299, "aliases": ["পটুয়াখালী"] },
+    { "en": "Bhola", "bn": "ভোলা", "division": "Barishal", "lat": 22.6859, "lon": 90.6482, "aliases": [] },
+    { "en": "Barguna", "bn": "বরগুনা", "division": "Barishal", "lat": 22.1592, "lon": 90.1256, "aliases": [] },
+    { "en": "Pirojpur", "bn": "পিরোজপুর", "division": "Barishal", "lat": 22.5841, "lon": 89.9720, "aliases": [] },
+    { "en": "Jhalokati", "bn": "ঝালকাঠি", "division": "Barishal", "lat": 22.6406, "lon": 90.1987, "aliases": ["jhalakathi", "jhalokathi", "ঝালকাঠী"] },
+
+    { "en": "Rangpur", "bn": "রংপুর", "division": "Rangpur", "lat": 25.7439, "lon": 89.2752, "aliases": ["rangpur city", "rpcc"] },
+    { "en": "Dinajpur", "bn": "দিনাজপুর", "division": "Rangpur", "lat": 25.6217, "lon": 88.6355, "aliases": [] },
+    { "en": "Panchagarh", "bn": "পঞ্চগড়", "division": "Rangpur", "lat": 26.3411, "lon": 88.5542, "aliases": ["panchagar", "ponchogorh", "পঞ্চগড়"] },
+    { "en": "Thakurgaon", "bn": "ঠাকুরগাঁও", "division": "Rangpur", "lat": 26.0337, "lon": 88.4617, "aliases": ["thakurgoan"] },
+    { "en": "Nilphamari", "bn": "নীলফামারী", "division": "Rangpur", "lat": 25.9318, "lon": 88.8561, "aliases": ["nilfamari"] },
+    { "en": "Kurigram", "bn": "কুড়িগ্রাম", "division": "Rangpur", "lat": 25.8054, "lon": 89.6362, "aliases": ["কুড়িগ্রাম"] },
+    { "en": "Lalmonirhat", "bn": "লালমনিরহাট", "division": "Rangpur", "lat": 25.9165, "lon": 89.4532, "aliases": [] },
+    { "en": "Gaibandha", "bn": "গাইবান্ধা", "division": "Rangpur", "lat": 25.3288, "lon": 89.5281, "aliases": ["gaibanda"] },
+
+    { "en": "Mymensingh", "bn": "ময়মনসিংহ", "division": "Mymensingh", "lat": 24.7471, "lon": 90.4203, "aliases": ["mymensing", "ময়মনসিংহ", "mcc"] },
+    { "en": "Jamalpur", "bn": "জামালপুর", "division": "Mymensingh", "lat": 24.9375, "lon": 89.9378, "aliases": [] },
+    { "en": "Netrokona", "bn": "নেত্রকোণা", "division": "Mymensingh", "lat": 24.8710, "lon": 90.7279, "aliases": ["netrakona", "নেত্রকোনা"] },
+    { "en": "Sherpur", "bn": "শেরপুর", "division": "Mymensingh", "lat": 25.0205, "lon": 90.0153, "aliases": [] }
+  ],
+  "featured_upazilas": [
+    { "en": "Savar Upazila", "bn": "সাভার উপজেলা", "district": "Dhaka", "division": "Dhaka", "lat": 23.8583, "lon": 90.2667 },
+    { "en": "Teknaf Upazila", "bn": "টেকনাফ উপজেলা", "district": "Cox's Bazar", "division": "Chattogram", "lat": 20.8624, "lon": 92.2994 },
+    { "en": "Sitakunda Upazila", "bn": "সীতাকুণ্ড উপজেলা", "district": "Chattogram", "division": "Chattogram", "lat": 22.6200, "lon": 91.6600 },
+    { "en": "Sreemangal Upazila", "bn": "শ্রীমঙ্গল উপজেলা", "district": "Moulvibazar", "division": "Sylhet", "lat": 24.3065, "lon": 91.7296 },
+    { "en": "Ishwardi Upazila", "bn": "ঈশ্বরদী উপজেলা", "district": "Pabna", "division": "Rajshahi", "lat": 24.1286, "lon": 89.0657 },
+    { "en": "Mongla Upazila", "bn": "মোংলা উপজেলা", "district": "Bagerhat", "division": "Khulna", "lat": 22.4872, "lon": 89.6075 },
+    { "en": "Kuakata / Kalapara", "bn": "কুয়াকাটা / কলাপাড়া", "district": "Patuakhali", "division": "Barishal", "lat": 21.8167, "lon": 90.1167 },
+    { "en": "Tetulia Upazila", "bn": "তেঁতুলিয়া উপজেলা", "district": "Panchagarh", "division": "Rangpur", "lat": 26.4910, "lon": 88.3489 }
+  ],
+  "upazilas_by_district": {
+    "Dhaka": ["Dhamrai", "Dohar", "Keraniganj", "Nawabganj", "Savar", "Ashulia", "Uttara", "Dhanmondi", "Gulshan", "Banani", "Motijheel", "Mirpur", "Mohammadpur", "Badda", "Tejgaon", "Demra", "Jatrabari", "Khilgaon", "Paltan", "Ramna", "Shahbagh", "Lalbagh", "Sutrapur", "Wari", "Pallabi", "Kafrul", "Cantonment", "Turag", "Dakshin Khan", "Uttar Khan", "Khilkhet", "Vatara", "Rampura", "Mugda", "Sabujbagh", "Kadamtali", "Shyampur", "Kamrangirchar", "Hazaribagh", "Adabar", "Sher-e-Bangla Nagar", "সাভার", "কেরানীগঞ্জ", "ধামরাই", "দোহার", "আশুলিয়া", "উত্তরা", "ধানমন্ডি", "গুলশান", "বনানী", "মতিঝিল"],
+    "Gazipur": ["Gazipur Sadar", "Kaliakair", "Kaliganj", "Kapasia", "Sreepur", "Tongi", "Joydebpur", "Konabari", "Kashimpur", "Pubail", "Basan", "কালিয়াকৈর", "কাপাসিয়া", "শ্রীপুর", "টঙ্গী"],
+    "Narayanganj": ["Araihazar", "Bandar", "Narayanganj Sadar", "Rupganj", "Sonargaon", "Siddhirganj", "Fatullah", "আড়াইহাজার", "বন্দর", "রূপগঞ্জ", "সোনারগাঁও", "সিদ্ধিরগঞ্জ", "ফতুল্লা"],
+    "Narsingdi": ["Belabo", "Monohardi", "Narsingdi Sadar", "Palash", "Raipura", "Shibpur", "বেলাবো", "মনোহরদী", "পলাশ", "রায়পুরা", "শিবপুর"],
+    "Tangail": ["Basail", "Bhuapur", "Delduar", "Dhanbari", "Ghatail", "Gopalpur", "Kalihati", "Madhupur", "Mirzapur", "Nagarpur", "Sakhipur", "Tangail Sadar", "বাসাইল", "ভূঞাপুর", "দেলদুয়ার", "ধনবাড়ী", "ঘাটাইল", "গোপালপুর", "কালিহাতী", "মধুপুর", "মির্জাপুর", "নাগরপুর", "সখিপুর"],
+    "Kishoreganj": ["Austagram", "Bajitpur", "Bhairab", "Hossainpur", "Itna", "Karimganj", "Katiadi", "Kishoreganj Sadar", "Kuliarchar", "Mithamain", "Nikli", "Pakundia", "Tarail", "অষ্টগ্রাম", "বাজিতপুর", "ভৈরব", "হোসেনপুর", "ইটনা", "করিমগঞ্জ", "কটিয়াদী", "কুলিয়ারচর", "মিঠামইন", "নিকলী", "পাকুন্দিয়া", "তাড়াইল"],
+    "Manikganj": ["Daulatpur", "Ghior", "Harirampur", "Manikganj Sadar", "Saturia", "Shivalaya", "Singair", "ঘিওর", "হরিরামপুর", "সাটুরিয়া", "শিবালয়", "সিংগাইর"],
+    "Munshiganj": ["Gazaria", "Lohajang", "Munshiganj Sadar", "Sirajdikhan", "Sreenagar", "Tongibari", "গজারিয়া", "লৌহজং", "সিরাজদিখান", "শ্রীনগর", "টঙ্গীবাড়ী"],
+    "Faridpur": ["Alfadanga", "Bhanga", "Boalmari", "Charbhadrasan", "Faridpur Sadar", "Madhukhali", "Nagarkanda", "Sadarpur", "Saltha", "আলফাডাঙ্গা", "ভাঙ্গা", "বোয়ালমারী", "চরভদ্রাসন", "মধুখালী", "নগরকান্দা", "সদরপুর", "সালথা"],
+    "Gopalganj": ["Gopalganj Sadar", "Kashiani", "Kotalipara", "Muksudpur", "Tungipara", "কাশিয়ানী", "কোটালীপাড়া", "মুকসুদপুর", "টুঙ্গিপাড়া"],
+    "Madaripur": ["Dasar", "Kalkini", "Madaripur Sadar", "Rajoir", "Shibchar", "ডাসার", "কালকিনি", "রাজৈর", "শিবচর"],
+    "Rajbari": ["Baliakandi", "Goalandaghat", "Goalanda", "Kalukhali", "Pangsha", "Rajbari Sadar", "বালিয়াকান্দি", "গোয়ালন্দ", "কালুখালী", "পাংশা"],
+    "Shariatpur": ["Bhedarganj", "Damudya", "Gosairhat", "Naria", "Shariatpur Sadar", "Zajira", "Shakhipur", "ভেদরগঞ্জ", "ডামুড্যা", "গোসাইরহাট", "নড়িয়া", "জাজিরা"],
+
+    "Chattogram": ["Anwara", "Banshkhali", "Boalkhali", "Chandanaish", "Fatikchhari", "Hathazari", "Karnaphuli", "Lohagara", "Mirsharai", "Patiya", "Rangunia", "Raozan", "Sandwip", "Satkania", "Sitakunda", "Agrabad", "Halishahar", "Pahartali", "Panchlaish", "Patenga", "আনোয়ারা", "বাঁশখালী", "বোয়ালখালী", "চন্দনাইশ", "ফটিকছড়ি", "হাটহাজারী", "কর্ণফুলী", "মীরসরাই", "পটিয়া", "রাঙ্গুনিয়া", "রাউজান", "সন্দ্বীপ", "সাতকানিয়া", "সীতাকুণ্ড"],
+    "Cox's Bazar": ["Chakaria", "Cox's Bazar Sadar", "Eidgaon", "Kutubdia", "Maheshkhali", "Pekua", "Ramu", "Teknaf", "Ukhiya", "Ukhia", "St. Martin's", "চকরিয়া", "ঈদগাঁও", "কুতুবদিয়া", "মহেশখালী", "পেকুয়া", "রামু", "টেকনাফ", "উখিয়া"],
+    "Cumilla": ["Barura", "Brahmanpara", "Burichang", "Chandina", "Chauddagram", "Cumilla Adarsha Sadar", "Cumilla Sadar Dakshin", "Daudkandi", "Debidwar", "Homna", "Laksam", "Lalmai", "Meghna", "Monohorgonj", "Muradnagar", "Nangalkot", "Titas", "বরুড়া", "ব্রাহ্মণপাড়া", "বুড়িচং", "চান্দিনা", "চৌদ্দগ্রাম", "দাউদকান্দি", "দেবিদ্বার", "হোমনা", "লাকসাম", "লালমাই", "মেঘনা", "মনোহরগঞ্জ", "মুরাদনগর", "নাঙ্গলকোট", "তিতাস"],
+    "Brahmanbaria": ["Akhaura", "Ashuganj", "Bancharampur", "Bijoynagar", "Brahmanbaria Sadar", "Kasba", "Nabinagar", "Nasirnagar", "Sarail", "আখাউড়া", "আশুগঞ্জ", "বাঞ্ছারামপুর", "বিজয়নগর", "কসবা", "নবীনগর", "নাসিরনগর", "সরাইল"],
+    "Chandpur": ["Chandpur Sadar", "Faridganj", "Haimchar", "Haziganj", "Kachua", "Matlab Dakshin", "Matlab Uttar", "Shahrasti", "ফরিদগঞ্জ", "হাইমচর", "হাজীগঞ্জ", "মতলব দক্ষিণ", "মতলব উত্তর", "শাহরাস্তি"],
+    "Feni": ["Chhagalnaiya", "Daganbhuiyan", "Feni Sadar", "Fulgazi", "Parshuram", "Sonagazi", "ছাগলনাইয়া", "দাগনভূঞা", "ফুলগাজী", "পরশুরাম", "সোনাগাজী"],
+    "Noakhali": ["Begumganj", "Chatkhil", "Companiganj", "Hatiya", "Kabirhat", "Noakhali Sadar", "Senbagh", "Sonaimuri", "Subarnachar", "Maijdee", "বেগমগঞ্জ", "চাটখিল", "হাতিয়া", "কবিরহাট", "সেনবাগ", "সোনাইমুড়ী", "সুবর্ণচর", "মাইজদী"],
+    "Lakshmipur": ["Kamalnagar", "Lakshmipur Sadar", "Raipur", "Ramganj", "Ramgati", "কমলনগর", "রায়পুর", "রামগঞ্জ", "রামগতি"],
+    "Rangamati": ["Bagaichhari", "Barkal", "Belaichhari", "Juraichhari", "Kaptai", "Kawkhali", "Langadu", "Naniarchar", "Rajasthali", "Rangamati Sadar", "Sajek", "বাঘাইছড়ি", "বরকল", "বিলাইছড়ি", "জুরাছড়ি", "কাপ্তাই", "লংগদু", "নানিয়ারচর", "রাজস্থলী", "সাজেক"],
+    "Bandarban": ["Alikadam", "Bandarban Sadar", "Lama", "Naikhongchhari", "Rowangchhari", "Ruma", "Thanchi", "আলীকদম", "লামা", "নাইক্ষ্যংছড়ি", "রোয়াংছড়ি", "রুমা", "থানচি"],
+    "Khagrachhari": ["Dighinala", "Guimara", "Khagrachhari Sadar", "Lakshmichhari", "Mahalchhari", "Manikchhari", "Matiranga", "Panchhari", "Ramgarh", "দীঘিনালা", "গুইমারা", "লক্ষ্মীছড়ি", "মহালছড়ি", "মানিকছড়ি", "মাটিরাঙ্গা", "পানছড়ি", "রামগড়"],
+
+    "Sylhet": ["Balaganj", "Beanibazar", "Bishwanath", "Companiganj", "Dakshin Surma", "Fenchuganj", "Golapganj", "Gowainghat", "Jaintiapur", "Kanaighat", "Osmani Nagar", "Sylhet Sadar", "Zakiganj", "Jaflong", "বালাগঞ্জ", "বিয়ানীবাজার", "বিশ্বনাথ", "দক্ষিণ সুরমা", "ফেঞ্চুগঞ্জ", "গোলাপগঞ্জ", "গোয়াইনঘাট", "জৈন্তাপুর", "কানাইঘাট", "ওসমানীনগর", "জকিগঞ্জ"],
+    "Moulvibazar": ["Barlekha", "Juri", "Kamalganj", "Kulaura", "Moulvibazar Sadar", "Rajnagar", "Sreemangal", "বড়লেখা", "জুড়ী", "কমলগঞ্জ", "কুলাউড়া", "রাজনগর", "শ্রীমঙ্গল"],
+    "Habiganj": ["Ajmiriganj", "Bahubal", "Baniachong", "Chunarughat", "Habiganj Sadar", "Lakhai", "Madhabpur", "Nabiganj", "Shayestaganj", "আজমিরীগঞ্জ", "বাহুবল", "বানিয়াচং", "চুনারুঘাট", "লাখাই", "মাধবপুর", "নবীগঞ্জ", "শায়েস্তাগঞ্জ"],
+    "Sunamganj": ["Bishwamvarpur", "Chhatak", "Derai", "Dharamapasha", "Dowarabazar", "Jagannathpur", "Jamalganj", "Madhyanagar", "Shalla", "Shantiganj", "South Sunamganj", "Sunamganj Sadar", "Tahirpur", "বিশ্বম্ভরপুর", "ছাতক", "দিরাই", "ধর্মপাশা", "দোয়ারাবাজার", "জগন্নাথপুর", "জামালগঞ্জ", "মধ্যনগর", "শাল্লা", "শান্তিগঞ্জ", "তাহিরপুর"],
+
+    "Rajshahi": ["Bagha", "Bagmara", "Charghat", "Durgapur", "Godagari", "Mohanpur", "Paba", "Puthia", "Tanore", "বাঘা", "বাগমারা", "চারঘাট", "গোদাগাড়ী", "মোহনপুর", "পবা", "পুঠিয়া", "তানোর"],
+    "Bogura": ["Adamdighi", "Bogura Sadar", "Dhunat", "Dhupchanchia", "Gabtali", "Kahaloo", "Nandigram", "Sariakandi", "Shajahanpur", "Sherpur", "Shibganj", "Sonatola", "Santahar", "আদমদীঘি", "ধুনট", "দুপচাঁচিয়া", "গাবতলী", "কাহালু", "নন্দীগ্রাম", "সারিয়াকান্দি", "শাজাহানপুর", "সোনাতলা", "সান্তাহার"],
+    "Pabna": ["Atgharia", "Bera", "Bhangura", "Chatmohar", "Faridpur", "Ishwardi", "Pabna Sadar", "Santhia", "Sujanagar", "আটঘরিয়া", "বেড়া", "ভাঙ্গুড়া", "চাটমোহর", "ঈশ্বরদী", "সাঁথিয়া", "সুজানগর"],
+    "Sirajganj": ["Belkuchi", "Chauhali", "Kamarkhanda", "Kazipur", "Raiganj", "Shahjadpur", "Sirajganj Sadar", "Tarash", "Ullahpara", "Ullapara", "বেলকুচি", "চৌহালী", "কামারখন্দ", "কাজীপুর", "রায়গঞ্জ", "শাহজাদপুর", "তাড়াশ", "উল্লাপাড়া"],
+    "Natore": ["Bagatipara", "Baraigram", "Gurudaspur", "Lalpur", "Naldanga", "Natore Sadar", "Singra", "বাগাতিপাড়া", "বড়াইগ্রাম", "গুরুদাসপুর", "লালপুর", "নলডাঙ্গা", "সিংড়া"],
+    "Naogaon": ["Atrai", "Badalgachhi", "Dhamoirhat", "Manda", "Mahadebpur", "Naogaon Sadar", "Niamatpur", "Patnitala", "Porsha", "Raninagar", "Sapahar", "আত্রাই", "বদলগাছী", "ধামইরহাট", "মান্দা", "মহাদেবপুর", "নিয়ামতপুর", "পত্নীতলা", "পোরশা", "রাণীনগর", "সাপাহার"],
+    "Chapainawabganj": ["Bholahat", "Chapainawabganj Sadar", "Gomastapur", "Nachole", "Shibganj", "ভোলাহাট", "গোমস্তাপুর", "নাচোল"],
+    "Joypurhat": ["Akkelpur", "Joypurhat Sadar", "Kalai", "Khetlal", "Panchbibi", "আক্কেলপুর", "কালাই", "ক্ষেতলাল", "পাঁচবিবি"],
+
+    "Khulna": ["Batiaghata", "Dacope", "Daulatpur", "Dighalia", "Dumuria", "Koyra", "Paikgachha", "Phultala", "Rupsha", "Terokhada", "Khalishpur", "Sonadanga", "বটিয়াঘাটা", "দাকোপ", "দিঘলিয়া", "ডুমুরিয়া", "কয়রা", "পাইকগাছা", "ফুলতলা", "রূপসা", "তেরখাদা"],
+    "Jashore": ["Abhaynagar", "Bagherpara", "Chaugachha", "Jashore Sadar", "Jhikargachha", "Keshabpur", "Manirampur", "Sharsha", "Benapole", "অভয়নগর", "বাঘারপাড়া", "চৌগাছা", "ঝিকরগাছা", "কেশবপুর", "মণিরামপুর", "শার্শা", "বেনাপোল"],
+    "Satkhira": ["Assasuni", "Debhata", "Kalaroa", "Kaliganj", "Satkhira Sadar", "Shyamnagar", "Tala", "আশাশুনি", "দেবহাটা", "কলারোয়া", "শ্যামনগর", "তালা"],
+    "Bagerhat": ["Bagerhat Sadar", "Chitalmari", "Fakirhat", "Kachua", "Mollahat", "Mongla", "Morrelganj", "Rampal", "Sarankhola", "চিতলমারী", "ফকিরহাট", "মোল্লাহাট", "মোংলা", "মোড়েলগঞ্জ", "রামপাল", "শরণখোলা"],
+    "Kushtia": ["Bheramara", "Daulatpur", "Khoksa", "Kumarkhali", "Kushtia Sadar", "Mirpur", "ভেড়ামারা", "খোকসা", "কুমারখালী"],
+    "Jhenaidah": ["Harinakundu", "Jhenaidah Sadar", "Kaliganj", "Kotchandpur", "Maheshpur", "Shailkupa", "হরিণাকুন্ডু", "কোটচাঁদপুর", "মহেশপুর", "শৈলকুপা"],
+    "Chuadanga": ["Alamdanga", "Chuadanga Sadar", "Damurhuda", "Jibannagar", "Darshana", "আলমডাঙ্গা", "দামুড়হুদা", "জীবননগর", "দর্শনা"],
+    "Magura": ["Magura Sadar", "Mohammadpur", "Shalikha", "Sreepur", "শালিখা"],
+    "Meherpur": ["Gangni", "Meherpur Sadar", "Mujibnagar", "গাংনী", "মুজিবনগর"],
+    "Narail": ["Kalia", "Lohagara", "Narail Sadar", "কালিয়া"],
+
+    "Barishal": ["Agailjhara", "Babuganj", "Bakerganj", "Banaripara", "Barishal Sadar", "Gaurnadi", "Hizla", "Mehendiganj", "Muladi", "Wazirpur", "আগৈলঝাড়া", "বাবুগঞ্জ", "বাকেরগঞ্জ", "বানারীপাড়া", "গৌরনদী", "হিজলা", "মেহেন্দিগঞ্জ", "মুলাদী", "উজিরপুর"],
+    "Patuakhali": ["Bauphal", "Dashmina", "Dumki", "Galachipa", "Kalapara", "Mirzaganj", "Patuakhali Sadar", "Rangabali", "Kuakata", "বাউফল", "দশমিনা", "দুমকি", "গলাচিপা", "কলাপাড়া", "মির্জাগঞ্জ", "রাঙ্গাবালী", "কুয়াকাটা"],
+    "Bhola": ["Bhola Sadar", "Burhanuddin", "Char Fasson", "Daulatkhan", "Lalmohan", "Manpura", "Tazumuddin", "বোরহানউদ্দিন", "চরফ্যাশন", "দৌলতখান", "লালমোহন", "মনপুরা", "তজুমদ্দিন"],
+    "Barguna": ["Amtali", "Bamna", "Barguna Sadar", "Betagi", "Patharghata", "Taltali", "আমতলী", "বামনা", "বেতাগী", "পাথরঘাটা", "তালতলী"],
+    "Pirojpur": ["Bhandaria", "Indurkani", "Kawkhali", "Mathbaria", "Nazirpur", "Nesarabad", "Swarupkati", "Pirojpur Sadar", "Zianagar", "ভান্ডারিয়া", "ইন্দুরকানী", "মঠবাড়িয়া", "নাজিরপুর", "নেছারাবাদ"],
+    "Jhalokati": ["Jhalokati Sadar", "Kathalia", "Nalchity", "Rajapur", "কাঁঠালিয়া", "নলছিটি", "রাজাপুর"],
+
+    "Rangpur": ["Badarganj", "Gangachara", "Gangachhara", "Kaunia", "Mithapukur", "Pirgachha", "Pirgacha", "Pirganj", "Rangpur Sadar", "Taraganj", "বদরগঞ্জ", "গঙ্গাচড়া", "কাউনিয়া", "মিঠাপুকুর", "পীরগাছা", "তারাগঞ্জ"],
+    "Dinajpur": ["Birampur", "Birganj", "Biral", "Birol", "Bochaganj", "Setabganj", "Chirirbandar", "Dinajpur Sadar", "Phulbari", "Fulbari", "Ghoraghat", "Hakimpur", "Hili", "Kaharole", "Kaharol", "Khansama", "Nawabganj", "Parbatipur", "বিরামপুর", "বীরগঞ্জ", "বিরল", "বোচাগঞ্জ", "চিরিরবন্দর", "ঘোড়াঘাট", "হাকিমপুর", "কাহারোল", "খানসামা", "পার্বতীপুর", "সেতাবগঞ্জ", "হিলি"],
+    "Panchagarh": ["Atwari", "Boda", "Debiganj", "Panchagarh Sadar", "Tetulia", "Tentulia", "আটোয়ারী", "বোদা", "দেবীগঞ্জ", "তেঁতুলিয়া", "তেতুলিয়া"],
+    "Thakurgaon": ["Baliadangi", "Haripur", "Pirganj", "Ranisankail", "Ranishankail", "Thakurgaon Sadar", "বালিয়াডাঙ্গী", "হরিপুর", "রানীশংকৈল"],
+    "Nilphamari": ["Dimla", "Domar", "Jaldhaka", "Kishoreganj", "Nilphamari Sadar", "Saidpur", "Syedpur", "ডিমলা", "ডোমার", "জলঢাকা", "সৈয়দপুর", "সৈয়দপুর"],
+    "Kurigram": ["Bhurungamari", "Char Rajibpur", "Rajibpur", "Chilmari", "Kurigram Sadar", "Nageshwari", "Phulbari", "Rajarhat", "Raomari", "Rowmari", "Ulipur", "ভুরুঙ্গামারী", "চর রাজিবপুর", "চিলমারী", "নাগেশ্বরী", "রাজারহাট", "রৌমারী", "উলিপুর"],
+    "Lalmonirhat": ["Aditmari", "Hatibandha", "Kaliganj", "Lalmonirhat Sadar", "Patgram", "Burimari", "আদিতমারী", "হাতীবান্ধা", "পাটগ্রাম", "বুড়িমারী"],
+    "Gaibandha": ["Fulchhari", "Phulchhari", "Gaibandha Sadar", "Gobindaganj", "Palashbari", "Sadullapur", "Saghata", "Shaghata", "Sundarganj", "ফুলছড়ি", "গোবিন্দগঞ্জ", "পলাশবাড়ী", "সাদুল্লাপুর", "সাঘাটা", "সুন্দরগঞ্জ"],
+
+    "Mymensingh": ["Bhaluka", "Dhobaura", "Fulbaria", "Gaffargaon", "Gauripur", "Haluaghat", "Ishwarganj", "Muktagachha", "Mymensingh Sadar", "Nandail", "Phulpur", "Tarakanda", "Trishal", "ভালুকা", "ধোবাউড়া", "ফুলবাড়িয়া", "গফরগাঁও", "গৌরীপুর", "হালুয়াঘাট", "ঈশ্বরগঞ্জ", "মুক্তাগাছা", "নান্দাইল", "ফুলপুর", "তারাকান্দা", "ত্রিশাল"],
+    "Jamalpur": ["Bakshiganj", "Dewanganj", "Islampur", "Jamalpur Sadar", "Madarganj", "Melandaha", "Sarishabari", "বকশীগঞ্জ", "দেওয়ানগঞ্জ", "ইসলামপুর", "মাদারগঞ্জ", "মেলান্দহ", "সরিষাবাড়ী"],
+    "Netrokona": ["Atpara", "Barhatta", "Durgapur", "Kalmakanda", "Kendua", "Khaliajuri", "Madan", "Mohanganj", "Netrokona Sadar", "Purbadhala", "আটপাড়া", "বারহাট্টা", "কলমাকান্দা", "কেন্দুয়া", "খালিয়াজুরী", "মদন", "মোহনগঞ্জ", "পূর্বধলা"],
+    "Sherpur": ["Jhenaigati", "Nakla", "Nalitabari", "Sherpur Sadar", "Sreebardi", "ঝিনাইগাতী", "নকলা", "নালিতাবাড়ী", "শ্রীবরদী"]
+  },
+  "homonyms": {
+    "pirganj": [
+      { "district": "Thakurgaon", "lat": 25.854, "lon": 88.365 },
+      { "district": "Rangpur", "lat": 25.414, "lon": 89.318 }
+    ],
+    "পীরগঞ্জ": [
+      { "district": "Thakurgaon", "lat": 25.854, "lon": 88.365 },
+      { "district": "Rangpur", "lat": 25.414, "lon": 89.318 }
+    ],
+    "phulbari": [
+      { "district": "Dinajpur", "lat": 25.495, "lon": 88.953 },
+      { "district": "Kurigram", "lat": 25.950, "lon": 89.560 }
+    ],
+    "fulbari": [
+      { "district": "Dinajpur", "lat": 25.495, "lon": 88.953 },
+      { "district": "Kurigram", "lat": 25.950, "lon": 89.560 }
+    ],
+    "ফুলবাড়ী": [
+      { "district": "Dinajpur", "lat": 25.495, "lon": 88.953 },
+      { "district": "Kurigram", "lat": 25.950, "lon": 89.560 }
+    ],
+    "ফুলবাড়ী": [
+      { "district": "Dinajpur", "lat": 25.495, "lon": 88.953 },
+      { "district": "Kurigram", "lat": 25.950, "lon": 89.560 }
+    ],
+    "kaliganj": [
+      { "district": "Lalmonirhat", "lat": 25.983, "lon": 89.217 },
+      { "district": "Gazipur", "lat": 23.925, "lon": 90.567 },
+      { "district": "Jhenaidah", "lat": 23.410, "lon": 89.138 },
+      { "district": "Satkhira", "lat": 22.450, "lon": 89.042 }
+    ],
+    "কালীগঞ্জ": [
+      { "district": "Lalmonirhat", "lat": 25.983, "lon": 89.217 },
+      { "district": "Gazipur", "lat": 23.925, "lon": 90.567 },
+      { "district": "Jhenaidah", "lat": 23.410, "lon": 89.138 },
+      { "district": "Satkhira", "lat": 22.450, "lon": 89.042 }
+    ],
+    "kishoreganj": [
+      { "district": "Kishoreganj", "lat": 24.445, "lon": 90.777 },
+      { "district": "Nilphamari", "lat": 25.910, "lon": 89.020 }
+    ],
+    "কিশোরগঞ্জ": [
+      { "district": "Kishoreganj", "lat": 24.445, "lon": 90.777 },
+      { "district": "Nilphamari", "lat": 25.910, "lon": 89.020 }
+    ],
+    "nawabganj": [
+      { "district": "Dinajpur", "lat": 25.417, "lon": 89.083 },
+      { "district": "Dhaka", "lat": 23.660, "lon": 90.165 },
+      { "district": "Chapainawabganj", "lat": 24.596, "lon": 88.277 }
+    ],
+    "নবাবগঞ্জ": [
+      { "district": "Dinajpur", "lat": 25.417, "lon": 89.083 },
+      { "district": "Dhaka", "lat": 23.660, "lon": 90.165 },
+      { "district": "Chapainawabganj", "lat": 24.596, "lon": 88.277 }
+    ],
+    "mirpur": [
+      { "district": "Dhaka", "lat": 23.806, "lon": 90.368 },
+      { "district": "Kushtia", "lat": 23.933, "lon": 89.000 }
+    ],
+    "মিরপুর": [
+      { "district": "Dhaka", "lat": 23.806, "lon": 90.368 },
+      { "district": "Kushtia", "lat": 23.933, "lon": 89.000 }
+    ],
+    "shibganj": [
+      { "district": "Bogura", "lat": 25.008, "lon": 89.317 },
+      { "district": "Chapainawabganj", "lat": 24.683, "lon": 88.167 }
+    ],
+    "শিবগঞ্জ": [
+      { "district": "Bogura", "lat": 25.008, "lon": 89.317 },
+      { "district": "Chapainawabganj", "lat": 24.683, "lon": 88.167 }
+    ],
+    "durgapur": [
+      { "district": "Netrokona", "lat": 25.125, "lon": 90.688 },
+      { "district": "Rajshahi", "lat": 24.455, "lon": 88.767 }
+    ],
+    "দুর্গাপুর": [
+      { "district": "Netrokona", "lat": 25.125, "lon": 90.688 },
+      { "district": "Rajshahi", "lat": 24.455, "lon": 88.767 }
+    ],
+    "daulatpur": [
+      { "district": "Kushtia", "lat": 24.000, "lon": 88.875 },
+      { "district": "Manikganj", "lat": 23.958, "lon": 89.842 },
+      { "district": "Khulna", "lat": 22.885, "lon": 89.520 }
+    ],
+    "দৌলতপুর": [
+      { "district": "Kushtia", "lat": 24.000, "lon": 88.875 },
+      { "district": "Manikganj", "lat": 23.958, "lon": 89.842 },
+      { "district": "Khulna", "lat": 22.885, "lon": 89.520 }
+    ],
+    "mohammadpur": [
+      { "district": "Dhaka", "lat": 23.765, "lon": 90.358 },
+      { "district": "Magura", "lat": 23.400, "lon": 89.608 }
+    ],
+    "মোহাম্মদপুর": [
+      { "district": "Dhaka", "lat": 23.765, "lon": 90.358 },
+      { "district": "Magura", "lat": 23.400, "lon": 89.608 }
+    ],
+    "lohagara": [
+      { "district": "Chattogram", "lat": 22.017, "lon": 92.100 },
+      { "district": "Narail", "lat": 23.185, "lon": 89.650 }
+    ],
+    "লোহাগাড়া": [
+      { "district": "Chattogram", "lat": 22.017, "lon": 92.100 },
+      { "district": "Narail", "lat": 23.185, "lon": 89.650 }
+    ],
+    "kachua": [
+      { "district": "Chandpur", "lat": 23.350, "lon": 90.892 },
+      { "district": "Bagerhat", "lat": 22.658, "lon": 89.883 }
+    ],
+    "কচুয়া": [
+      { "district": "Chandpur", "lat": 23.350, "lon": 90.892 },
+      { "district": "Bagerhat", "lat": 22.658, "lon": 89.883 }
+    ],
+    "companiganj": [
+      { "district": "Noakhali", "lat": 22.875, "lon": 91.283 },
+      { "district": "Sylhet", "lat": 25.075, "lon": 91.758 }
+    ],
+    "কোম্পানীগঞ্জ": [
+      { "district": "Noakhali", "lat": 22.875, "lon": 91.283 },
+      { "district": "Sylhet", "lat": 25.075, "lon": 91.758 }
+    ],
+    "kawkhali": [
+      { "district": "Pirojpur", "lat": 22.625, "lon": 90.067 },
+      { "district": "Rangamati", "lat": 22.533, "lon": 92.008 }
+    ],
+    "কাউখালী": [
+      { "district": "Pirojpur", "lat": 22.625, "lon": 90.067 },
+      { "district": "Rangamati", "lat": 22.533, "lon": 92.008 }
+    ],
+    "sreepur": [
+      { "district": "Gazipur", "lat": 24.200, "lon": 90.475 },
+      { "district": "Magura", "lat": 23.600, "lon": 89.383 }
+    ],
+    "শ্রীপুর": [
+      { "district": "Gazipur", "lat": 24.200, "lon": 90.475 },
+      { "district": "Magura", "lat": 23.600, "lon": 89.383 }
+    ],
+    "sherpur": [
+      { "district": "Sherpur", "lat": 25.0205, "lon": 90.0153 },
+      { "district": "Bogura", "lat": 24.667, "lon": 89.417 }
+    ],
+    "শেরপুর": [
+      { "district": "Sherpur", "lat": 25.0205, "lon": 90.0153 },
+      { "district": "Bogura", "lat": 24.667, "lon": 89.417 }
+    ],
+    "faridpur": [
+      { "district": "Faridpur", "lat": 23.6071, "lon": 89.8429 },
+      { "district": "Pabna", "lat": 24.158, "lon": 89.450 }
+    ],
+    "ফরিদপুর": [
+      { "district": "Faridpur", "lat": 23.6071, "lon": 89.8429 },
+      { "district": "Pabna", "lat": 24.158, "lon": 89.450 }
+    ]
+  },
+  "railway_stations": [
+    { "en": "Kamalapur Railway Station (Dhaka)", "bn": "কমলাপুর রেলওয়ে স্টেশন (ঢাকা)", "division": "Dhaka", "lat": 23.7324, "lon": 90.4264 },
+    { "en": "Airport Railway Station (Dhaka)", "bn": "বিমানবন্দর রেলওয়ে স্টেশন (ঢাকা)", "division": "Dhaka", "lat": 23.8513, "lon": 90.4087 },
+    { "en": "Chattogram Railway Station", "bn": "চট্টগ্রাম রেলওয়ে স্টেশন", "division": "Chattogram", "lat": 22.3340, "lon": 91.8322 },
+    { "en": "Cox's Bazar Iconic Railway Station", "bn": "কক্সবাজার আইকনিক রেলওয়ে স্টেশন", "division": "Chattogram", "lat": 21.4342, "lon": 92.0255 },
+    { "en": "Sylhet Railway Station", "bn": "সিলেট রেলওয়ে স্টেশন", "division": "Sylhet", "lat": 24.8817, "lon": 91.8673 },
+    { "en": "Rajshahi Railway Station", "bn": "রাজশাহী রেলওয়ে স্টেশন", "division": "Rajshahi", "lat": 24.3742, "lon": 88.6095 },
+    { "en": "Khulna Railway Station", "bn": "খুলনা রেলওয়ে স্টেশন", "division": "Khulna", "lat": 22.8206, "lon": 89.5579 },
+    { "en": "Rangpur Railway Station", "bn": "রংপুর রেলওয়ে স্টেশন", "division": "Rangpur", "lat": 25.7366, "lon": 89.2611 },
+    { "en": "Dinajpur Railway Station", "bn": "দিনাজপুর রেলওয়ে স্টেশন", "division": "Rangpur", "lat": 25.6279, "lon": 88.6368 },
+    { "en": "Mymensingh Junction", "bn": "ময়মনসিংহ জংশন", "division": "Mymensingh", "lat": 24.7540, "lon": 90.4084 },
+    { "en": "Akhaura Junction", "bn": "আখাউড়া জংশন", "division": "Chattogram", "lat": 23.8780, "lon": 91.2116 },
+    { "en": "Bhairab Bazar Junction", "bn": "ভৈরব বাজার জংশন", "division": "Dhaka", "lat": 24.0510, "lon": 90.9756 },
+    { "en": "Ishwardi Junction", "bn": "ঈশ্বরদী জংশন", "division": "Rajshahi", "lat": 24.1292, "lon": 89.0642 },
+    { "en": "Santahar Junction", "bn": "সান্তাহার জংশন", "division": "Rajshahi", "lat": 24.8037, "lon": 88.9949 },
+    { "en": "Parbatipur Junction", "bn": "পার্বতীপুর জংশন", "division": "Rangpur", "lat": 25.6619, "lon": 88.9195 },
+    { "en": "Cumilla Railway Station", "bn": "কুমিল্লা রেলওয়ে স্টেশন", "division": "Chattogram", "lat": 23.4573, "lon": 91.1774 },
+    { "en": "Sreemangal Railway Station", "bn": "শ্রীমঙ্গল রেলওয়ে স্টেশন", "division": "Sylhet", "lat": 24.3083, "lon": 91.7302 },
+    { "en": "Panchagarh (Bir Muktijoddha Sirajul Islam)", "bn": "পঞ্চগড় রেলওয়ে স্টেশন", "division": "Rangpur", "lat": 26.3228, "lon": 88.5567 }
+  ]
+}

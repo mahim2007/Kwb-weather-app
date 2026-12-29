@@ -269,8 +269,22 @@ public class AdminDashboardActivity extends AppCompatActivity {
 
     private void refreshDashboardData() {
         boolean isSuper = "SUPER_ADMIN".equals(verifiedRole);
-        int totalTasks = isSuper ? 4 : 3;
+        boolean canMod = RolePermissionManager.hasPermission(this, verifiedRole, RolePermissionManager.PERM_MODERATE_COMMUNITY);
+        int totalTasks = (isSuper ? 4 : 3) + (canMod ? 1 : 0);
         AtomicInteger remaining = new AtomicInteger(totalTasks);
+        AtomicInteger pendingWeatherCount = new AtomicInteger(0);
+        AtomicInteger pendingChatCount = new AtomicInteger(0);
+        Runnable updatePendingBadge = () -> {
+            if (isFinishing() || isDestroyed()) return;
+            int combined = pendingWeatherCount.get() + pendingChatCount.get();
+            binding.tvKpiPendingValue.setText(formatCount(combined));
+            if (combined > 0) {
+                binding.tvModPendingPill.setVisibility(View.VISIBLE);
+                binding.tvModPendingPill.setText(formatCount(combined));
+            } else {
+                binding.tvModPendingPill.setVisibility(View.GONE);
+            }
+        };
         Runnable markDone = () -> {
             if (remaining.decrementAndGet() <= 0 && !isFinishing() && !isDestroyed()) {
                 binding.swipeRefresh.setRefreshing(false);
@@ -317,13 +331,8 @@ public class AdminDashboardActivity extends AppCompatActivity {
                         }
                     }
                 }
-                binding.tvKpiPendingValue.setText(formatCount(pending));
-                if (pending > 0) {
-                    binding.tvModPendingPill.setVisibility(View.VISIBLE);
-                    binding.tvModPendingPill.setText(formatCount(pending));
-                } else {
-                    binding.tvModPendingPill.setVisibility(View.GONE);
-                }
+                pendingWeatherCount.set(pending);
+                updatePendingBadge.run();
                 markDone.run();
             }
 
@@ -332,6 +341,31 @@ public class AdminDashboardActivity extends AppCompatActivity {
                 markDone.run();
             }
         });
+
+        if (canMod) {
+            firestore.fetchLiveChatReports(new FirestoreRepository.Callback<List<CloudModels.LiveChatReport>>() {
+                @Override
+                public void onSuccess(List<CloudModels.LiveChatReport> chatReports) {
+                    if (isFinishing() || isDestroyed()) return;
+                    int pending = 0;
+                    if (chatReports != null) {
+                        for (CloudModels.LiveChatReport r : chatReports) {
+                            if (r != null && "PENDING".equalsIgnoreCase(r.status)) {
+                                pending++;
+                            }
+                        }
+                    }
+                    pendingChatCount.set(pending);
+                    updatePendingBadge.run();
+                    markDone.run();
+                }
+
+                @Override
+                public void onError(String message) {
+                    markDone.run();
+                }
+            });
+        }
 
         if (isSuper) {
             firestore.fetchAllUsersForAdmin(new FirestoreRepository.Callback<List<CloudModels.UserProfileRecord>>() {

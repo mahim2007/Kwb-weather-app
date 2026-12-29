@@ -28,7 +28,14 @@ public final class WeatherShareHelper {
                                            @NonNull WeatherSnapshot s,
                                            @NonNull PreferencesManager prefs) {
         boolean isBn = prefs.isBengali();
-        String city = s.locationName != null ? s.locationName : (isBn ? "বাংলাদেশ" : "Bangladesh");
+        String city = BangladeshDistrictNormalizer.formatDisplayLocation(
+                s.locationName,
+                s.adminArea != null && !s.adminArea.isEmpty() ? s.adminArea : prefs.getActiveLocationAdmin(),
+                s.country,
+                s.latitude,
+                s.longitude,
+                isBn);
+        if (city.isEmpty()) city = isBn ? "বাংলাদেশ" : "Bangladesh";
         String condition = WeatherFormatter.weatherDescription(s.weatherCode, isBn);
         String temp = WeatherFormatter.formatTemp(s.temperatureC, prefs);
         String hi = WeatherFormatter.formatTempNumber(s.todayMaxC, prefs);

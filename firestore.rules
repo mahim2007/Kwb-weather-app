@@ -396,6 +396,14 @@ service cloud.firestore {
              isValidTimestamp(data.updatedAt);
     }
 
+    function isValidBdAdminDataConfig(data) {
+      return data.data_version is int && data.data_version >= 1 && data.data_version <= 999999999999 &&
+             (!('datasetJson' in data) || data.datasetJson == null || (data.datasetJson is string && data.datasetJson.size() <= 800000)) &&
+             (!('datasetUrl' in data) || data.datasetUrl == null || (data.datasetUrl is string && (data.datasetUrl.size() == 0 || (data.datasetUrl.size() >= 8 && data.datasetUrl.size() <= 600 && data.datasetUrl.matches('^https://.+'))))) &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
     function isValidDeviceId(id) {
       return id is string && id.size() >= 16 && id.size() <= 48 && id.matches('^dev_[a-zA-Z0-9_\\-]+$');
     }
@@ -409,6 +417,29 @@ service cloud.firestore {
              data.firstInstallMillis is int && data.firstInstallMillis > 0 &&
              data.lastActiveMillis is int && data.lastActiveMillis > 0 &&
              isValidTimestamp(data.lastSeenAt);
+    }
+
+    function lockedStrOk(old, next, key) {
+      let prev = old.get(key, '');
+      return prev == null || prev == '' || next.get(key, '') == prev;
+    }
+
+    function preservesLockedInitialUserFields(old, next) {
+      let prevOcc = old.get('occupation', '');
+      let prevConsent = old.get('outreachConsent', null);
+      let prevLat = old.get('latitude', null);
+      let prevLng = old.get('longitude', null);
+      return lockedStrOk(old, next, 'displayName') &&
+             lockedStrOk(old, next, 'email') &&
+             lockedStrOk(old, next, 'phoneNumber') &&
+             lockedStrOk(old, next, 'phoneSource') &&
+             (prevOcc == null || prevOcc == '' || prevOcc == 'UNSPECIFIED' || next.get('occupation', '') == prevOcc) &&
+             (prevConsent == null || next.get('outreachConsent', null) == prevConsent) &&
+             lockedStrOk(old, next, 'locationName') &&
+             lockedStrOk(old, next, 'adminArea') &&
+             lockedStrOk(old, next, 'country') &&
+             (prevLat == null || next.get('latitude', null) == prevLat) &&
+             (prevLng == null || next.get('longitude', null) == prevLng);
     }
 
     // --- 1. USERS & PRIVATE SUBCOLLECTIONS ---
@@ -428,8 +459,8 @@ service cloud.firestore {
                        isValidUserProfile(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       (isOwner(userId) || isAdmin()) &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'phoneNumber', 'phoneSource', 'occupation', 'outreachConsent', 'locationName', 'adminArea', 'country', 'latitude', 'longitude', 'appVersion', 'language', 'themeMode', 'tempUnit', 'windUnit', 'pressureUnit', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'phoneNumber', 'phoneSource', 'occupation', 'outreachConsent', 'locationName', 'adminArea', 'country', 'latitude', 'longitude', 'appVersion', 'language', 'themeMode', 'tempUnit', 'windUnit', 'pressureUnit', 'updatedAt']) &&
+                       ((isOwner(userId) && preservesLockedInitialUserFields(resource.data, request.resource.data)) || isAdmin());
 
       allow delete: if isValidId(userId) && (isOwner(userId) || isSuperAdmin());
 
@@ -699,10 +730,11 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(logId) && isSuperAdmin();
     }
 
-    // --- 8. APP RELEASE, LIVE CONTROL & SUPER ADMIN ROLE PERMISSIONS ---
+    // --- 8. APP RELEASE, LIVE CONTROL, BD ADMIN DATASET & SUPER ADMIN ROLE PERMISSIONS ---
     match /app_config/{configId} {
       allow get: if configId == 'release' ||
                     configId == 'live_control' ||
+                    configId == 'bd_admin_data' ||
                     (configId == 'role_permissions' && isSignedIn());
       allow list: if false;
 
@@ -727,6 +759,12 @@ service cloud.firestore {
                           incoming().keys().hasAll(['admin', 'meteorologist', 'weather_observer', 'user', 'updatedBy', 'createdAt', 'updatedAt']) &&
                           incoming().keys().hasOnly(['admin', 'meteorologist', 'weather_observer', 'user', 'updatedBy', 'createdAt', 'updatedAt']) &&
                           isValidRolePermissionsConfig(incoming()))
+                         ||
+                         (configId == 'bd_admin_data' &&
+                          isAdmin() &&
+                          incoming().keys().hasAll(['data_version', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                          incoming().keys().hasOnly(['data_version', 'datasetJson', 'datasetUrl', 'updatedBy', 'createdAt', 'updatedAt']) &&
+                          isValidBdAdminDataConfig(incoming()))
                        );
 
       allow update: if isSignedIn() &&
@@ -747,6 +785,11 @@ service cloud.firestore {
                           isSuperAdmin() &&
                           isValidRolePermissionsConfig(incoming()) &&
                           incoming().diff(existing()).affectedKeys().hasOnly(['admin', 'meteorologist', 'weather_observer', 'user', 'updatedBy', 'updatedAt']))
+                         ||
+                         (configId == 'bd_admin_data' &&
+                          isAdmin() &&
+                          isValidBdAdminDataConfig(incoming()) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['data_version', 'datasetJson', 'datasetUrl', 'updatedBy', 'updatedAt']))
                        );
 
       allow delete: if false;
@@ -812,7 +855,9 @@ service cloud.firestore {
              data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
              data.senderRole is string && isAllowedChatSenderRole(data.senderRole) &&
              (!('locationName' in data) || data.locationName == null || (data.locationName is string && data.locationName.size() <= 80)) &&
-             data.text is string && data.text.size() >= 1 && data.text.size() <= 400 &&
+             (!('imageData' in data) || data.imageData == null || (data.imageData is string && data.imageData.size() >= 20 && data.imageData.size() <= 260000)) &&
+             data.text is string && data.text.size() <= 400 &&
+             (data.text.size() >= 1 || ('imageData' in data && data.imageData is string && data.imageData.size() >= 20)) &&
              isValidTimestamp(data.createdAt);
     }
 
@@ -822,13 +867,75 @@ service cloud.firestore {
       allow create: if isSignedIn() &&
                        isValidId(messageId) &&
                        incoming().keys().hasAll(['userId', 'senderName', 'senderRole', 'text', 'createdAt']) &&
-                       incoming().keys().hasOnly(['userId', 'senderName', 'senderRole', 'locationName', 'text', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'senderName', 'senderRole', 'locationName', 'text', 'imageData', 'createdAt']) &&
                        isValidLiveChatMessage(incoming());
 
       allow update: if false;
 
       allow delete: if isSignedIn() && isValidId(messageId) &&
-                       (existing().userId == request.auth.uid || isAdmin());
+                       (existing().userId == request.auth.uid || isAdmin() || hasDynamicPerm('moderateCommunity'));
+    }
+
+    // --- 11. REAL-TIME LIVE CHAT PRESENCE ---
+    function isValidLiveChatPresence(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.active is bool &&
+             data.lastSeenMillis is int && data.lastSeenMillis > 0 &&
+             isValidTimestamp(data.lastSeenAt);
+    }
+
+    match /live_chat_presence/{userId} {
+      allow get, list: if isSignedIn();
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(userId) &&
+                               incoming().keys().hasAll(['userId', 'displayName', 'active', 'lastSeenMillis', 'lastSeenAt']) &&
+                               incoming().keys().hasOnly(['userId', 'displayName', 'active', 'lastSeenMillis', 'lastSeenAt']) &&
+                               isValidLiveChatPresence(incoming());
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- 12. LIVE CHAT MESSAGE REPORTS (ADMIN MODERATION) ---
+    function isValidLiveChatReportCreate(data) {
+      return data.messageId is string && data.messageId.size() >= 1 && data.messageId.size() <= 128 &&
+             data.messageText is string && data.messageText.size() <= 400 &&
+             data.hasImage is bool &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.reporterId is string && data.reporterId == request.auth.uid &&
+             data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80 &&
+             (!('reporterEmail' in data) || data.reporterEmail == null || (data.reporterEmail is string && data.reporterEmail.size() <= 200)) &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 300 &&
+             data.status == 'PENDING' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /live_chat_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) &&
+                    (hasDynamicPerm('moderateCommunity') || isAdmin() || existing().reporterId == request.auth.uid);
+      allow list: if isSignedIn() && (hasDynamicPerm('moderateCommunity') || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll(['messageId', 'messageText', 'hasImage', 'senderId', 'senderName', 'reporterId', 'reporterName', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['messageId', 'messageText', 'hasImage', 'senderId', 'senderName', 'reporterId', 'reporterName', 'reporterEmail', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+                       isValidLiveChatReportCreate(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       (hasDynamicPerm('moderateCommunity') || isAdmin()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().messageId == existing().messageId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']) &&
+                       incoming().status in ['PENDING', 'MESSAGE_DELETED', 'DISMISSED'] &&
+                       incoming().reviewedBy is string && incoming().reviewedBy == request.auth.uid &&
+                       isValidTimestamp(incoming().updatedAt);
+
+      allow delete: if isValidId(reportId) && isSuperAdmin();
     }
   }
 }

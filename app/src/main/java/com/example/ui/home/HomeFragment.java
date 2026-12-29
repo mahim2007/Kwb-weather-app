@@ -80,7 +80,12 @@ public class HomeFragment extends Fragment {
         viewModel = new ViewModelProvider(requireActivity()).get(MainWeatherViewModel.class);
         PreferencesManager prefs = viewModel.getPrefs();
 
-        binding.swipeRefresh.setOnRefreshListener(() -> viewModel.refreshAll());
+        binding.swipeRefresh.setOnRefreshListener(() -> {
+            viewModel.refreshAll();
+            if (getActivity() instanceof MainActivity) {
+                ((MainActivity) getActivity()).checkMovementAndRefreshGpsIfNeeded(true);
+            }
+        });
 
         binding.btnLocationSelector.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SavedLocationsActivity.class)));
@@ -402,7 +407,12 @@ public class HomeFragment extends Fragment {
             if (state == null || binding == null) return;
             binding.swipeRefresh.setRefreshing(state.loading);
             binding.tvTopLocation.setText(formatHeaderLocation(
-                    prefs.getActiveLocationName(), prefs.getActiveLocationCountry()));
+                    prefs.getActiveLocationName(),
+                    prefs.getActiveLocationAdmin(),
+                    prefs.getActiveLocationCountry(),
+                    prefs.getActiveLat(),
+                    prefs.getActiveLon(),
+                    prefs.isBengali()));
 
             if (state.snapshot != null) {
                 latestSnapshot = state.snapshot;
@@ -543,7 +553,13 @@ public class HomeFragment extends Fragment {
 
     private void renderWeather(WeatherSnapshot s, PreferencesManager prefs) {
         boolean isBn = prefs.isBengali();
-        binding.tvTopLocation.setText(formatHeaderLocation(s.locationName, s.country));
+        binding.tvTopLocation.setText(formatHeaderLocation(
+                s.locationName,
+                s.adminArea != null && !s.adminArea.isEmpty() ? s.adminArea : prefs.getActiveLocationAdmin(),
+                s.country,
+                s.latitude,
+                s.longitude,
+                isBn));
 
         boolean isOffline = !NetworkStatusHelper.isOnline(requireContext());
         if (isOffline || s.stale) {
@@ -633,13 +649,14 @@ public class HomeFragment extends Fragment {
         binding.tvMSunset.setText(formatSunClock(s.sunset, prefs));
     }
 
-    private String formatHeaderLocation(@Nullable String city, @Nullable String country) {
-        String c = city != null ? city.trim() : "";
-        String co = country != null ? country.trim() : "";
-        if (!c.isEmpty() && !co.isEmpty() && !c.equalsIgnoreCase(co)) {
-            return c + ", " + co;
-        }
-        return !c.isEmpty() ? c : co;
+    private String formatHeaderLocation(@Nullable String city,
+                                        @Nullable String adminArea,
+                                        @Nullable String country,
+                                        double lat,
+                                        double lon,
+                                        boolean isBn) {
+        return com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
+                city, adminArea, country, lat, lon, isBn);
     }
 
     private String formatSunClock(String raw, PreferencesManager prefs) {

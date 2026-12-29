@@ -77,8 +77,16 @@ public final class FcmTopicManager {
             // 3. Hyper-local district & division topics
             String rawLocation = prefs.getActiveLocationName();
             String rawAdmin = prefs.getActiveLocationAdmin();
-            String desiredDistrictTopic = resolveDistrictTopic(rawLocation);
-            String desiredDivisionTopic = resolveDivisionTopic(rawLocation, rawAdmin);
+            double activeLat = prefs.getActiveLat();
+            double activeLon = prefs.getActiveLon();
+            com.example.util.BangladeshDistrictNormalizer.NormalizedLocation norm =
+                    com.example.util.BangladeshDistrictNormalizer.resolve(rawLocation, rawAdmin, activeLat, activeLon);
+            String desiredDistrictTopic = norm.knownDistrict
+                    ? ("district_" + toTopicSlug(norm.districtEn))
+                    : resolveDistrictTopic(rawLocation);
+            String desiredDivisionTopic = norm.knownDistrict && !norm.divisionEn.isEmpty()
+                    ? ("division_" + toTopicSlug(norm.divisionEn))
+                    : resolveDivisionTopic(rawLocation, rawAdmin);
 
             String prevDistrict = sp.getString(KEY_DISTRICT_TOPIC, "");
             String prevDivision = sp.getString(KEY_DIVISION_TOPIC, "");
@@ -128,37 +136,25 @@ public final class FcmTopicManager {
     @NonNull
     public static String resolveDistrictTopic(@Nullable String locationName) {
         if (locationName == null || locationName.trim().isEmpty()) return "";
-        String trimmed = locationName.trim();
-        String lower = trimmed.toLowerCase(Locale.US);
-        for (BangladeshDirectory.Place p : BangladeshDirectory.getAllDistricts()) {
-            if (p.nameEn.equalsIgnoreCase(trimmed)
-                    || p.nameBn.equals(trimmed)
-                    || lower.contains(p.nameEn.toLowerCase(Locale.US))
-                    || trimmed.contains(p.nameBn)) {
-                return "district_" + toTopicSlug(p.nameEn);
-            }
+        com.example.util.BangladeshDistrictNormalizer.NormalizedLocation norm =
+                com.example.util.BangladeshDistrictNormalizer.resolve(locationName, null, null, null);
+        if (norm.knownDistrict && !norm.districtEn.isEmpty()) {
+            return "district_" + toTopicSlug(norm.districtEn);
         }
-        String slug = toTopicSlug(trimmed);
+        String slug = toTopicSlug(locationName.trim());
         return slug.isEmpty() ? "" : ("district_" + slug);
     }
 
     @NonNull
     public static String resolveDivisionTopic(@Nullable String locationName, @Nullable String adminArea) {
-        if (locationName != null && !locationName.trim().isEmpty()) {
-            String trimmed = locationName.trim();
-            String lower = trimmed.toLowerCase(Locale.US);
-            for (BangladeshDirectory.Place p : BangladeshDirectory.getAllDistricts()) {
-                if (p.nameEn.equalsIgnoreCase(trimmed)
-                        || p.nameBn.equals(trimmed)
-                        || lower.contains(p.nameEn.toLowerCase(Locale.US))
-                        || trimmed.contains(p.nameBn)) {
-                    return "division_" + toTopicSlug(p.divisionEn);
-                }
-            }
+        com.example.util.BangladeshDistrictNormalizer.NormalizedLocation norm =
+                com.example.util.BangladeshDistrictNormalizer.resolve(locationName, adminArea, null, null);
+        if (norm.knownDistrict && !norm.divisionEn.isEmpty()) {
+            return "division_" + toTopicSlug(norm.divisionEn);
         }
-        if (adminArea != null && !adminArea.trim().isEmpty()) {
-            String cleaned = adminArea.replace("Division", "").replace("বিভাগ", "").trim();
-            String slug = toTopicSlug(cleaned);
+        String cleanDiv = com.example.util.BangladeshDistrictNormalizer.cleanDivisionName(adminArea);
+        if (!cleanDiv.isEmpty()) {
+            String slug = toTopicSlug(cleanDiv);
             if (!slug.isEmpty()) {
                 return "division_" + slug;
             }

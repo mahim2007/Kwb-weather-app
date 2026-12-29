@@ -333,7 +333,7 @@ public class PreferencesManager {
     }
 
     public String getActiveLocationAdmin() {
-        return prefs.getString(KEY_LOC_ADMIN, "Dhaka Division");
+        return prefs.getString(KEY_LOC_ADMIN, "Dhaka");
     }
 
     public String getActiveLocationCountry() {
@@ -541,6 +541,7 @@ public class PreferencesManager {
     private static final String KEY_FIRST_INSTALL_MILLIS = "device_first_install_millis_v1";
     private static final String KEY_DEVICE_TELEMETRY_REGISTERED = "device_telemetry_registered_v1";
     private static final String KEY_HAS_INITIAL_GPS_LOCATION = "has_initial_gps_location_v1";
+    private static final String KEY_AUTO_GPS_FOLLOW = "auto_gps_follow_v1";
 
     public boolean isFeatureTourDone() {
         return prefs.getBoolean(KEY_FEATURE_TOUR_DONE, false);
@@ -564,6 +565,14 @@ public class PreferencesManager {
 
     public void setHasInitialGpsLocation(boolean resolved) {
         prefs.edit().putBoolean(KEY_HAS_INITIAL_GPS_LOCATION, resolved).apply();
+    }
+
+    public boolean isAutoGpsFollowEnabled() {
+        return prefs.getBoolean(KEY_AUTO_GPS_FOLLOW, true);
+    }
+
+    public void setAutoGpsFollowEnabled(boolean enabled) {
+        prefs.edit().putBoolean(KEY_AUTO_GPS_FOLLOW, enabled).apply();
     }
 
     @NonNull

@@ -3,21 +3,23 @@ package com.example.util;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.example.data.location.BangladeshAdminDataStore;
 import com.example.data.model.BangladeshDirectory;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 /**
- * Canonical 64-district normalizer for Bangladesh.
+ * Dynamic nationwide normalizer and location formatter for all 64 Bangladesh districts
+ * and their upazilas/municipalities/thanas.
  *
- * Consolidates geocoder variations ("Thakurgaon District", "Thakurgaon Zila", "ঠাকুরগাঁও জেলা"),
- * upazila names ("Pirganj", "Baliadangi", "Tetulia", "Saidpur"), and homonymous upazilas shared
- * across different districts (e.g., Pirganj in Thakurgaon vs Pirganj in Rangpur, Phulbari in
- * Dinajpur vs Kurigram, Kaliganj in Lalmonirhat/Gazipur/Jhenaidah/Satkhira, Kishoreganj in
- * Nilphamari vs Kishoreganj District) using GPS coordinates when available.
+ * Key guarantees:
+ * 1. Powered by {@link BangladeshAdminDataStore} (versioned JSON seed + silent background cloud sync)
+ *    with zero hardcoded district/upazila tables.
+ * 2. Strictly prioritizes authoritative District names over Division names, and filters out
+ *    all 8 Bangladesh Division labels from secondary display slots unless genuinely the District.
+ * 3. Formats Bangladesh locations consistently as "[Area/Upazila], [District]"
+ *    (or "[District], Bangladesh" / "[জেলা], বাংলাদেশ" when Area == District).
  */
 public final class BangladeshDistrictNormalizer {
 
@@ -44,302 +46,63 @@ public final class BangladeshDistrictNormalizer {
         }
     }
 
-    private static final class Candidate {
-        final String districtEn;
-        final double lat;
-        final double lon;
-
-        Candidate(String districtEn, double lat, double lon) {
-            this.districtEn = districtEn;
-            this.lat = lat;
-            this.lon = lon;
-        }
-    }
-
-    private static final Map<String, BangladeshDirectory.Place> CANONICAL_BY_EN = new HashMap<>();
-    private static final Map<String, String> ALIAS_TO_DISTRICT = new HashMap<>();
-    private static final Map<String, String> UNIQUE_UPAZILA_TO_DISTRICT = new HashMap<>();
-    private static final Map<String, Candidate[]> HOMONYM_TO_CANDIDATES = new HashMap<>();
-
-    static {
-        for (BangladeshDirectory.Place p : BangladeshDirectory.getAllDistricts()) {
-            CANONICAL_BY_EN.put(p.nameEn.toLowerCase(Locale.ROOT), p);
-            ALIAS_TO_DISTRICT.put(normalizeKey(p.nameEn), p.nameEn);
-            ALIAS_TO_DISTRICT.put(normalizeKey(p.nameBn), p.nameEn);
-        }
-
-        // Common English & Bengali spelling variants of the 64 districts
-        putAlias("chittagong", "Chattogram");
-        putAlias("comilla", "Cumilla");
-        putAlias("jessore", "Jashore");
-        putAlias("barisal", "Barishal");
-        putAlias("bogra", "Bogura");
-        putAlias("coxs bazar", "Cox's Bazar");
-        putAlias("coxsbazar", "Cox's Bazar");
-        putAlias("cox s bazar", "Cox's Bazar");
-        putAlias("khagrachari", "Khagrachhari");
-        putAlias("jhalakathi", "Jhalokati");
-        putAlias("jhalokathi", "Jhalokati");
-        putAlias("chapai nawabganj", "Chapainawabganj");
-        putAlias("chapainawabgonj", "Chapainawabganj");
-        putAlias("maulvibazar", "Moulvibazar");
-        putAlias("moulovibazar", "Moulvibazar");
-        putAlias("netrakona", "Netrokona");
-        putAlias("munshigonj", "Munshiganj");
-        putAlias("manikgonj", "Manikganj");
-        putAlias("narayangonj", "Narayanganj");
-        putAlias("narshingdi", "Narsingdi");
-        putAlias("sirajgonj", "Sirajganj");
-        putAlias("gopalgonj", "Gopalganj");
-        putAlias("sunamgonj", "Sunamganj");
-        putAlias("habigonj", "Habiganj");
-        putAlias("nilfamari", "Nilphamari");
-        putAlias("panchagar", "Panchagarh");
-        putAlias("ponchogorh", "Panchagarh");
-        putAlias("thakurgoan", "Thakurgaon");
-        putAlias("gaibanda", "Gaibandha");
-        putAlias("bbaria", "Brahmanbaria");
-        putAlias("brahman baria", "Brahmanbaria");
-        putAlias("laxmipur", "Lakshmipur");
-        putAlias("chuadanga", "Chuadanga");
-        putAlias("jhenaidaha", "Jhenaidah");
-        putAlias("satkhira", "Satkhira");
-        putAlias("narail", "Narail");
-        putAlias("norail", "Narail");
-        putAlias("shariatpur", "Shariatpur");
-        putAlias("shariyatpur", "Shariatpur");
-        putAlias("rajbari", "Rajbari");
-        putAlias("mymensing", "Mymensingh");
-
-        // --- HOMONYMOUS UPAZILAS / PLACES (SAME NAME IN DIFFERENT DISTRICTS) ---
-        HOMONYM_TO_CANDIDATES.put("pirganj", new Candidate[]{
-                new Candidate("Thakurgaon", 25.854, 88.365),
-                new Candidate("Rangpur", 25.414, 89.318)
-        });
-        HOMONYM_TO_CANDIDATES.put("পীরগঞ্জ", HOMONYM_TO_CANDIDATES.get("pirganj"));
-
-        HOMONYM_TO_CANDIDATES.put("phulbari", new Candidate[]{
-                new Candidate("Dinajpur", 25.495, 88.953),
-                new Candidate("Kurigram", 25.950, 89.560)
-        });
-        HOMONYM_TO_CANDIDATES.put("fulbari", HOMONYM_TO_CANDIDATES.get("phulbari"));
-        HOMONYM_TO_CANDIDATES.put("ফুলবাড়ী", HOMONYM_TO_CANDIDATES.get("phulbari"));
-        HOMONYM_TO_CANDIDATES.put("ফুলবাড়ী", HOMONYM_TO_CANDIDATES.get("phulbari"));
-
-        HOMONYM_TO_CANDIDATES.put("kaliganj", new Candidate[]{
-                new Candidate("Lalmonirhat", 25.983, 89.217),
-                new Candidate("Gazipur", 23.925, 90.567),
-                new Candidate("Jhenaidah", 23.410, 89.138),
-                new Candidate("Satkhira", 22.450, 89.042)
-        });
-        HOMONYM_TO_CANDIDATES.put("kaligonj", HOMONYM_TO_CANDIDATES.get("kaliganj"));
-        HOMONYM_TO_CANDIDATES.put("কালীগঞ্জ", HOMONYM_TO_CANDIDATES.get("kaliganj"));
-        HOMONYM_TO_CANDIDATES.put("কালিগঞ্জ", HOMONYM_TO_CANDIDATES.get("kaliganj"));
-
-        HOMONYM_TO_CANDIDATES.put("kishoreganj", new Candidate[]{
-                new Candidate("Kishoreganj", 24.445, 90.777),
-                new Candidate("Nilphamari", 25.910, 89.020)
-        });
-        HOMONYM_TO_CANDIDATES.put("kishoregonj", HOMONYM_TO_CANDIDATES.get("kishoreganj"));
-        HOMONYM_TO_CANDIDATES.put("kishorganj", HOMONYM_TO_CANDIDATES.get("kishoreganj"));
-        HOMONYM_TO_CANDIDATES.put("কিশোরগঞ্জ", HOMONYM_TO_CANDIDATES.get("kishoreganj"));
-
-        HOMONYM_TO_CANDIDATES.put("nawabganj", new Candidate[]{
-                new Candidate("Dinajpur", 25.417, 89.083),
-                new Candidate("Dhaka", 23.660, 90.165),
-                new Candidate("Chapainawabganj", 24.596, 88.277)
-        });
-        HOMONYM_TO_CANDIDATES.put("নবাবগঞ্জ", HOMONYM_TO_CANDIDATES.get("nawabganj"));
-
-        HOMONYM_TO_CANDIDATES.put("mirpur", new Candidate[]{
-                new Candidate("Dhaka", 23.806, 90.368),
-                new Candidate("Kushtia", 23.933, 89.000)
-        });
-        HOMONYM_TO_CANDIDATES.put("মিরপুর", HOMONYM_TO_CANDIDATES.get("mirpur"));
-
-        HOMONYM_TO_CANDIDATES.put("shibganj", new Candidate[]{
-                new Candidate("Bogura", 25.008, 89.317),
-                new Candidate("Chapainawabganj", 24.683, 88.167)
-        });
-        HOMONYM_TO_CANDIDATES.put("শিবগঞ্জ", HOMONYM_TO_CANDIDATES.get("shibganj"));
-
-        HOMONYM_TO_CANDIDATES.put("durgapur", new Candidate[]{
-                new Candidate("Netrokona", 25.125, 90.688),
-                new Candidate("Rajshahi", 24.455, 88.767)
-        });
-        HOMONYM_TO_CANDIDATES.put("দুর্গাপুর", HOMONYM_TO_CANDIDATES.get("durgapur"));
-
-        HOMONYM_TO_CANDIDATES.put("daulatpur", new Candidate[]{
-                new Candidate("Kushtia", 24.000, 88.875),
-                new Candidate("Manikganj", 23.958, 89.842),
-                new Candidate("Khulna", 22.885, 89.520)
-        });
-        HOMONYM_TO_CANDIDATES.put("দৌলতপুর", HOMONYM_TO_CANDIDATES.get("daulatpur"));
-
-        HOMONYM_TO_CANDIDATES.put("mohammadpur", new Candidate[]{
-                new Candidate("Dhaka", 23.765, 90.358),
-                new Candidate("Magura", 23.400, 89.608)
-        });
-
-        // --- ALL RANGPUR DIVISION UPAZILAS (EXPLICIT MAPPING) ---
-        // Thakurgaon
-        putUpazila("ranisankail", "Thakurgaon");
-        putUpazila("ranishankail", "Thakurgaon");
-        putUpazila("রানীশংকৈল", "Thakurgaon");
-        putUpazila("baliadangi", "Thakurgaon");
-        putUpazila("বালিয়াডাঙ্গী", "Thakurgaon");
-        putUpazila("haripur", "Thakurgaon");
-        putUpazila("হরিপুর", "Thakurgaon");
-
-        // Panchagarh
-        putUpazila("tetulia", "Panchagarh");
-        putUpazila("tentulia", "Panchagarh");
-        putUpazila("তেঁতুলিয়া", "Panchagarh");
-        putUpazila("তেতুলিয়া", "Panchagarh");
-        putUpazila("debiganj", "Panchagarh");
-        putUpazila("দেবীগঞ্জ", "Panchagarh");
-        putUpazila("boda", "Panchagarh");
-        putUpazila("বোদা", "Panchagarh");
-        putUpazila("atwari", "Panchagarh");
-        putUpazila("আটোয়ারী", "Panchagarh");
-
-        // Dinajpur
-        putUpazila("birampur", "Dinajpur");
-        putUpazila("বিরামপুর", "Dinajpur");
-        putUpazila("birganj", "Dinajpur");
-        putUpazila("বীরগঞ্জ", "Dinajpur");
-        putUpazila("biral", "Dinajpur");
-        putUpazila("birol", "Dinajpur");
-        putUpazila("বিরল", "Dinajpur");
-        putUpazila("bochaganj", "Dinajpur");
-        putUpazila("বোচাগঞ্জ", "Dinajpur");
-        putUpazila("setabganj", "Dinajpur");
-        putUpazila("chirirbandar", "Dinajpur");
-        putUpazila("চিরিরবন্দর", "Dinajpur");
-        putUpazila("ghoraghat", "Dinajpur");
-        putUpazila("ঘোড়াঘাট", "Dinajpur");
-        putUpazila("hakimpur", "Dinajpur");
-        putUpazila("হাকিমপুর", "Dinajpur");
-        putUpazila("hili", "Dinajpur");
-        putUpazila("kaharole", "Dinajpur");
-        putUpazila("kaharol", "Dinajpur");
-        putUpazila("কাহারোল", "Dinajpur");
-        putUpazila("khansama", "Dinajpur");
-        putUpazila("খানসামা", "Dinajpur");
-        putUpazila("parbatipur", "Dinajpur");
-        putUpazila("পার্বতীপুর", "Dinajpur");
-
-        // Nilphamari
-        putUpazila("saidpur", "Nilphamari");
-        putUpazila("syedpur", "Nilphamari");
-        putUpazila("সৈয়দপুর", "Nilphamari");
-        putUpazila("domar", "Nilphamari");
-        putUpazila("ডোমার", "Nilphamari");
-        putUpazila("dimla", "Nilphamari");
-        putUpazila("ডিমলা", "Nilphamari");
-        putUpazila("jaldhaka", "Nilphamari");
-        putUpazila("জলঢাকা", "Nilphamari");
-
-        // Rangpur
-        putUpazila("badarganj", "Rangpur");
-        putUpazila("বদরগঞ্জ", "Rangpur");
-        putUpazila("gangachara", "Rangpur");
-        putUpazila("gangachhara", "Rangpur");
-        putUpazila("গঙ্গাচড়া", "Rangpur");
-        putUpazila("kaunia", "Rangpur");
-        putUpazila("কাউনিয়া", "Rangpur");
-        putUpazila("mithapukur", "Rangpur");
-        putUpazila("মিঠাপুকুর", "Rangpur");
-        putUpazila("pirgachha", "Rangpur");
-        putUpazila("pirgacha", "Rangpur");
-        putUpazila("পীরগাছা", "Rangpur");
-        putUpazila("taraganj", "Rangpur");
-        putUpazila("তারাগঞ্জ", "Rangpur");
-
-        // Lalmonirhat
-        putUpazila("aditmari", "Lalmonirhat");
-        putUpazila("আদিতমারী", "Lalmonirhat");
-        putUpazila("hatibandha", "Lalmonirhat");
-        putUpazila("হাতীবান্ধা", "Lalmonirhat");
-        putUpazila("patgram", "Lalmonirhat");
-        putUpazila("পাটগ্রাম", "Lalmonirhat");
-
-        // Kurigram
-        putUpazila("bhurungamari", "Kurigram");
-        putUpazila("ভুরুঙ্গামারী", "Kurigram");
-        putUpazila("char rajibpur", "Kurigram");
-        putUpazila("rajibpur", "Kurigram");
-        putUpazila("chilmari", "Kurigram");
-        putUpazila("চিলমারী", "Kurigram");
-        putUpazila("nageshwari", "Kurigram");
-        putUpazila("নাগেশ্বরী", "Kurigram");
-        putUpazila("rajarhat", "Kurigram");
-        putUpazila("রাজারহাট", "Kurigram");
-        putUpazila("raomari", "Kurigram");
-        putUpazila("rowmari", "Kurigram");
-        putUpazila("রৌমারী", "Kurigram");
-        putUpazila("ulipur", "Kurigram");
-        putUpazila("উলিপুর", "Kurigram");
-
-        // Gaibandha
-        putUpazila("fulchhari", "Gaibandha");
-        putUpazila("phulchhari", "Gaibandha");
-        putUpazila("ফুলছড়ি", "Gaibandha");
-        putUpazila("gobindaganj", "Gaibandha");
-        putUpazila("গোবিন্দগঞ্জ", "Gaibandha");
-        putUpazila("palashbari", "Gaibandha");
-        putUpazila("পলাশবাড়ী", "Gaibandha");
-        putUpazila("sadullapur", "Gaibandha");
-        putUpazila("সাদুল্লাপুর", "Gaibandha");
-        putUpazila("saghata", "Gaibandha");
-        putUpazila("shaghata", "Gaibandha");
-        putUpazila("সাঘাটা", "Gaibandha");
-        putUpazila("sundarganj", "Gaibandha");
-        putUpazila("সুন্দরগঞ্জ", "Gaibandha");
-
-        // Common major Bangladesh upazilas / areas outside Rangpur Division
-        putUpazila("savar", "Dhaka");
-        putUpazila("uttara", "Dhaka");
-        putUpazila("dhanmondi", "Dhaka");
-        putUpazila("gulshan", "Dhaka");
-        putUpazila("banani", "Dhaka");
-        putUpazila("motijheel", "Dhaka");
-        putUpazila("keraniganj", "Dhaka");
-        putUpazila("ashulia", "Dhaka");
-        putUpazila("tongi", "Gazipur");
-        putUpazila("sreepur", "Gazipur");
-        putUpazila("kaliakair", "Gazipur");
-        putUpazila("siddhirganj", "Narayanganj");
-        putUpazila("fatullah", "Narayanganj");
-        putUpazila("teknaf", "Cox's Bazar");
-        putUpazila("ukhiya", "Cox's Bazar");
-        putUpazila("sitakunda", "Chattogram");
-        putUpazila("hathazari", "Chattogram");
-        putUpazila("patiya", "Chattogram");
-        putUpazila("sreemangal", "Moulvibazar");
-        putUpazila("ishwardi", "Pabna");
-        putUpazila("mongla", "Bagerhat");
-        putUpazila("kuakata", "Patuakhali");
-        putUpazila("kalapara", "Patuakhali");
-        putUpazila("benapole", "Jashore");
-        putUpazila("bhairab", "Kishoreganj");
-        putUpazila("akhaura", "Brahmanbaria");
-        putUpazila("santahar", "Bogura");
-        putUpazila("sherpur bogura", "Bogura");
-    }
-
     private BangladeshDistrictNormalizer() {}
 
-    private static void putAlias(String alias, String canonicalDistrictEn) {
-        ALIAS_TO_DISTRICT.put(normalizeKey(alias), canonicalDistrictEn);
-    }
-
-    private static void putUpazila(String upazila, String canonicalDistrictEn) {
-        UNIQUE_UPAZILA_TO_DISTRICT.put(normalizeKey(upazila), canonicalDistrictEn);
+    public static boolean isInsideBangladeshBounds(@Nullable Double lat, @Nullable Double lon) {
+        return lat != null && lon != null
+                && !Double.isNaN(lat) && !Double.isNaN(lon)
+                && lat >= 20.3 && lat <= 26.8
+                && lon >= 87.8 && lon <= 92.9;
     }
 
     /**
-     * Strips verbose administrative suffixes returned by Android Geocoder
+     * Returns true when a raw label explicitly denotes an administrative Division
+     * (e.g., "Rangpur Division", "Dhaka Division", "রংপুর বিভাগ").
+     * Such labels must NEVER be placed into the District slot.
+     */
+    public static boolean isExplicitDivisionLabel(@Nullable String raw) {
+        if (raw == null) return false;
+        String lower = raw.trim().toLowerCase(Locale.ROOT);
+        return lower.contains("division") || lower.contains("বিভাগ");
+    }
+
+    /**
+     * Returns true when a label matches any of Bangladesh's 8 Division names
+     * (English, Bengali, or common spelling aliases, with or without "Division"/"বিভাগ").
+     */
+    public static boolean isBangladeshDivisionName(@Nullable String raw) {
+        if (raw == null || raw.trim().isEmpty()) return false;
+        if (isExplicitDivisionLabel(raw)) return true;
+        String key = normalizeKey(stripLocationSuffix(raw));
+        if (key.isEmpty()) return false;
+        return BangladeshAdminDataStore.getSnapshot().divisionNormalizedKeys.contains(key);
+    }
+
+    /**
+     * Matches a raw string against canonical Bangladesh district names (EN/BN/aliases).
+     * Explicitly rejects Division labels such as "Rangpur Division" or "রংপুর বিভাগ".
+     */
+    @NonNull
+    public static String matchCanonicalDistrictName(@Nullable String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "";
+        if (isExplicitDivisionLabel(raw)) return "";
+        String key = normalizeKey(stripLocationSuffix(raw));
+        if (key.isEmpty()) return "";
+        BangladeshAdminDataStore.Snapshot snap = BangladeshAdminDataStore.getSnapshot();
+        String match = snap.districtAliasToEn.get(key);
+        return match != null ? match : "";
+    }
+
+    @NonNull
+    public static String getDistrictNameBn(@Nullable String districtEn) {
+        if (districtEn == null || districtEn.trim().isEmpty()) return "";
+        BangladeshAdminDataStore.Snapshot snap = BangladeshAdminDataStore.getSnapshot();
+        BangladeshDirectory.Place p = snap.canonicalDistrictByLowerEn.get(districtEn.trim().toLowerCase(Locale.ROOT));
+        return p != null ? p.nameBn : districtEn.trim();
+    }
+
+    /**
+     * Strips verbose administrative suffixes returned by Android Geocoder / OSM / BigDataCloud
      * (e.g., "Thakurgaon District" -> "Thakurgaon", "Pirganj Upazila" -> "Pirganj").
      */
     @NonNull
@@ -376,114 +139,282 @@ public final class BangladeshDistrictNormalizer {
         if (rawAdminArea == null) return "";
         String cleaned = stripLocationSuffix(rawAdminArea);
         if (cleaned.isEmpty()) return "";
-        for (BangladeshDirectory.DivisionInfo d : BangladeshDirectory.getDivisions()) {
-            if (d.nameEn.equalsIgnoreCase(cleaned) || d.nameBn.equals(cleaned)) {
-                return d.nameEn;
+        String key = normalizeKey(cleaned);
+        BangladeshAdminDataStore.Snapshot snap = BangladeshAdminDataStore.getSnapshot();
+        String canonicalDiv = snap.divisionAliasToEn.get(key);
+        if (canonicalDiv != null) return canonicalDiv;
+
+        // If rawAdminArea is actually a canonical District, resolve its parent Division
+        String canonicalDist = snap.districtAliasToEn.get(key);
+        if (canonicalDist != null) {
+            BangladeshDirectory.Place p = snap.canonicalDistrictByLowerEn.get(canonicalDist.toLowerCase(Locale.ROOT));
+            if (p != null && !p.divisionEn.isEmpty()) {
+                return p.divisionEn;
             }
         }
-        String lower = cleaned.toLowerCase(Locale.ROOT);
-        if (lower.contains("chittagong")) return "Chattogram";
-        if (lower.contains("barisal")) return "Barishal";
         return cleaned;
     }
 
     /**
-     * Resolves a user's locationName, adminArea, and optional GPS coordinates into a single
-     * canonical Bangladesh district (1 of 64) + division + optional sub-area (upazila).
+     * Resolves a location label, adminArea (District or legacy Division), and optional GPS
+     * coordinates into a canonical Bangladesh district + division + optional sub-area.
      */
     @NonNull
     public static NormalizedLocation resolve(@Nullable String rawLocationName,
                                              @Nullable String rawAdminArea,
                                              @Nullable Double latitude,
                                              @Nullable Double longitude) {
+        return resolve(rawLocationName, rawAdminArea, latitude, longitude, false, true);
+    }
+
+    /**
+     * Full resolution overload allowing callers with polygon-verified live District results
+     * (e.g., Android Geocoder subAdminArea or OSM Nominatim state_district) to mark
+     * {@code adminIsVerifiedDistrict = true} and control offline centroid fallback.
+     */
+    @NonNull
+    public static NormalizedLocation resolve(@Nullable String rawLocationName,
+                                             @Nullable String rawAdminArea,
+                                             @Nullable Double latitude,
+                                             @Nullable Double longitude,
+                                             boolean adminIsVerifiedDistrict,
+                                             boolean allowCentroidFallback) {
+        BangladeshAdminDataStore.Snapshot snap = BangladeshAdminDataStore.getSnapshot();
+
         String rawLoc = rawLocationName != null ? rawLocationName.trim() : "";
-        String cleanLoc = stripLocationSuffix(rawLoc);
+        String cleanLoc = isExplicitDivisionLabel(rawLoc) ? "" : stripLocationSuffix(rawLoc);
         String key = normalizeKey(cleanLoc);
+
+        boolean adminIsExplicitDiv = isExplicitDivisionLabel(rawAdminArea);
+        String adminDistrictCandidate = adminIsExplicitDiv ? "" : matchCanonicalDistrictName(rawAdminArea);
         String cleanDiv = cleanDivisionName(rawAdminArea);
+        boolean hasValidBdCoords = isInsideBangladeshBounds(latitude, longitude);
 
-        boolean hasValidBdCoords = latitude != null && longitude != null
-                && !Double.isNaN(latitude) && !Double.isNaN(longitude)
-                && latitude >= 20.3 && latitude <= 26.8
-                && longitude >= 87.8 && longitude <= 92.9;
+        // 0. If caller already has a polygon-verified live District from Geocoder/Nominatim/BigDataCloud,
+        // trust it immediately and NEVER override it with straight-line centroid approximation.
+        if (adminIsVerifiedDistrict && !adminDistrictCandidate.isEmpty()) {
+            BangladeshDirectory.Place verifiedPlace = snap.canonicalDistrictByLowerEn
+                    .get(adminDistrictCandidate.toLowerCase(Locale.ROOT));
+            if (verifiedPlace != null) {
+                String area = cleanAreaRelativeToDistrict(cleanLoc, verifiedPlace);
+                return buildFromPlace(verifiedPlace, area);
+            }
+        }
 
-        // 1. Check homonymous names FIRST (e.g., Pirganj -> Thakurgaon vs Rangpur, Kishoreganj -> Kishoreganj vs Nilphamari)
-        if (!key.isEmpty() && HOMONYM_TO_CANDIDATES.containsKey(key)) {
-            Candidate[] candidates = HOMONYM_TO_CANDIDATES.get(key);
-            if (candidates != null && candidates.length > 0) {
-                String pickedDistrict = disambiguateCandidates(candidates, cleanDiv, latitude, longitude, hasValidBdCoords);
-                BangladeshDirectory.Place place = CANONICAL_BY_EN.get(pickedDistrict.toLowerCase(Locale.ROOT));
+        // 1. Check homonymous upazilas/places FIRST (e.g., Pirganj -> Thakurgaon vs Rangpur,
+        //    Phulbari -> Dinajpur vs Kurigram, Kaliganj -> 4 districts, Kishoreganj -> Kishoreganj vs Nilphamari)
+        if (!key.isEmpty() && snap.homonymToCandidates.containsKey(key)) {
+            List<BangladeshAdminDataStore.HomonymCandidate> candidates = snap.homonymToCandidates.get(key);
+            if (candidates != null && !candidates.isEmpty()) {
+                String pickedDistrict = disambiguateCandidates(
+                        snap, candidates, adminDistrictCandidate, cleanDiv, latitude, longitude, hasValidBdCoords);
+                BangladeshDirectory.Place place = snap.canonicalDistrictByLowerEn
+                        .get(pickedDistrict.toLowerCase(Locale.ROOT));
                 if (place != null) {
-                    String area = place.nameEn.equalsIgnoreCase(cleanLoc) ? "" : cleanLoc;
+                    String area = cleanAreaRelativeToDistrict(cleanLoc, place);
                     return buildFromPlace(place, area);
                 }
             }
         }
 
-        // 2. Direct district match (English, Bengali, or spelling alias)
-        if (!key.isEmpty() && ALIAS_TO_DISTRICT.containsKey(key)) {
-            String districtEn = ALIAS_TO_DISTRICT.get(key);
+        // 2. Direct district match on rawLocationName (English, Bengali, or spelling alias)
+        if (!key.isEmpty() && snap.districtAliasToEn.containsKey(key)) {
+            String districtEn = snap.districtAliasToEn.get(key);
             BangladeshDirectory.Place place = districtEn != null
-                    ? CANONICAL_BY_EN.get(districtEn.toLowerCase(Locale.ROOT)) : null;
+                    ? snap.canonicalDistrictByLowerEn.get(districtEn.toLowerCase(Locale.ROOT)) : null;
             if (place != null) {
                 return buildFromPlace(place, "");
             }
         }
 
-        // 3. Unique upazila / locality mapping
-        if (!key.isEmpty() && UNIQUE_UPAZILA_TO_DISTRICT.containsKey(key)) {
-            String districtEn = UNIQUE_UPAZILA_TO_DISTRICT.get(key);
+        // 3. Unique upazila / locality mapping across all 64 districts from dynamic dataset
+        if (!key.isEmpty() && snap.uniqueUpazilaToDistrict.containsKey(key)) {
+            String districtEn = snap.uniqueUpazilaToDistrict.get(key);
             BangladeshDirectory.Place place = districtEn != null
-                    ? CANONICAL_BY_EN.get(districtEn.toLowerCase(Locale.ROOT)) : null;
+                    ? snap.canonicalDistrictByLowerEn.get(districtEn.toLowerCase(Locale.ROOT)) : null;
             if (place != null) {
-                String area = place.nameEn.equalsIgnoreCase(cleanLoc) ? "" : cleanLoc;
+                String area = cleanAreaRelativeToDistrict(cleanLoc, place);
                 return buildFromPlace(place, area);
             }
         }
 
-        // 4. Composite string check (e.g., "Pirganj, Thakurgaon" or "Tetulia / Panchagarh")
+        // 4. Composite string check (e.g., "Pirganj, Thakurgaon" or "Tetulia / Panchagarh"),
+        //    strictly skipping explicit Division tokens like "Rangpur Division"
         if (!cleanLoc.isEmpty() && (cleanLoc.contains(",") || cleanLoc.contains("/") || cleanLoc.contains("-"))) {
             String[] parts = cleanLoc.split("[,/\\-]");
             for (int i = parts.length - 1; i >= 0; i--) {
-                String partClean = stripLocationSuffix(parts[i]);
+                String rawPart = parts[i].trim();
+                if (isExplicitDivisionLabel(rawPart)) continue;
+                String partClean = stripLocationSuffix(rawPart);
                 String partKey = normalizeKey(partClean);
-                if (ALIAS_TO_DISTRICT.containsKey(partKey)) {
-                    String districtEn = ALIAS_TO_DISTRICT.get(partKey);
+                if (snap.districtAliasToEn.containsKey(partKey)) {
+                    String districtEn = snap.districtAliasToEn.get(partKey);
                     BangladeshDirectory.Place place = districtEn != null
-                            ? CANONICAL_BY_EN.get(districtEn.toLowerCase(Locale.ROOT)) : null;
+                            ? snap.canonicalDistrictByLowerEn.get(districtEn.toLowerCase(Locale.ROOT)) : null;
                     if (place != null) {
-                        String area = stripLocationSuffix(parts[0]);
-                        if (area.equalsIgnoreCase(place.nameEn) || area.equals(place.nameBn)) area = "";
+                        String firstPart = stripLocationSuffix(parts[0]);
+                        String area = cleanAreaRelativeToDistrict(firstPart, place);
                         return buildFromPlace(place, area);
                     }
                 }
             }
         }
 
-        // 5. GPS nearest canonical Bangladesh district fallback (resolves any unlisted rural union/upazila)
-        if (hasValidBdCoords) {
-            BangladeshDirectory.Place nearest = findNearestDistrict(latitude, longitude);
+        // 5. Authoritative District in rawAdminArea (e.g., unlisted union/village with known District)
+        if (!adminDistrictCandidate.isEmpty()) {
+            BangladeshDirectory.Place adminPlace = snap.canonicalDistrictByLowerEn
+                    .get(adminDistrictCandidate.toLowerCase(Locale.ROOT));
+            if (adminPlace != null) {
+                // Guard against legacy cached bare Division names (e.g., old prefs stored "Rangpur"
+                // when the user was actually in a Thakurgaon village 100 km away).
+                boolean isDivisionHomonym = isBangladeshDivisionName(adminDistrictCandidate);
+                boolean trustedAdmin = !isDivisionHomonym || !hasValidBdCoords || !allowCentroidFallback
+                        || isPlausiblyNearDistrict(adminPlace, latitude, longitude);
+                if (trustedAdmin) {
+                    String area = cleanAreaRelativeToDistrict(cleanLoc, adminPlace);
+                    return buildFromPlace(adminPlace, area);
+                }
+            }
+        }
+
+        // 6. Offline fallback ONLY: GPS nearest canonical Bangladesh district
+        //    (only reached when offline or when live geocoders could not determine a District)
+        if (allowCentroidFallback && hasValidBdCoords) {
+            BangladeshDirectory.Place nearest = findNearestDistrict(snap, latitude, longitude);
             if (nearest != null) {
-                String area = (!cleanLoc.isEmpty() && !cleanLoc.equalsIgnoreCase(nearest.nameEn)
-                        && !cleanLoc.equals(nearest.nameBn) && !cleanLoc.contains("°"))
-                        ? cleanLoc : "";
+                String area = cleanAreaRelativeToDistrict(cleanLoc, nearest);
                 return buildFromPlace(nearest, area);
             }
         }
 
-        // 6. Unknown or non-Bangladesh fallback
+        // 7. Unknown or non-Bangladesh fallback
         String fallbackDivBn = BangladeshDirectory.getDivisionNameBn(cleanDiv);
         return new NormalizedLocation(cleanLoc, cleanLoc, cleanDiv, fallbackDivBn, "", false);
     }
 
-    private static String disambiguateCandidates(Candidate[] candidates,
+    /**
+     * Formats any location cleanly for UI display across Home, Widgets, Search, Saved Locations, and Sharing.
+     *
+     * Rules for Bangladesh:
+     * - ALWAYS formats as "[Area/Upazila], [District]" (e.g., "Pirganj, Thakurgaon" / "পীরগঞ্জ, ঠাকুরগাঁও")
+     * - When Area is empty or equals District, formats as "[District], Bangladesh" / "[জেলা], বাংলাদেশ"
+     * - NEVER displays any of the 8 Division names in the secondary slot unless confirmed as the District.
+     */
+    @NonNull
+    public static String formatDisplayLocation(@Nullable String locationName,
+                                               @Nullable String adminArea,
+                                               @Nullable String country,
+                                               @Nullable Double lat,
+                                               @Nullable Double lon,
+                                               boolean isBn) {
+        String rawCity = locationName != null ? locationName.trim() : "";
+        String rawCountry = country != null ? country.trim() : "";
+
+        boolean isBangladesh = rawCountry.isEmpty()
+                || "Bangladesh".equalsIgnoreCase(rawCountry)
+                || "বাংলাদেশ".equals(rawCountry)
+                || "BD".equalsIgnoreCase(rawCountry)
+                || isInsideBangladeshBounds(lat, lon);
+
+        if (isBangladesh) {
+            NormalizedLocation norm = resolve(rawCity, adminArea, lat, lon, false, true);
+            if (norm.knownDistrict) {
+                String districtLabel = isBn ? norm.districtBn : norm.districtEn;
+                String areaLabel = resolveLocalizedAreaLabel(norm.areaName, norm, isBn);
+                if (areaLabel.isEmpty()
+                        || areaLabel.equalsIgnoreCase(norm.districtEn)
+                        || areaLabel.equals(norm.districtBn)
+                        || isExplicitDivisionLabel(areaLabel)) {
+                    return districtLabel + ", " + (isBn ? "বাংলাদেশ" : "Bangladesh");
+                }
+                return areaLabel + ", " + districtLabel;
+            }
+        }
+
+        String cleanCity = stripLocationSuffix(rawCity);
+        if (cleanCity.isEmpty()) cleanCity = rawCity;
+        if (rawCountry.isEmpty()) return cleanCity;
+        if ("Bangladesh".equalsIgnoreCase(rawCountry) && isBn) {
+            return cleanCity.isEmpty() ? "বাংলাদেশ" : (cleanCity + ", বাংলাদেশ");
+        }
+        if (cleanCity.isEmpty()) return rawCountry;
+        return cleanCity.equalsIgnoreCase(rawCountry) ? cleanCity : (cleanCity + ", " + rawCountry);
+    }
+
+    @NonNull
+    private static String resolveLocalizedAreaLabel(@NonNull String rawArea,
+                                                    @NonNull NormalizedLocation norm,
+                                                    boolean isBn) {
+        if (rawArea.isEmpty()) return "";
+        String clean = stripLocationSuffix(rawArea);
+        if (clean.isEmpty() || clean.contains("°") || isExplicitDivisionLabel(clean)) return "";
+        if (clean.equalsIgnoreCase(norm.districtEn) || clean.equals(norm.districtBn)) return "";
+
+        // If the area is in our dynamic featured upazilas/places list, localize EN<->BN cleanly
+        BangladeshAdminDataStore.Snapshot snap = BangladeshAdminDataStore.getSnapshot();
+        String key = normalizeKey(clean);
+        for (BangladeshDirectory.Place p : snap.allPlaces) {
+            if (!"UPAZILA".equals(p.type)) continue;
+            String pEnClean = stripLocationSuffix(p.nameEn);
+            String pBnClean = stripLocationSuffix(p.nameBn);
+            if (normalizeKey(pEnClean).equals(key) || normalizeKey(pBnClean).equals(key)) {
+                if (p.districtEn.isEmpty() || p.districtEn.equalsIgnoreCase(norm.districtEn)) {
+                    return isBn ? pBnClean : pEnClean;
+                }
+            }
+        }
+        return clean;
+    }
+
+    @NonNull
+    private static String cleanAreaRelativeToDistrict(@NonNull String cleanLoc,
+                                                      @NonNull BangladeshDirectory.Place district) {
+        if (cleanLoc.isEmpty() || cleanLoc.contains("°") || isExplicitDivisionLabel(cleanLoc)) {
+            return "";
+        }
+        if (cleanLoc.equalsIgnoreCase(district.nameEn) || cleanLoc.equals(district.nameBn)) {
+            return "";
+        }
+        // If cleanLoc was a spelling alias of the same district (e.g., "Chittagong" vs "Chattogram")
+        String matched = matchCanonicalDistrictName(cleanLoc);
+        if (!matched.isEmpty() && matched.equalsIgnoreCase(district.nameEn)) {
+            return "";
+        }
+        return cleanLoc;
+    }
+
+    private static boolean isPlausiblyNearDistrict(@NonNull BangladeshDirectory.Place district,
+                                                   @Nullable Double lat,
+                                                   @Nullable Double lon) {
+        if (lat == null || lon == null) return true;
+        double dLat = district.lat - lat;
+        double dLon = district.lon - lon;
+        // ~0.48 deg (~53 km) radius around district HQ
+        return (dLat * dLat + dLon * dLon) <= 0.23;
+    }
+
+    private static String disambiguateCandidates(BangladeshAdminDataStore.Snapshot snap,
+                                                 List<BangladeshAdminDataStore.HomonymCandidate> candidates,
+                                                 String adminDistrictCandidate,
                                                  String cleanDiv,
                                                  @Nullable Double lat,
                                                  @Nullable Double lon,
                                                  boolean hasValidBdCoords) {
+        // 1. If rawAdminArea names a non-division-homonym District matching one candidate, use it directly
+        if (adminDistrictCandidate != null && !adminDistrictCandidate.isEmpty()
+                && !isBangladeshDivisionName(adminDistrictCandidate)) {
+            for (BangladeshAdminDataStore.HomonymCandidate c : candidates) {
+                if (c.districtEn.equalsIgnoreCase(adminDistrictCandidate)) {
+                    return c.districtEn;
+                }
+            }
+        }
+
+        // 2. GPS coordinates disambiguate homonyms accurately (e.g., Pirganj in Thakurgaon vs Rangpur)
         if (hasValidBdCoords && lat != null && lon != null) {
-            Candidate best = candidates[0];
+            BangladeshAdminDataStore.HomonymCandidate best = candidates.get(0);
             double bestDistSq = Double.MAX_VALUE;
-            for (Candidate c : candidates) {
+            for (BangladeshAdminDataStore.HomonymCandidate c : candidates) {
                 double dLat = c.lat - lat;
                 double dLon = c.lon - lon;
                 double distSq = dLat * dLat + dLon * dLon;
@@ -494,24 +425,35 @@ public final class BangladeshDistrictNormalizer {
             }
             return best.districtEn;
         }
-        // Without GPS coordinates, try matching by division if one candidate uniquely matches
+
+        // 3. Without GPS coordinates, match exact adminDistrictCandidate (even if division-homonym)
+        if (adminDistrictCandidate != null && !adminDistrictCandidate.isEmpty()) {
+            for (BangladeshAdminDataStore.HomonymCandidate c : candidates) {
+                if (c.districtEn.equalsIgnoreCase(adminDistrictCandidate)) {
+                    return c.districtEn;
+                }
+            }
+        }
+
+        // 4. Match by Division hint if unique
         if (cleanDiv != null && !cleanDiv.isEmpty()) {
-            for (Candidate c : candidates) {
-                BangladeshDirectory.Place p = CANONICAL_BY_EN.get(c.districtEn.toLowerCase(Locale.ROOT));
+            for (BangladeshAdminDataStore.HomonymCandidate c : candidates) {
+                BangladeshDirectory.Place p = snap.canonicalDistrictByLowerEn.get(c.districtEn.toLowerCase(Locale.ROOT));
                 if (p != null && p.divisionEn.equalsIgnoreCase(cleanDiv)) {
                     return c.districtEn;
                 }
             }
         }
-        return candidates[0].districtEn;
+        return candidates.get(0).districtEn;
     }
 
     @Nullable
-    private static BangladeshDirectory.Place findNearestDistrict(double lat, double lon) {
-        List<BangladeshDirectory.Place> districts = BangladeshDirectory.getAllDistricts();
+    private static BangladeshDirectory.Place findNearestDistrict(BangladeshAdminDataStore.Snapshot snap,
+                                                                 double lat,
+                                                                 double lon) {
         BangladeshDirectory.Place best = null;
         double bestDistSq = Double.MAX_VALUE;
-        for (BangladeshDirectory.Place p : districts) {
+        for (BangladeshDirectory.Place p : snap.districts) {
             double dLat = p.lat - lat;
             double dLon = p.lon - lon;
             double distSq = dLat * dLat + dLon * dLon;
@@ -537,12 +479,6 @@ public final class BangladeshDistrictNormalizer {
     }
 
     private static String normalizeKey(@Nullable String raw) {
-        if (raw == null) return "";
-        return raw.trim()
-                .toLowerCase(Locale.ROOT)
-                .replace("'", "")
-                .replace("’", "")
-                .replace(".", "")
-                .replaceAll("\\s+", " ");
+        return BangladeshAdminDataStore.normalizeKey(raw);
     }
 }
