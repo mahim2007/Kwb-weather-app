@@ -104,36 +104,76 @@
                 app:tint="@color/md_on_surface_variant" />
         </LinearLayout>
 
-        <!-- Full-Width Live Location & Weather Context Strip (Never Truncates) -->
+        <!-- Full-Width Live Location & Weather Context Strip + Compact Live Community Chat Pill -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="14dp"
             android:layout_marginBottom="9dp"
-            android:background="@drawable/bg_ai_quota_chip"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp">
+            android:orientation="horizontal">
 
-            <ImageView
-                android:layout_width="13dp"
-                android:layout_height="13dp"
-                android:contentDescription="@string/ai_brand_short"
-                android:src="@drawable/ic_ai_spark"
-                app:tint="@color/md_primary" />
-
-            <TextView
-                android:id="@+id/tv_live_context"
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
                 android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:textColor="@color/md_on_surface_variant"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:background="@drawable/bg_ai_quota_chip"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="7dp">
+
+                <ImageView
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:contentDescription="@string/ai_brand_short"
+                    android:src="@drawable/ic_ai_spark"
+                    app:tint="@color/md_primary" />
+
+                <TextView
+                    android:id="@+id/tv_live_context"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/md_on_surface_variant"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btn_open_live_chat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_live_chat_pill"
+                android:clickable="true"
+                android:contentDescription="@string/live_chat_btn_label"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="36dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="7dp">
+
+                <View
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:background="@drawable/bg_live_dot_green" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/live_chat_btn_label"
+                    android:textColor="@color/agri_green"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
@@ -208,6 +248,99 @@
                     android:baselineAligned="false"
                     android:orientation="horizontal">
 
+                    <!-- Slot 1 (Top-Left): আজ আবহাওয়া কেমন থাকবে? -->
+                    <LinearLayout
+                        android:id="@+id/chip_today_plan"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_ai_prompt_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="100dp"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <FrameLayout
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_dock_icon_circle"
+                            android:backgroundTint="@color/dock_compare_bg">
+
+                            <ImageView
+                                android:layout_width="17dp"
+                                android:layout_height="17dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/ai_chip_today_plan"
+                                android:src="@drawable/ic_weather_sun"
+                                app:tint="@color/dock_compare_fg" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="1.5dp"
+                            android:maxLines="2"
+                            android:text="@string/ai_chip_today_plan"
+                            android:textColor="@color/md_on_surface"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Slot 2 (Top-Right): আজ বৃষ্টি হবে কি? -->
+                    <LinearLayout
+                        android:id="@+id/chip_agri"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_ai_prompt_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="100dp"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <FrameLayout
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_dock_icon_circle"
+                            android:backgroundTint="@color/dock_agri_bg">
+
+                            <ImageView
+                                android:layout_width="17dp"
+                                android:layout_height="17dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@string/ai_chip_agri"
+                                android:src="@drawable/ic_weather_cloud"
+                                app:tint="@color/dock_agri_fg" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="1.5dp"
+                            android:maxLines="2"
+                            android:text="@string/ai_chip_agri"
+                            android:textColor="@color/md_on_surface"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <!-- Slot 3 (Bottom-Left): আকাশ স্ক্যান -->
                     <LinearLayout
                         android:id="@+id/chip_sky_scan"
                         android:layout_width="0dp"
@@ -258,60 +391,12 @@
                             android:textSize="11.5sp" />
                     </LinearLayout>
 
-                    <LinearLayout
-                        android:id="@+id/chip_today_plan"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="5dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_ai_prompt_card"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:minHeight="100dp"
-                        android:orientation="vertical"
-                        android:padding="14dp">
-
-                        <FrameLayout
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:background="@drawable/bg_dock_icon_circle"
-                            android:backgroundTint="@color/dock_compare_bg">
-
-                            <ImageView
-                                android:layout_width="17dp"
-                                android:layout_height="17dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="@string/ai_chip_today_plan"
-                                android:src="@drawable/ic_weather_sun"
-                                app:tint="@color/dock_compare_fg" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:ellipsize="end"
-                            android:lineSpacingExtra="1.5dp"
-                            android:maxLines="2"
-                            android:text="@string/ai_chip_today_plan"
-                            android:textColor="@color/md_on_surface"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
-
+                    <!-- Slot 4 (Bottom-Right): Will it rain today? -->
                     <LinearLayout
                         android:id="@+id/chip_rain_fog"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginEnd="5dp"
+                        android:layout_marginStart="5dp"
                         android:layout_weight="1"
                         android:background="@drawable/bg_ai_prompt_card"
                         android:clickable="true"
@@ -343,47 +428,6 @@
                             android:lineSpacingExtra="1.5dp"
                             android:maxLines="2"
                             android:text="@string/ai_chip_rain_fog"
-                            android:textColor="@color/md_on_surface"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/chip_agri"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="5dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_ai_prompt_card"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:minHeight="100dp"
-                        android:orientation="vertical"
-                        android:padding="14dp">
-
-                        <FrameLayout
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:background="@drawable/bg_dock_icon_circle"
-                            android:backgroundTint="@color/dock_agri_bg">
-
-                            <ImageView
-                                android:layout_width="17dp"
-                                android:layout_height="17dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="@string/ai_chip_agri"
-                                android:src="@drawable/ic_weather_cloud"
-                                app:tint="@color/dock_agri_fg" />
-                        </FrameLayout>
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:ellipsize="end"
-                            android:lineSpacingExtra="1.5dp"
-                            android:maxLines="2"
-                            android:text="@string/ai_chip_agri"
                             android:textColor="@color/md_on_surface"
                             android:textSize="13sp"
                             android:textStyle="bold" />

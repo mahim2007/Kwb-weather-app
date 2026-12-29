@@ -399,7 +399,7 @@ public final class CloudflareProxyAiClient {
         root.put("contents", contents);
 
         JSONObject genConfig = new JSONObject();
-        genConfig.put("maxOutputTokens", userImage == null ? 900 : 1400);
+        genConfig.put("maxOutputTokens", userImage == null ? 1500 : 1800);
         genConfig.put("temperature", 0.25);
         String thinkingLevel = MODEL_FAST_FALLBACK.equals(modelName) ? "MINIMAL" : "LOW";
         genConfig.put("thinkingConfig", new JSONObject().put("thinkingLevel", thinkingLevel));

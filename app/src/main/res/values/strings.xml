@@ -854,4 +854,38 @@
     <string name="perm_submit_community_desc">Allow submitting real-time local weather observations</string>
     <string name="perm_use_ai_assistant">Use Kaktarua AI Assistant</string>
     <string name="perm_use_ai_assistant_desc">Allow chatting with Kaktarua AI weather assistant</string>
+
+    <!-- Live Community Weather Chat -->
+    <string name="live_chat_btn_label">Live Chat</string>
+    <string name="live_chat_title">Kaktarua Live Chat</string>
+    <string name="live_chat_live_pill">LIVE</string>
+    <string name="live_chat_members_fmt">%1$d active participants</string>
+    <string name="live_chat_input_hint">Share a weather update...</string>
+    <string name="live_chat_send_desc">Send message</string>
+    <string name="live_chat_info_desc">Chat guidelines</string>
+    <string name="live_chat_empty_title">Start the live weather conversation</string>
+    <string name="live_chat_empty_desc">Share real-time rain, storm, fog, or sky updates with others across Bangladesh. Official Admin messages are highlighted.</string>
+    <string name="live_chat_badge_super_admin">SUPER ADMIN</string>
+    <string name="live_chat_badge_admin">ADMIN</string>
+    <string name="live_chat_badge_meteorologist">METEOROLOGIST</string>
+    <string name="live_chat_signin_required">Please sign in with Google to post in Live Chat.</string>
+    <string name="live_chat_delete_title">Delete message?</string>
+    <string name="live_chat_delete_msg">Remove this message from the live chat for everyone?</string>
+    <string name="live_chat_delete_btn">Delete</string>
+    <string name="live_chat_deleted_toast">Message deleted.</string>
+    <string name="live_chat_info_title">Kaktarua Live Chat Guidelines</string>
+    <string name="live_chat_info_body">• Share helpful real-time local weather, rain, storm, or road updates.\n• Highlighted gold/blue messages with an ADMIN or METEOROLOGIST badge are official updates.\n• Keep discussions respectful. Admins may remove spam or off-topic posts.\n• Long-press your message to delete it.</string>
+
+    <!-- Per-User Facebook-Style Access Permissions -->
+    <string name="user_perm_section_title">Access &amp; Permission Controls</string>
+    <string name="user_perm_section_sub">Choose exactly which features this person can manage (just like Page Access)</string>
+    <string name="user_perm_reset_role">Reset Defaults</string>
+    <string name="user_perm_super_admin_locked">SUPER_ADMIN automatically receives all 11 permissions.</string>
+    <string name="user_perm_count_fmt">%1$d of %2$d permissions enabled</string>
+    <string name="user_perm_edit_btn">Edit Access</string>
+    <string name="user_perm_editing_banner">Editing permissions for %1$s</string>
+    <string name="user_perm_update_btn">Update Access</string>
+    <string name="user_perm_custom_summary_fmt">Custom access • %1$d/%2$d switches enabled</string>
+    <string name="user_perm_default_summary_fmt">Default %1$s role permissions</string>
+    <string name="user_perm_global_templates_btn">Default Role Templates</string>
 </resources>

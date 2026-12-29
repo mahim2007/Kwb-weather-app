@@ -42,9 +42,10 @@ import java.util.Map;
 public final class AiWeatherSummaryManager {
 
     private static final String PREFS_NAME = "kaktarua_ai_summary_cache";
-    private static final String CACHE_VERSION_PREFIX = "v2_digits|";
+    private static final String CACHE_VERSION_PREFIX = "v3_complete|";
     private static final long SAME_FINGERPRINT_TTL_MS = 4L * 60L * 60L * 1000L; // 4 hours
     private static final long COOLDOWN_MS = 15L * 60L * 1000L; // 15 minutes
+    private static final long SUMMARY_WATCHDOG_MS = 26_000L;
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private static final Object LOCK = new Object();
@@ -68,9 +69,8 @@ public final class AiWeatherSummaryManager {
         if (snapshot == null) return null;
         String locKey = buildLocationKey(snapshot, isBn);
         CachedEntry entry = readCache(context.getApplicationContext(), locKey);
-        if (entry != null && entry.text != null && !entry.text.trim().isEmpty()
+        if (entry != null && isCompleteSummary(entry.text)
                 && entry.fingerprint != null && entry.fingerprint.startsWith(CACHE_VERSION_PREFIX)) {
-            // Only reuse last cached text if it matches current prompt format and is within 6 hours
             if (System.currentTimeMillis() - entry.timestampMs < 6L * 60L * 60L * 1000L) {
                 return entry.text;
             }
@@ -90,7 +90,7 @@ public final class AiWeatherSummaryManager {
     /**
      * Automatically resolves Today's Weather Summary using smart weather-change caching.
      * Delivers cached AI text instantly if weather hasn't meaningfully changed; otherwise
-     * streams a fresh AI analysis and caches it persistently.
+     * fetches a complete AI analysis (never displaying or caching half-finished sentences).
      */
     public static void loadSummary(@NonNull Context context,
                                    @NonNull WeatherSnapshot snapshot,
@@ -105,7 +105,7 @@ public final class AiWeatherSummaryManager {
         // 1. Exact weather fingerprint match within 4-hour TTL -> 0 network requests!
         if (cached != null && fp.fullKey.equals(cached.fingerprint)
                 && (now - cached.timestampMs) < SAME_FINGERPRINT_TTL_MS
-                && !cached.text.isEmpty()) {
+                && isCompleteSummary(cached.text)) {
             MAIN_HANDLER.post(() -> {
                 callback.onLoading(false);
                 callback.onSummaryReady(cached.text, true);
@@ -118,7 +118,7 @@ public final class AiWeatherSummaryManager {
                 && cached.fingerprint.startsWith(CACHE_VERSION_PREFIX)
                 && (now - cached.timestampMs) < COOLDOWN_MS
                 && fp.coreKey.equals(cached.coreKey)
-                && !cached.text.isEmpty()) {
+                && isCompleteSummary(cached.text)) {
             MAIN_HANDLER.post(() -> {
                 callback.onLoading(false);
                 callback.onSummaryReady(cached.text, true);
@@ -149,59 +149,135 @@ public final class AiWeatherSummaryManager {
 
         String sysPrompt = buildSystemPrompt(isBn);
         String userPrompt = buildUserPrompt(snapshot, isBn);
+        requestCompleteSummaryWithRetry(appCtx, snapshot, isBn, locKey, fp, cached, flightKey, sysPrompt, userPrompt, 0);
+    }
+
+    private static void requestCompleteSummaryWithRetry(@NonNull Context appCtx,
+                                                        @NonNull WeatherSnapshot snapshot,
+                                                        boolean isBn,
+                                                        @NonNull String locKey,
+                                                        @NonNull WeatherFingerprint fp,
+                                                        @Nullable CachedEntry cached,
+                                                        @NonNull String flightKey,
+                                                        @NonNull String sysPrompt,
+                                                        @NonNull String userPrompt,
+                                                        int attempt) {
+        final java.util.concurrent.atomic.AtomicBoolean settled = new java.util.concurrent.atomic.AtomicBoolean(false);
+        final Runnable watchdog = () -> {
+            if (settled.compareAndSet(false, true)) {
+                deliverFallback(snapshot, isBn, cached, flightKey);
+            }
+        };
+        MAIN_HANDLER.postDelayed(watchdog, SUMMARY_WATCHDOG_MS);
 
         MeghdootAiClient.generateWeatherSummaryAuto(appCtx, sysPrompt, userPrompt, isBn, new MeghdootAiClient.StreamCallback() {
             @Override
             public void onChunk(String partialFullText) {
-                String cleaned = sanitizeSummaryText(partialFullText);
-                if (cleaned.length() < 12) return;
-                List<SummaryCallback> snapshotListeners = copyListeners(flightKey, false);
-                MAIN_HANDLER.post(() -> {
-                    for (SummaryCallback cb : snapshotListeners) {
-                        cb.onSummaryReady(cleaned, true);
-                    }
-                });
+                // Intentionally wait for the full validated response before updating the Home card
+                // so a network drop or mid-stream truncation can NEVER leave a broken sentence on screen.
             }
 
             @Override
             public void onComplete(String fullText) {
+                if (!settled.compareAndSet(false, true)) return;
+                MAIN_HANDLER.removeCallbacks(watchdog);
+
                 String cleaned = sanitizeSummaryText(fullText);
-                List<SummaryCallback> snapshotListeners = copyListeners(flightKey, true);
-                if (!cleaned.isEmpty()) {
+                if (isCompleteSummary(cleaned)) {
                     writeCache(appCtx, locKey, fp.fullKey, fp.coreKey, cleaned, System.currentTimeMillis());
-                    MAIN_HANDLER.post(() -> {
-                        for (SummaryCallback cb : snapshotListeners) {
-                            cb.onLoading(false);
-                            cb.onSummaryReady(cleaned, true);
-                        }
-                    });
+                    deliverSuccess(cleaned, true, flightKey);
+                    return;
+                }
+
+                // If truncated mid-sentence, retry once cleanly before salvaging or falling back
+                if (attempt < 1) {
+                    requestCompleteSummaryWithRetry(appCtx, snapshot, isBn, locKey, fp, cached, flightKey,
+                            sysPrompt, userPrompt, attempt + 1);
+                    return;
+                }
+
+                String salvaged = salvageCompleteSentences(cleaned);
+                if (isCompleteSummary(salvaged)) {
+                    writeCache(appCtx, locKey, fp.fullKey, fp.coreKey, salvaged, System.currentTimeMillis());
+                    deliverSuccess(salvaged, true, flightKey);
                 } else {
-                    String fallback = WeatherSummaryEngine.generateTodaySummary(snapshot, isBn);
-                    MAIN_HANDLER.post(() -> {
-                        for (SummaryCallback cb : snapshotListeners) {
-                            cb.onLoading(false);
-                            cb.onSummaryReady(fallback, false);
-                        }
-                    });
+                    deliverFallback(snapshot, isBn, cached, flightKey);
                 }
             }
 
             @Override
             public void onError(String userMessage) {
-                List<SummaryCallback> snapshotListeners = copyListeners(flightKey, true);
-                String fallback = (cached != null && !cached.text.isEmpty()
-                        && (System.currentTimeMillis() - cached.timestampMs) < 6L * 60L * 60L * 1000L)
-                        ? cached.text
-                        : WeatherSummaryEngine.generateTodaySummary(snapshot, isBn);
-                boolean fromAi = cached != null && fallback.equals(cached.text);
-                MAIN_HANDLER.post(() -> {
-                    for (SummaryCallback cb : snapshotListeners) {
-                        cb.onLoading(false);
-                        cb.onSummaryReady(fallback, fromAi);
-                    }
-                });
+                if (!settled.compareAndSet(false, true)) return;
+                MAIN_HANDLER.removeCallbacks(watchdog);
+
+                if (attempt < 1) {
+                    requestCompleteSummaryWithRetry(appCtx, snapshot, isBn, locKey, fp, cached, flightKey,
+                            sysPrompt, userPrompt, attempt + 1);
+                    return;
+                }
+                deliverFallback(snapshot, isBn, cached, flightKey);
             }
         });
+    }
+
+    private static void deliverSuccess(@NonNull String text, boolean fromAi, @NonNull String flightKey) {
+        List<SummaryCallback> snapshotListeners = copyListeners(flightKey, true);
+        MAIN_HANDLER.post(() -> {
+            for (SummaryCallback cb : snapshotListeners) {
+                cb.onLoading(false);
+                cb.onSummaryReady(text, fromAi);
+            }
+        });
+    }
+
+    private static void deliverFallback(@NonNull WeatherSnapshot snapshot,
+                                        boolean isBn,
+                                        @Nullable CachedEntry cached,
+                                        @NonNull String flightKey) {
+        boolean hasValidCache = cached != null
+                && cached.fingerprint != null
+                && cached.fingerprint.startsWith(CACHE_VERSION_PREFIX)
+                && isCompleteSummary(cached.text)
+                && (System.currentTimeMillis() - cached.timestampMs) < 6L * 60L * 60L * 1000L;
+        String fallback = hasValidCache
+                ? cached.text
+                : WeatherSummaryEngine.generateTodaySummary(snapshot, isBn);
+        deliverSuccess(fallback, hasValidCache, flightKey);
+    }
+
+    private static boolean isCompleteSummary(@Nullable String text) {
+        if (text == null) return false;
+        String trimmed = text.trim();
+        if (trimmed.length() < 35) return false;
+        char last = trimmed.charAt(trimmed.length() - 1);
+        return last == '।' || last == '.' || last == '!' || last == '?';
+    }
+
+    @NonNull
+    private static String salvageCompleteSentences(@Nullable String text) {
+        if (text == null) return "";
+        String trimmed = text.trim();
+        int lastEnd = -1;
+        for (int i = trimmed.length() - 1; i >= 0; i--) {
+            char c = trimmed.charAt(i);
+            if (c == '।' || c == '!' || c == '?') {
+                lastEnd = i;
+                break;
+            }
+            if (c == '.') {
+                // Avoid cutting inside decimal numbers like 17.3°C
+                boolean prevDigit = i > 0 && Character.isDigit(trimmed.charAt(i - 1));
+                boolean nextDigit = (i + 1) < trimmed.length() && Character.isDigit(trimmed.charAt(i + 1));
+                if (!(prevDigit && nextDigit)) {
+                    lastEnd = i;
+                    break;
+                }
+            }
+        }
+        if (lastEnd >= 45) {
+            return trimmed.substring(0, lastEnd + 1).trim();
+        }
+        return "";
     }
 
     private static List<SummaryCallback> copyListeners(String flightKey, boolean remove) {

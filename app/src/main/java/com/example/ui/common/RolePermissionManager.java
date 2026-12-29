@@ -80,7 +80,10 @@ public final class RolePermissionManager {
     private static final String DOC_PATH = "app_config/role_permissions";
     private static final Set<Listener> listeners = new CopyOnWriteArraySet<>();
     private static volatile Map<String, Map<String, Boolean>> cachedMatrix = null;
+    private static volatile Map<String, Boolean> cachedUserCustomPerms = null;
+    private static volatile String observedUserKey = "";
     private static ListenerRegistration activeRegistration;
+    private static ListenerRegistration activeUserRoleRegistration;
 
     private RolePermissionManager() {}
 
@@ -100,25 +103,71 @@ public final class RolePermissionManager {
         if (user == null || user.getUid() == null || user.getUid().trim().isEmpty()) {
             return;
         }
-        if (activeRegistration != null) {
-            return;
-        }
         String dbId = appCtx.getString(R.string.firestore_database_id);
         FirebaseFirestore db = FirebaseFirestore.getInstance(dbId);
-        activeRegistration = db.collection("app_config").document("role_permissions")
-                .addSnapshotListener((snap, err) -> {
-                    if (err != null) {
-                        FirestoreErrorHandler.handleFirestoreError(
-                                err, FirestoreErrorHandler.OperationType.GET, DOC_PATH);
-                        return;
-                    }
-                    if (snap != null && snap.exists()) {
-                        Map<String, Map<String, Boolean>> parsed = parseFromSnapshot(snap);
-                        cachedMatrix = parsed;
-                        saveCacheToPrefs(appCtx, parsed);
+
+        if (activeRegistration == null) {
+            activeRegistration = db.collection("app_config").document("role_permissions")
+                    .addSnapshotListener((snap, err) -> {
+                        if (err != null) {
+                            FirestoreErrorHandler.handleFirestoreError(
+                                    err, FirestoreErrorHandler.OperationType.GET, DOC_PATH);
+                            return;
+                        }
+                        if (snap != null && snap.exists()) {
+                            Map<String, Map<String, Boolean>> parsed = parseFromSnapshot(snap);
+                            cachedMatrix = parsed;
+                            saveCacheToPrefs(appCtx, parsed);
+                            notifyListeners();
+                        }
+                    });
+        }
+
+        // Also observe the signed-in user's own /admin_roles/{verifiedEmail} doc for Facebook-style per-user overrides
+        String userKey = resolveSelfRoleDocKey(user);
+        if (!userKey.isEmpty() && (!userKey.equals(observedUserKey) || activeUserRoleRegistration == null)) {
+            if (activeUserRoleRegistration != null) {
+                activeUserRoleRegistration.remove();
+                activeUserRoleRegistration = null;
+            }
+            observedUserKey = userKey;
+            cachedUserCustomPerms = null;
+            final String selfPath = "admin_roles/" + userKey;
+            activeUserRoleRegistration = db.collection("admin_roles").document(userKey)
+                    .addSnapshotListener((snap, err) -> {
+                        if (err != null) {
+                            FirestoreErrorHandler.handleFirestoreError(
+                                    err, FirestoreErrorHandler.OperationType.GET, selfPath);
+                            return;
+                        }
+                        Map<String, Boolean> parsedCustom = null;
+                        if (snap != null && snap.exists()) {
+                            Object rawObj = snap.get("customPermissions");
+                            if (rawObj instanceof Map) {
+                                Map<?, ?> rawMap = (Map<?, ?>) rawObj;
+                                Map<String, Boolean> map = new LinkedHashMap<>();
+                                for (String perm : ALL_PERMISSIONS) {
+                                    Object v = rawMap.get(perm);
+                                    if (v instanceof Boolean) {
+                                        map.put(perm, (Boolean) v);
+                                    }
+                                }
+                                if (!map.isEmpty()) {
+                                    parsedCustom = map;
+                                }
+                            }
+                        }
+                        cachedUserCustomPerms = parsedCustom;
                         notifyListeners();
-                    }
-                });
+                    });
+        }
+    }
+
+    private static String resolveSelfRoleDocKey(@NonNull FirebaseUser user) {
+        if (user.getEmail() != null && !user.getEmail().trim().isEmpty() && user.isEmailVerified()) {
+            return user.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        }
+        return user.getUid() != null ? user.getUid().trim() : "";
     }
 
     public static void stopObserving() {
@@ -126,6 +175,12 @@ public final class RolePermissionManager {
             activeRegistration.remove();
             activeRegistration = null;
         }
+        if (activeUserRoleRegistration != null) {
+            activeUserRoleRegistration.remove();
+            activeUserRoleRegistration = null;
+        }
+        observedUserKey = "";
+        cachedUserCustomPerms = null;
     }
 
     public static boolean hasPermission(@NonNull Context context,
@@ -133,6 +188,10 @@ public final class RolePermissionManager {
                                         @NonNull String permissionKey) {
         if (ROLE_SUPER_ADMIN.equals(role)) {
             return true;
+        }
+        Map<String, Boolean> userOverride = cachedUserCustomPerms;
+        if (userOverride != null && userOverride.containsKey(permissionKey)) {
+            return Boolean.TRUE.equals(userOverride.get(permissionKey));
         }
         String normalizedRole = normalizeConfigurableRole(role);
         Map<String, Map<String, Boolean>> matrix = getCurrentMatrix(context);
@@ -142,6 +201,18 @@ public final class RolePermissionManager {
             return Boolean.TRUE.equals(val);
         }
         return defaultPermission(normalizedRole, permissionKey);
+    }
+
+    @NonNull
+    public static Map<String, Boolean> sanitizeSingleUserPerms(@Nullable Map<String, Boolean> input,
+                                                               @NonNull String role) {
+        String normalizedRole = normalizeConfigurableRole(role);
+        Map<String, Boolean> clean = new LinkedHashMap<>();
+        for (String perm : ALL_PERMISSIONS) {
+            Boolean v = input != null ? input.get(perm) : null;
+            clean.put(perm, v != null ? v : defaultPermission(normalizedRole, perm));
+        }
+        return clean;
     }
 
     public static boolean canAccessAdminPanel(@NonNull Context context, @Nullable String role) {

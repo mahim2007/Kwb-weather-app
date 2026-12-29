@@ -23,6 +23,7 @@
         android:background="@color/admin_divider" />
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll_admin_users"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
@@ -62,6 +63,46 @@
                         android:text="@string/role_assign_card_hint"
                         android:textColor="@color/md_on_surface_variant"
                         android:textSize="12.5sp" />
+
+                    <!-- Active Edit Mode Banner -->
+                    <LinearLayout
+                        android:id="@+id/layout_editing_banner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_badge_pill"
+                        android:backgroundTint="@color/md_primary_container"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tv_editing_user_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="2"
+                            android:textColor="@color/md_on_primary_container"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_cancel_edit"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="10dp"
+                            android:text="@string/btn_cancel"
+                            android:textColor="@color/md_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -132,11 +173,148 @@
                         android:textColor="@color/md_primary"
                         android:textSize="12sp" />
 
+                    <!-- Facebook-Page-Style Granular Per-User Permission Switches -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_user_permissions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        app:cardBackgroundColor="@color/admin_surface_subtle"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/admin_divider"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingBottom="8dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingStart="14dp"
+                                android:paddingTop="14dp"
+                                android:paddingEnd="8dp">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="@string/user_perm_section_title"
+                                        android:textColor="@color/md_on_surface"
+                                        android:textSize="14.5sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tv_user_perm_count"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:textColor="@color/md_primary"
+                                        android:textSize="12sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_reset_user_perms"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="44dp"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="10dp"
+                                    android:text="@string/user_perm_reset_role"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginHorizontal="14dp"
+                                android:layout_marginTop="2dp"
+                                android:lineSpacingExtra="1.5dp"
+                                android:text="@string/user_perm_section_sub"
+                                android:textColor="@color/md_on_surface_variant"
+                                android:textSize="12sp" />
+
+                            <TextView
+                                android:id="@+id/tv_user_perm_super_admin_note"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginHorizontal="14dp"
+                                android:layout_marginTop="8dp"
+                                android:background="@drawable/bg_badge_pill"
+                                android:backgroundTint="@color/severity_advisory_bg"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="7dp"
+                                android:text="@string/user_perm_super_admin_locked"
+                                android:textColor="@color/severity_advisory_text"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+
+                            <!-- Group 1: Admin Panel & System Control -->
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_marginTop="12dp"
+                                android:layout_marginEnd="14dp"
+                                android:layout_marginBottom="4dp"
+                                android:text="@string/role_perm_group_admin"
+                                android:textColor="@color/md_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:id="@+id/container_user_admin_switches"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginVertical="6dp"
+                                android:background="@color/admin_divider" />
+
+                            <!-- Group 2: Weather, Community & Features -->
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="14dp"
+                                android:layout_marginTop="4dp"
+                                android:layout_marginEnd="14dp"
+                                android:layout_marginBottom="4dp"
+                                android:text="@string/role_perm_group_ops"
+                                android:textColor="@color/md_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:id="@+id/container_user_ops_switches"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_assign_role"
                         android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginTop="14dp"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="16dp"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:insetTop="0dp"
@@ -156,7 +334,7 @@
                         android:includeFontPadding="false"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="@string/role_perm_shortcut_btn"
+                        android:text="@string/user_perm_global_templates_btn"
                         android:textSize="13.5sp"
                         android:textStyle="bold"
                         app:cornerRadius="16dp"

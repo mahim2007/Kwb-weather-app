@@ -281,7 +281,7 @@
     <string name="ai_chip_today_plan">আজ আবহাওয়া কেমন থাকবে?</string>
     <string name="ai_chip_rain_fog">Will it rain today?</string>
     <string name="ai_chip_travel">What is the weather forecast for tomorrow?</string>
-    <string name="ai_chip_agri">আজকে বৃষ্টি হবে কি?</string>
+    <string name="ai_chip_agri">আজ বৃষ্টি হবে কি?</string>
     <string name="ai_chip_safety">আগামীকাল বৃষ্টি হবে কি না?</string>
     <string name="ai_radar_analyze_btn">AI বিশ্লেষণ</string>
     <string name="ai_radar_analyzing">বিএএফ রাডার চিত্র AI দিয়ে বিশ্লেষণ করা হচ্ছে...</string>
@@ -854,4 +854,38 @@
     <string name="perm_submit_community_desc">নিজ এলাকার রিয়েল-টাইম আবহাওয়া পর্যবেক্ষণ পোস্ট করার অনুমতি</string>
     <string name="perm_use_ai_assistant">কাকতাড়ুয়া AI অ্যাসিস্ট্যান্ট ব্যবহার</string>
     <string name="perm_use_ai_assistant_desc">কাকতাড়ুয়া AI আবহাওয়া সহকারীর সাথে চ্যাট করার অনুমতি</string>
+
+    <!-- Live Community Weather Chat -->
+    <string name="live_chat_btn_label">লাইভ চ্যাট</string>
+    <string name="live_chat_title">কাকতাড়ুয়া লাইভ চ্যাট</string>
+    <string name="live_chat_live_pill">লাইভ</string>
+    <string name="live_chat_members_fmt">%1$d জন যুক্ত আছেন</string>
+    <string name="live_chat_input_hint">আপডেট শেয়ার করুন...</string>
+    <string name="live_chat_send_desc">মেসেজ পাঠান</string>
+    <string name="live_chat_info_desc">চ্যাট নির্দেশিকা</string>
+    <string name="live_chat_empty_title">লাইভ আবহাওয়া আড্ডা শুরু করুন</string>
+    <string name="live_chat_empty_desc">আপনার এলাকার বৃষ্টি, ঝড়, কুয়াশা বা আকাশের তাৎক্ষণিক খবর সবার সাথে শেয়ার করুন। অ্যাডমিনের বার্তা আলাদাভাবে হাইলাইট করা থাকবে।</string>
+    <string name="live_chat_badge_super_admin">★ সুপার অ্যাডমিন</string>
+    <string name="live_chat_badge_admin">★ অ্যাডমিন</string>
+    <string name="live_chat_badge_meteorologist">✓ আবহাওয়াবিদ</string>
+    <string name="live_chat_signin_required">লাইভ চ্যাটে মেসেজ দিতে অনুগ্রহ করে গুগল দিয়ে সাইন ইন করুন।</string>
+    <string name="live_chat_delete_title">মেসেজ মুছে ফেলবেন?</string>
+    <string name="live_chat_delete_msg">এই মেসেজটি সবার লাইভ চ্যাট থেকে মুছে ফেলতে চান?</string>
+    <string name="live_chat_delete_btn">মুছে ফেলুন</string>
+    <string name="live_chat_deleted_toast">মেসেজ মুছে ফেলা হয়েছে।</string>
+    <string name="live_chat_info_title">কাকতাড়ুয়া লাইভ চ্যাট নির্দেশিকা</string>
+    <string name="live_chat_info_body">• আপনার এলাকার বর্তমান বৃষ্টি, ঝড়, কুয়াশা বা আবহাওয়ার বাস্তব আপডেট শেয়ার করুন।\n• সোনালি/হাইলাইট করা এবং ★ অ্যাডমিন বা ✓ আবহাওয়াবিদ ট্যাগযুক্ত বার্তাগুলো অফিশিয়াল আপডেট।\n• শালীনতা বজায় রাখুন। স্প্যাম বা অপ্রাসঙ্গিক বার্তা অ্যাডমিন মুছে দিতে পারবেন।\n• নিজের মেসেজ মুছতে চাইলে মেসেজের ওপর চেপে ধরে রাখুন।</string>
+
+    <!-- Per-User Facebook-Style Access Permissions -->
+    <string name="user_perm_section_title">ভূমিকা ও ক্ষমতা নিয়ন্ত্রণ</string>
+    <string name="user_perm_section_sub">এই ব্যবহারকারী কোন কোন ফিচার নিয়ন্ত্রণ করতে পারবেন তা সুইচ দিয়ে চালু বা বন্ধ করুন</string>
+    <string name="user_perm_reset_role">ডিফল্ট রিসেট</string>
+    <string name="user_perm_super_admin_locked">SUPER_ADMIN-এর জন্য ১১টি ক্ষমতাই স্বয়ংক্রিয়ভাবে চালু থাকে।</string>
+    <string name="user_perm_count_fmt">%2$d টির মধ্যে %1$d টি ক্ষমতা চালু আছে</string>
+    <string name="user_perm_edit_btn">ক্ষমতা সম্পাদনা</string>
+    <string name="user_perm_editing_banner">সম্পাদনা চলছে: %1$s</string>
+    <string name="user_perm_update_btn">অ্যাক্সেস আপডেট করুন</string>
+    <string name="user_perm_custom_summary_fmt">কাস্টম অ্যাক্সেস • %2$d টির মধ্যে %1$d টি ক্ষমতা চালু</string>
+    <string name="user_perm_default_summary_fmt">ডিফল্ট %1$s ভূমিকার ক্ষমতা</string>
+    <string name="user_perm_global_templates_btn">ডিফল্ট ভূমিকার টেমপ্লেট সেটিংস</string>
 </resources>

@@ -105,6 +105,7 @@
         "displayName": { "type": "string", "description": "Target user display name." },
         "role": { "type": "string", "enum": ["USER", "WEATHER_OBSERVER", "METEOROLOGIST", "ADMIN", "SUPER_ADMIN"], "description": "Assigned role." },
         "assignedBy": { "type": "string", "description": "UID of Super Admin who assigned the role." },
+        "customPermissions": { "type": "object", "description": "Optional per-user Facebook-Page-style boolean capability overrides (11 switches)." },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
       },
@@ -310,6 +311,20 @@
         "lastSeenAt": { "type": "string", "format": "date-time", "description": "Most recent heartbeat server timestamp." }
       },
       "required": ["deviceId", "online", "signedIn", "appVersion", "deviceModel", "firstInstallMillis", "lastActiveMillis", "firstSeenAt", "lastSeenAt"]
+    },
+    "LiveChatMessage": {
+      "title": "LiveChatMessage",
+      "description": "Real-time community weather chat message inside Kaktarua AI with server-verified official Admin/Meteorologist role tags.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the sender." },
+        "senderName": { "type": "string", "description": "Sender display name." },
+        "senderRole": { "type": "string", "enum": ["USER", "WEATHER_OBSERVER", "METEOROLOGIST", "ADMIN", "SUPER_ADMIN"], "description": "Server-verified role badge tag." },
+        "locationName": { "type": "string", "description": "Optional active location name." },
+        "text": { "type": "string", "description": "Live chat message text (1-400 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": ["userId", "senderName", "senderRole", "text", "createdAt"]
     }
   },
   "firestore": {
@@ -364,6 +379,10 @@
     "/app_devices/{deviceId}": {
       "schema": { "$ref": "#/entities/AppDeviceTelemetry" },
       "description": "Non-PII device telemetry heartbeats for Live Statistics dashboard (readable by SUPER_ADMIN, ADMIN, and roles granted viewLiveStats)."
+    },
+    "/live_chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LiveChatMessage" },
+      "description": "Real-time community weather live chat room inside Kaktarua AI with highlighted official Admin/Meteorologist messages."
     }
   }
 }

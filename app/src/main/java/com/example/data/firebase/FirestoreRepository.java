@@ -1001,6 +1001,95 @@ public class FirestoreRepository {
         });
     }
 
+    // --- REAL-TIME COMMUNITY LIVE WEATHER CHAT ---
+
+    public ListenerRegistration observeLiveChatMessages(int limit, Callback<List<CloudModels.LiveChatMessage>> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess(new ArrayList<>());
+            return null;
+        }
+        String path = "live_chat_messages";
+        return db.collection(path)
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .limit(Math.max(10, Math.min(120, limit)))
+                .addSnapshotListener((snaps, err) -> {
+                    if (err != null) {
+                        FirestoreErrorHandler.handleFirestoreError(err, FirestoreErrorHandler.OperationType.LIST, path);
+                        callback.onError("Unable to load live chat messages.");
+                        return;
+                    }
+                    List<CloudModels.LiveChatMessage> list = new ArrayList<>();
+                    if (snaps != null) {
+                        for (DocumentSnapshot d : snaps.getDocuments()) {
+                            CloudModels.LiveChatMessage msg = d.toObject(CloudModels.LiveChatMessage.class,
+                                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            if (msg != null) {
+                                msg.createdAt = d.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                                list.add(msg);
+                            }
+                        }
+                    }
+                    // Reverse descending query results into natural oldest->newest chat order
+                    java.util.Collections.reverse(list);
+                    callback.onSuccess(list);
+                });
+    }
+
+    public void sendLiveChatMessage(String text, String senderRole, String locationName, Callback<String> callback) {
+        if (!isSignedIn()) {
+            callback.onError("Sign in required.");
+            return;
+        }
+        String cleanText = trimMax(text, 400);
+        if (cleanText.isEmpty()) {
+            callback.onError("Message cannot be empty.");
+            return;
+        }
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = requireUserId();
+        String safeRole = ("SUPER_ADMIN".equals(senderRole)
+                || "ADMIN".equals(senderRole)
+                || "METEOROLOGIST".equals(senderRole)
+                || "WEATHER_OBSERVER".equals(senderRole)) ? senderRole : "USER";
+        String displayName = (u.getDisplayName() != null && !u.getDisplayName().trim().isEmpty())
+                ? trimMax(u.getDisplayName(), 80)
+                : (u.getEmail() != null && u.getEmail().contains("@")
+                    ? trimMax(u.getEmail().substring(0, u.getEmail().indexOf('@')), 80)
+                    : "Kaktarua Member");
+
+        DocumentReference ref = db.collection("live_chat_messages").document();
+        String path = ref.getPath();
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", uid);
+        map.put("senderName", displayName);
+        map.put("senderRole", safeRole);
+        if (locationName != null && !locationName.trim().isEmpty()) {
+            map.put("locationName", trimMax(locationName, 80));
+        }
+        map.put("text", cleanText);
+        map.put("createdAt", FieldValue.serverTimestamp());
+
+        ref.set(map)
+                .addOnSuccessListener(v -> callback.onSuccess(ref.getId()))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
+                    callback.onError("Could not send message. Please try again.");
+                });
+    }
+
+    public void deleteLiveChatMessage(String messageId, Callback<Void> callback) {
+        if (!isSignedIn()) { callback.onError("Sign in required."); return; }
+        if (messageId == null || messageId.trim().isEmpty()) { callback.onError("Invalid message ID."); return; }
+        String path = "live_chat_messages/" + messageId;
+        db.collection("live_chat_messages").document(messageId).delete()
+                .addOnSuccessListener(v -> callback.onSuccess(null))
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.DELETE, path);
+                    callback.onError("Unable to delete message.");
+                });
+    }
+
     // --- ADMIN ROLES, API CONFIG & AUDIT LOGS ---
 
     public void fetchAdminRoles(Callback<List<CloudModels.AdminRoleRecord>> callback) {
@@ -1023,6 +1112,11 @@ public class FirestoreRepository {
     }
 
     public void assignRoleByEmail(String rawEmail, String displayName, String role, Callback<Void> callback) {
+        assignRoleByEmail(rawEmail, displayName, role, null, callback);
+    }
+
+    public void assignRoleByEmail(String rawEmail, String displayName, String role,
+                                  Map<String, Boolean> customPermissions, Callback<Void> callback) {
         if (!isSignedIn()) { callback.onError("Sign in required."); return; }
         String normalizedEmail = rawEmail != null ? rawEmail.trim().toLowerCase(java.util.Locale.ROOT) : "";
         if (normalizedEmail.isEmpty() || !normalizedEmail.matches("^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$")) {
@@ -1032,14 +1126,23 @@ public class FirestoreRepository {
         String effectiveName = (displayName != null && !displayName.trim().isEmpty())
                 ? displayName.trim()
                 : normalizedEmail.substring(0, normalizedEmail.indexOf('@'));
-        assignRole(normalizedEmail, normalizedEmail, effectiveName, role, callback);
+        assignRole(normalizedEmail, normalizedEmail, effectiveName, role, customPermissions, callback);
     }
 
     public void assignRole(String targetDocKey, String email, String displayName, String role, Callback<Void> callback) {
+        assignRole(targetDocKey, email, displayName, role, null, callback);
+    }
+
+    public void assignRole(String targetDocKey, String email, String displayName, String role,
+                           Map<String, Boolean> customPermissions, Callback<Void> callback) {
         if (!isSignedIn()) { callback.onError("Sign in required."); return; }
         String actorUid = requireUserId();
         String path = "admin_roles/" + targetDocKey;
         DocumentReference ref = db.collection("admin_roles").document(targetDocKey);
+
+        Map<String, Boolean> sanitizedCustom = (!"SUPER_ADMIN".equals(role) && customPermissions != null)
+                ? com.example.ui.common.RolePermissionManager.sanitizeSingleUserPerms(customPermissions, role)
+                : null;
 
         ref.get().addOnSuccessListener(existingSnap -> {
             Map<String, Object> map = new HashMap<>();
@@ -1050,9 +1153,15 @@ public class FirestoreRepository {
             map.put("updatedAt", FieldValue.serverTimestamp());
 
             if (existingSnap.exists()) {
+                if (sanitizedCustom != null) {
+                    map.put("customPermissions", sanitizedCustom);
+                } else {
+                    map.put("customPermissions", FieldValue.delete());
+                }
                 ref.update(map)
                         .addOnSuccessListener(v -> {
-                            writeAuditLog("ASSIGN_ROLE", "admin_roles", targetDocKey, "Updated role to " + role + " for " + email);
+                            writeAuditLog("ASSIGN_ROLE", "admin_roles", targetDocKey,
+                                    "Updated role to " + role + (sanitizedCustom != null ? " (custom access)" : "") + " for " + email);
                             callback.onSuccess(null);
                         })
                         .addOnFailureListener(e -> {
@@ -1061,10 +1170,14 @@ public class FirestoreRepository {
                         });
             } else {
                 map.put("userId", targetDocKey);
+                if (sanitizedCustom != null) {
+                    map.put("customPermissions", sanitizedCustom);
+                }
                 map.put("createdAt", FieldValue.serverTimestamp());
                 ref.set(map)
                         .addOnSuccessListener(v -> {
-                            writeAuditLog("ASSIGN_ROLE", "admin_roles", targetDocKey, "Assigned " + role + " to " + email);
+                            writeAuditLog("ASSIGN_ROLE", "admin_roles", targetDocKey,
+                                    "Assigned " + role + (sanitizedCustom != null ? " (custom access)" : "") + " to " + email);
                             callback.onSuccess(null);
                         })
                         .addOnFailureListener(e -> {

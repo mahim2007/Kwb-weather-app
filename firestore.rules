@@ -125,9 +125,39 @@ service cloud.firestore {
       );
     }
 
+    function hasEmailCustomPerm(permKey) {
+      return hasVerifiedEmail() &&
+             exists(/databases/$(database)/documents/admin_roles/$(verifiedEmailKey())) &&
+             'customPermissions' in get(/databases/$(database)/documents/admin_roles/$(verifiedEmailKey())).data &&
+             get(/databases/$(database)/documents/admin_roles/$(verifiedEmailKey())).data.customPermissions is map &&
+             permKey in get(/databases/$(database)/documents/admin_roles/$(verifiedEmailKey())).data.customPermissions;
+    }
+
+    function emailCustomPermVal(permKey) {
+      return get(/databases/$(database)/documents/admin_roles/$(verifiedEmailKey())).data.customPermissions[permKey] == true;
+    }
+
+    function hasUidCustomPerm(permKey) {
+      return exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid)) &&
+             'customPermissions' in get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data &&
+             get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.customPermissions is map &&
+             permKey in get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.customPermissions;
+    }
+
+    function uidCustomPermVal(permKey) {
+      return get(/databases/$(database)/documents/admin_roles/$(request.auth.uid)).data.customPermissions[permKey] == true;
+    }
+
     function hasDynamicPerm(permKey) {
       return isBootstrappedSuperAdmin() || (
-        isSignedIn() && evalDynamicPermForRole(getUserRole(), permKey)
+        isSignedIn() && (
+          getUserRole() == 'SUPER_ADMIN' ||
+          (hasEmailCustomPerm(permKey)
+            ? emailCustomPermVal(permKey)
+            : (hasUidCustomPerm(permKey)
+                ? uidCustomPermVal(permKey)
+                : evalDynamicPermForRole(getUserRole(), permKey)))
+        )
       );
     }
 
@@ -203,6 +233,7 @@ service cloud.firestore {
              (!('displayName' in data) || data.displayName == null || (data.displayName is string && data.displayName.size() <= 100)) &&
              data.role is string && data.role in ['USER', 'WEATHER_OBSERVER', 'METEOROLOGIST', 'ADMIN', 'SUPER_ADMIN'] &&
              data.assignedBy is string && data.assignedBy.size() >= 1 && data.assignedBy.size() <= 128 &&
+             (!('customPermissions' in data) || data.customPermissions == null || isValidRolePermMap(data.customPermissions)) &&
              isValidTimestamp(data.updatedAt);
     }
 
@@ -503,7 +534,7 @@ service cloud.firestore {
       allow create: if isValidRoleDocId(userId) &&
                        incoming().userId == userId &&
                        incoming().keys().hasAll(['userId', 'email', 'role', 'assignedBy', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'role', 'assignedBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'displayName', 'role', 'assignedBy', 'customPermissions', 'createdAt', 'updatedAt']) &&
                        isValidTimestamp(incoming().createdAt) &&
                        isValidAdminRole(incoming()) &&
                        isSuperAdmin();
@@ -512,7 +543,7 @@ service cloud.firestore {
                        isValidAdminRole(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'assignedBy', 'updatedAt']) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'assignedBy', 'customPermissions', 'updatedAt']) &&
                        isSuperAdmin();
 
       allow delete: if isValidRoleDocId(userId) && isSuperAdmin();
@@ -765,6 +796,39 @@ service cloud.firestore {
                        isValidFeedbackReport(incoming());
 
       allow update, delete: if false;
+    }
+
+    // --- 10. REAL-TIME COMMUNITY LIVE WEATHER CHAT ---
+    function isAllowedChatSenderRole(role) {
+      return (role == 'SUPER_ADMIN' && isSuperAdmin()) ||
+             (role == 'ADMIN' && isAdmin()) ||
+             (role == 'METEOROLOGIST' && isMeteorologist()) ||
+             role == 'WEATHER_OBSERVER' ||
+             role == 'USER';
+    }
+
+    function isValidLiveChatMessage(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.senderRole is string && isAllowedChatSenderRole(data.senderRole) &&
+             (!('locationName' in data) || data.locationName == null || (data.locationName is string && data.locationName.size() <= 80)) &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 400 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    match /live_chat_messages/{messageId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll(['userId', 'senderName', 'senderRole', 'text', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'senderName', 'senderRole', 'locationName', 'text', 'createdAt']) &&
+                       isValidLiveChatMessage(incoming());
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() && isValidId(messageId) &&
+                       (existing().userId == request.auth.uid || isAdmin());
     }
   }
 }

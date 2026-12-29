@@ -1166,6 +1166,228 @@ test("Super Admin Role Permissions Switch Matrix (/app_config/role_permissions):
   );
 });
 
+test("Real-time Community Live Chat (/live_chat_messages): signed-in messaging, Admin highlight anti-spoofing, and moderation delete", async () => {
+  const now = new Date(Date.now() - 2000);
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice.chat@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "bob.chat@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const adminEmail = "chat.admin@gmail.com";
+  const adminDb = testEnv.authenticatedContext("chat_admin_uid", {
+    email: adminEmail,
+    email_verified: true,
+  }).firestore();
+
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(adminEmail).set({
+      userId: adminEmail,
+      email: adminEmail,
+      role: "ADMIN",
+      assignedBy: SUPER_ADMIN_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Unauthenticated read/write denied
+  await assertFails(unauthDb.collection("live_chat_messages").get());
+  await assertFails(
+    unauthDb.collection("live_chat_messages").doc("msg_unauth").set({
+      userId: "guest",
+      senderName: "Guest",
+      senderRole: "USER",
+      text: "Hello",
+      createdAt: now,
+    })
+  );
+
+  // Regular user posts a message as USER -> succeeds
+  await assertSucceeds(
+    aliceDb.collection("live_chat_messages").doc("msg_alice_1").set({
+      userId: ALICE_UID,
+      senderName: "Alice Rahman",
+      senderRole: "USER",
+      locationName: "Thakurgaon",
+      text: "ঠাকুরগাঁওয়ে হালকা বৃষ্টি শুরু হয়েছে।",
+      createdAt: now,
+    })
+  );
+
+  // Regular user attempting to spoof ADMIN, SUPER_ADMIN, or METEOROLOGIST badge -> DENIED!
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_spoof_admin").set({
+      userId: ALICE_UID,
+      senderName: "Fake Admin",
+      senderRole: "ADMIN",
+      text: "Fake warning",
+      createdAt: now,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_spoof_super").set({
+      userId: ALICE_UID,
+      senderName: "Fake Super Admin",
+      senderRole: "SUPER_ADMIN",
+      text: "Fake super warning",
+      createdAt: now,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_spoof_met").set({
+      userId: ALICE_UID,
+      senderName: "Fake Meteorologist",
+      senderRole: "METEOROLOGIST",
+      text: "Fake bulletin",
+      createdAt: now,
+    })
+  );
+
+  // Real ADMIN posts with highlighted ADMIN badge -> succeeds!
+  await assertSucceeds(
+    adminDb.collection("live_chat_messages").doc("msg_admin_1").set({
+      userId: "chat_admin_uid",
+      senderName: "Kaktarua Desk",
+      senderRole: "ADMIN",
+      locationName: "Dhaka",
+      text: "উত্তরাঞ্চলে আগামী ২ ঘণ্টায় বজ্রসহ বৃষ্টির সম্ভাবনা রয়েছে।",
+      createdAt: now,
+    })
+  );
+
+  // Real SUPER_ADMIN posts with SUPER_ADMIN badge -> succeeds!
+  await assertSucceeds(
+    superAdminDb.collection("live_chat_messages").doc("msg_super_1").set({
+      userId: SUPER_ADMIN_UID,
+      senderName: "Chief Desk",
+      senderRole: "SUPER_ADMIN",
+      text: "অফিশিয়াল আপডেট চালু আছে।",
+      createdAt: now,
+    })
+  );
+
+  // Signed-in users can read live chat stream
+  await assertSucceeds(bobDb.collection("live_chat_messages").limit(50).get());
+
+  // Updating an existing message is forbidden (immutable chat log)
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_alice_1").update({
+      text: "Edited",
+    })
+  );
+
+  // Bob cannot delete Alice's message; Admin CAN delete Alice's message; Bob CAN delete his own
+  await assertFails(bobDb.collection("live_chat_messages").doc("msg_alice_1").delete());
+  await assertSucceeds(adminDb.collection("live_chat_messages").doc("msg_alice_1").delete());
+  await assertSucceeds(
+    bobDb.collection("live_chat_messages").doc("msg_bob_1").set({
+      userId: BOB_UID,
+      senderName: "Bob",
+      senderRole: "USER",
+      text: "আকাশ মেঘলা",
+      createdAt: now,
+    })
+  );
+  await assertSucceeds(bobDb.collection("live_chat_messages").doc("msg_bob_1").delete());
+});
+
+test("Facebook-Page-Style Per-User customPermissions on /admin_roles/{email}: individual overrides take precedence server-side", async () => {
+  const now = new Date(Date.now() - 2000);
+  const superAdminDb = testEnv.authenticatedContext(SUPER_ADMIN_UID, {
+    email: SUPER_ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const customAdminEmail = "custom.admin@gmail.com";
+  const customAdminDb = testEnv.authenticatedContext("custom_admin_uid", {
+    email: customAdminEmail,
+    email_verified: true,
+  }).firestore();
+
+  const customPerms = {
+    accessAdminPanel: true,
+    viewLiveStats: true,
+    manageLiveControl: false,
+    manageAppUpdates: false,
+    manageForecasts: true,
+    manageAlerts: true,
+    moderateCommunity: true,
+    viewAuditLogs: true,
+    manageApiConfig: false,
+    submitCommunityReport: true,
+    useAiAssistant: true,
+  };
+
+  // Super Admin assigns ADMIN role with per-user customPermissions map
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(customAdminEmail).set({
+      userId: customAdminEmail,
+      email: customAdminEmail,
+      displayName: "Restricted Admin",
+      role: "ADMIN",
+      assignedBy: SUPER_ADMIN_UID,
+      customPermissions: customPerms,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Restricted Admin CAN read live stats (switch ON)
+  await assertSucceeds(customAdminDb.collection("app_devices").get());
+
+  // Restricted Admin is DENIED writing /app_config/live_control (switch OFF despite being ADMIN!)
+  await assertFails(
+    customAdminDb.collection("app_config").doc("live_control").set({
+      appShutdownEnabled: true,
+      bannerEnabled: false,
+      bannerSeverity: "INFO",
+      aiAssistantEnabled: true,
+      communityReportsEnabled: false,
+      seedNurseryEnabled: false,
+      weatherCardsEnabled: true,
+      agricultureEnabled: true,
+      radarMapEnabled: true,
+      customRadarEnabled: false,
+      updatedBy: "custom_admin_uid",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Super Admin toggles manageLiveControl ON for this user -> now succeeds!
+  await assertSucceeds(
+    superAdminDb.collection("admin_roles").doc(customAdminEmail).update({
+      customPermissions: { ...customPerms, manageLiveControl: true },
+      assignedBy: SUPER_ADMIN_UID,
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+  await assertSucceeds(
+    customAdminDb.collection("app_config").doc("live_control").set({
+      appShutdownEnabled: false,
+      bannerEnabled: false,
+      bannerSeverity: "INFO",
+      aiAssistantEnabled: true,
+      communityReportsEnabled: false,
+      seedNurseryEnabled: false,
+      weatherCardsEnabled: true,
+      agricultureEnabled: true,
+      radarMapEnabled: true,
+      customRadarEnabled: false,
+      updatedBy: "custom_admin_uid",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+});
+
 
 
 

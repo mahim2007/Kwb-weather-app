@@ -110,6 +110,7 @@ public final class CloudModels {
         public String displayName = "";
         public String role = "USER"; // USER, WEATHER_OBSERVER, METEOROLOGIST, ADMIN, SUPER_ADMIN
         public String assignedBy = "";
+        public java.util.Map<String, Boolean> customPermissions = null;
         public transient Timestamp createdAt;
         public transient Timestamp updatedAt;
 
@@ -238,5 +239,20 @@ public final class CloudModels {
         public transient Timestamp updatedAt;
 
         public AppLiveControlConfig() {}
+    }
+
+    @Keep
+    @IgnoreExtraProperties
+    public static class LiveChatMessage implements Serializable {
+        @DocumentId
+        public String id = "";
+        public String userId = "";
+        public String senderName = "";
+        public String senderRole = "USER"; // USER, WEATHER_OBSERVER, METEOROLOGIST, ADMIN, SUPER_ADMIN
+        public String locationName = "";
+        public String text = "";
+        public transient Timestamp createdAt;
+
+        public LiveChatMessage() {}
     }
 }
