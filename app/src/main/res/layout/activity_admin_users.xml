@@ -196,7 +196,7 @@
                                 android:layout_height="wrap_content"
                                 android:gravity="center_vertical"
                                 android:orientation="horizontal"
-                                android:paddingStart="14dp"
+                                android:paddingStart="16dp"
                                 android:paddingTop="14dp"
                                 android:paddingEnd="8dp">
 
@@ -241,7 +241,7 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="14dp"
+                                android:layout_marginHorizontal="16dp"
                                 android:layout_marginTop="2dp"
                                 android:lineSpacingExtra="1.5dp"
                                 android:text="@string/user_perm_section_sub"
@@ -252,7 +252,7 @@
                                 android:id="@+id/tv_user_perm_super_admin_note"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginHorizontal="14dp"
+                                android:layout_marginHorizontal="16dp"
                                 android:layout_marginTop="8dp"
                                 android:background="@drawable/bg_badge_pill"
                                 android:backgroundTint="@color/severity_advisory_bg"
@@ -268,9 +268,9 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="14dp"
+                                android:layout_marginStart="16dp"
                                 android:layout_marginTop="12dp"
-                                android:layout_marginEnd="14dp"
+                                android:layout_marginEnd="16dp"
                                 android:layout_marginBottom="4dp"
                                 android:text="@string/role_perm_group_admin"
                                 android:textColor="@color/md_primary"
@@ -293,9 +293,9 @@
                             <TextView
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="14dp"
+                                android:layout_marginStart="16dp"
                                 android:layout_marginTop="4dp"
-                                android:layout_marginEnd="14dp"
+                                android:layout_marginEnd="16dp"
                                 android:layout_marginBottom="4dp"
                                 android:text="@string/role_perm_group_ops"
                                 android:textColor="@color/md_primary"

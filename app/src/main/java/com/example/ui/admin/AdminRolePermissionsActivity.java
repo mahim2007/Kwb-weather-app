@@ -2,6 +2,7 @@ package com.example.ui.admin;
 
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -166,34 +167,23 @@ public class AdminRolePermissionsActivity extends AppCompatActivity {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(Math.round(64f * dp));
+            row.setMinimumHeight(Math.round(52f * dp));
             int padH = Math.round(16f * dp);
             int padV = Math.round(12f * dp);
             row.setPadding(padH, padV, padH, padV);
-
-            LinearLayout textCol = new LinearLayout(this);
-            textCol.setOrientation(LinearLayout.VERTICAL);
 
             TextView tvTitle = new TextView(this);
             tvTitle.setText(meta.titleRes);
             tvTitle.setTextColor(ContextCompat.getColor(this, R.color.md_on_surface));
             tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
-            textCol.addView(tvTitle);
-
-            TextView tvDesc = new TextView(this);
-            tvDesc.setText(meta.descRes);
-            tvDesc.setTextColor(ContextCompat.getColor(this, R.color.md_on_surface_variant));
-            tvDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            descLp.topMargin = Math.round(2f * dp);
-            textCol.addView(tvDesc, descLp);
+            tvTitle.setSingleLine(true);
+            tvTitle.setEllipsize(TextUtils.TruncateAt.END);
 
             LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             textLp.rightMargin = Math.round(12f * dp);
-            row.addView(textCol, textLp);
+            row.addView(tvTitle, textLp);
 
             MaterialSwitch sw = new MaterialSwitch(this);
             sw.setContentDescription(getString(meta.titleRes));
