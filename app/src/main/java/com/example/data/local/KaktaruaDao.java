@@ -11,7 +11,7 @@ import androidx.room.Update;
 import java.util.List;
 
 @Dao
-public interface MeghdootDao {
+public interface KaktaruaDao {
 
     // --- Weather Cache ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)

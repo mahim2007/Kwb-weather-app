@@ -7,7 +7,7 @@ import com.google.firebase.firestore.IgnoreExtraProperties;
 import java.io.Serializable;
 
 /**
- * Firestore & Cloud domain models for MEGHDOOT.
+ * Firestore & Cloud domain models for Kaktarua WeatherBird.
  * Every class carries @Keep, @IgnoreExtraProperties, public no-arg constructors,
  * and avoids is-prefixed boolean properties to ensure strict parity with firestore.rules.
  */

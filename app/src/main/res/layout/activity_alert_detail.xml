@@ -31,7 +31,7 @@
 
             <!-- Main Summary Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="22dp"
@@ -104,7 +104,7 @@
 
             <!-- Expected Impact Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -154,7 +154,7 @@
 
             <!-- Recommended Safety Actions Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

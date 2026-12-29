@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * Provider abstraction layer allowing MEGHDOOT to support Open-Meteo today
+ * Provider abstraction layer allowing Kaktarua WeatherBird to support Open-Meteo today
  * and plug in additional weather data providers cleanly via configuration.
  */
 public interface WeatherProvider {

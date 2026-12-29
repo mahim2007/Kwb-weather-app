@@ -8,7 +8,7 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.example.data.ai.MeghdootAiClient;
+import com.example.data.ai.KaktaruaAiClient;
 import com.example.data.model.WeatherSnapshot;
 
 import org.json.JSONObject;
@@ -170,7 +170,7 @@ public final class AiWeatherSummaryManager {
         };
         MAIN_HANDLER.postDelayed(watchdog, SUMMARY_WATCHDOG_MS);
 
-        MeghdootAiClient.generateWeatherSummaryAuto(appCtx, sysPrompt, userPrompt, isBn, new MeghdootAiClient.StreamCallback() {
+        KaktaruaAiClient.generateWeatherSummaryAuto(appCtx, sysPrompt, userPrompt, isBn, new KaktaruaAiClient.StreamCallback() {
             @Override
             public void onChunk(String partialFullText) {
                 // Intentionally wait for the full validated response before updating the Home card
@@ -369,7 +369,7 @@ public final class AiWeatherSummaryManager {
                     + "২. সব সংখ্যা ও পরিমাপ অবশ্যই স্পষ্ট বাংলা অঙ্কে (ডিজিটে) লিখুন—যেমন ২৪.৫°C, ৪৬%, ৭.১ কিমি/ঘণ্টা, ১৮৪—কখনোই কোনো সংখ্যাকে কথায় বানান করে লিখবেন না (যেমন 'চব্বিশ দশমিক পাঁচ', 'ছচল্লিশ' বা 'সাত দশমিক এক' লেখা সম্পূর্ণ নিষিদ্ধ)।\n"
                     + "৩. অবশ্যই লাইভ ডেটা অনুযায়ী বর্তমান সব গুরুত্বপূর্ণ দিক উল্লেখ করুন: আকাশ ও রোদ/গরম বা শীতের অনুভূতি, কুয়াশা ও দৃষ্টিসীমা (ভিজিবিলিটি কম থাকলে সতর্ক করুন), বাতাসের গতিবেগ ও দিক, বায়ুমান/ধুলোবালি (AQI বেশি হলে মাস্ক পরার পরামর্শ দিন), এবং বৃষ্টির সম্ভাবনা ও আর্দ্রতা।\n"
                     + "৪. শেষে ১টি সংক্ষিপ্ত বাস্তব পরামর্শ দিন (যেমন ছাতা, মাস্ক, গরম কাপড়, পানি পান বা রাস্তায় সাবধানে চলাচল)।\n"
-                    + "৫. কখনোই 'মেঘদূত' বা 'Meghdoot' শব্দ লিখবেন না এবং ডেটার বাইরে কোনো সংখ্যা অনুমান করবেন না।";
+                    + "৫. কেবল 'কাকতাড়ুয়া ওয়েদারবার্ড' পরিচয় ব্যবহার করুন এবং ডেটার বাইরে কোনো সংখ্যা অনুমান করবেন না।";
         } else {
             return "You are a senior meteorologist at Kaktarua WeatherBird (a private weather organization centered in Rangpur Division, Bangladesh). "
                     + "Write a concise, natural 3-to-4 sentence weather summary (max 75 words) for the Home Screen 'Today's Weather Summary' card strictly from the live metrics provided.\n"
@@ -378,7 +378,7 @@ public final class AiWeatherSummaryManager {
                     + "2. Always write all measurements and numbers as crisp numeric digits (e.g., 24.5°C, 46%, 7.1 km/h, AQI 184)—NEVER spell out numbers in words.\n"
                     + "3. Cover all relevant active conditions from the live data: sky & sunshine/heat/chill, fog & visibility, wind speed/gusts, dust & air quality (mention mask/precaution if AQI > 100), and rain chance/humidity.\n"
                     + "4. End with one brief practical outdoor tip.\n"
-                    + "5. Never mention 'Meghdoot' and never invent numbers not present in the data.";
+                    + "5. Identify exclusively as Kaktarua WeatherBird and never invent numbers not present in the data.";
         }
     }
 

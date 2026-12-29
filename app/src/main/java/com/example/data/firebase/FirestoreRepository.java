@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Auth-gated Cloud Firestore repository for MEGHDOOT.
+ * Auth-gated Cloud Firestore repository for Kaktarua WeatherBird.
  * ALWAYS initializes Firestore using R.string.firestore_database_id (never parameterless getInstance()).
  * Never executes queries when unauthenticated; logs every failure via FirestoreErrorHandler.
  */

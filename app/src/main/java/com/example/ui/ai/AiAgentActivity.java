@@ -42,7 +42,7 @@ import com.example.R;
 import com.example.data.ai.AiChatHistoryRepository;
 import com.example.data.ai.AiQuotaManager;
 import com.example.data.ai.AppCheckHelper;
-import com.example.data.ai.MeghdootAiClient;
+import com.example.data.ai.KaktaruaAiClient;
 import com.example.data.firebase.GoogleAuthHelper;
 import com.example.data.model.BangladeshDirectory;
 import com.example.data.model.WeatherSnapshot;
@@ -60,7 +60,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Minimal, Modern Meghdoot AI Agent Screen:
+ * Minimal, Modern Kaktarua AI Agent Screen:
  * - Grounded in real-time Open-Meteo weather data for the active location + any asked district
  * - Multi-turn streaming bilingual (Bangla & English) conversation with 1-tap copy
  * - Sky Scan multimodal vision using zero-permission Android Photo Picker
@@ -612,7 +612,7 @@ public class AiAgentActivity extends AppCompatActivity {
                 : sanitized;
 
         // Snapshot prior chat turns BEFORE appending this new turn
-        List<MeghdootAiClient.ChatTurn> priorHistory = buildHistoryTurns();
+        List<KaktaruaAiClient.ChatTurn> priorHistory = buildHistoryTurns();
 
         // Append User bubble
         ChatUiMessage userMsg = new ChatUiMessage(true, displayPrompt, attachedImage);
@@ -658,14 +658,14 @@ public class AiAgentActivity extends AppCompatActivity {
         }
     }
 
-    private void dispatchToAi(List<MeghdootAiClient.ChatTurn> priorHistory,
+    private void dispatchToAi(List<KaktaruaAiClient.ChatTurn> priorHistory,
                               String prompt,
                               @Nullable Bitmap image,
                               @Nullable WeatherSnapshot extraPlaceSnapshot,
                               ChatUiMessage aiBubble,
                               int aiIndex,
                               boolean isBn) {
-        MeghdootAiClient.streamChat(
+        KaktaruaAiClient.streamChat(
                 this,
                 priorHistory,
                 prompt,
@@ -673,7 +673,7 @@ public class AiAgentActivity extends AppCompatActivity {
                 activeSnapshot,
                 extraPlaceSnapshot,
                 isBn,
-                new MeghdootAiClient.StreamCallback() {
+                new KaktaruaAiClient.StreamCallback() {
                     @Override
                     public void onChunk(String partialFullText) {
                         if (isFinishing() || isDestroyed()) return;
@@ -745,12 +745,12 @@ public class AiAgentActivity extends AppCompatActivity {
         }
     }
 
-    private List<MeghdootAiClient.ChatTurn> buildHistoryTurns() {
-        List<MeghdootAiClient.ChatTurn> list = new ArrayList<>();
+    private List<KaktaruaAiClient.ChatTurn> buildHistoryTurns() {
+        List<KaktaruaAiClient.ChatTurn> list = new ArrayList<>();
         for (int i = 0; i < messages.size(); i++) {
             ChatUiMessage m = messages.get(i);
             if (m.error || m.streaming) continue;
-            list.add(new MeghdootAiClient.ChatTurn(m.fromUser ? "user" : "model", m.text, m.image));
+            list.add(new KaktaruaAiClient.ChatTurn(m.fromUser ? "user" : "model", m.text, m.image));
         }
         return list;
     }

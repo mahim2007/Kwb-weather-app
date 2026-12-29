@@ -1,10 +1,10 @@
-# MEGHDOOT (মেঘদূত) — Android Weather & Forecasting Application
+# Kaktarua WeatherBird (কাকতাড়ুয়া ওয়েদারবার্ড) — Android Weather & Forecasting Application
 
 **Your Sky. Your Weather. Your Alert.**  
 **আকাশের খবর, আপনার হাতেই।**  
 *Powered by Kaktarua WeatherBird*
 
-MEGHDOOT is a native Android weather forecasting, severe disaster alerting, agricultural advisory, and community observation application built exclusively in **Java + XML layouts** using **Material Design 3**, **MVVM + LiveData**, **Retrofit + OkHttp + Gson**, **Room**, **WorkManager**, **OSMDroid**, and **Firebase (Authentication, Cloud Firestore, Cloud Messaging)**.
+Kaktarua WeatherBird is a native Android weather forecasting, severe disaster alerting, agricultural advisory, and community observation application built exclusively in **Java + XML layouts** using **Material Design 3**, **MVVM + LiveData**, **Retrofit + OkHttp + Gson**, **Room**, **WorkManager**, **OSMDroid**, and **Firebase (Authentication, Cloud Firestore, Cloud Messaging)**.
 
 ---
 
@@ -13,7 +13,7 @@ MEGHDOOT is a native Android weather forecasting, severe disaster alerting, agri
 - **Language & UI**: 100% Java (`app/src/main/java/com/example/`) and XML layouts (`ViewBinding`, `Theme.Material3.DayNight.NoActionBar`, full Light & Dark mode, instant Bengali `bn` / English `en` switching).
 - **MVVM & Repository Pattern**:
   - `MainWeatherViewModel` exposes `LiveData` streams for active weather, published WeatherBird meteorologist bulletins, combined official + automated severe alerts, verified community reports, saved locations, and RBAC user roles.
-  - `WeatherRepository` coordinates the pluggable `WeatherProvider` (`OpenMeteoProvider`), offline Room cache (`MeghdootDatabase`), and auth-gated `FirestoreRepository`.
+  - `WeatherRepository` coordinates the pluggable `WeatherProvider` (`OpenMeteoProvider`), offline Room cache (`KaktaruaDatabase`), and auth-gated `FirestoreRepository`.
 - **Offline & Transparency Rules**:
   - Cached forecasts are persisted in Room (`weather_cache`) and always display an explicit offline/stale banner with the exact last-updated timestamp when live APIs are unreachable.
   - Automated numerical forecasts are clearly separated from **WeatherBird Meteorologist Forecasts** and **Override Active** bulletins.
@@ -47,7 +47,7 @@ This project is pre-configured with Firebase Authentication (Google Sign-In via 
 
 ### Additional Firebase Console Steps for Full Production Push & Media Hosting
 1. **Firebase Cloud Messaging (FCM)**:
-   - `MeghdootFirebaseMessagingService` is registered and handles incoming alert/bulletin push payloads on dedicated Android notification channels (`meghdoot_emergency`, `meghdoot_alerts`, `meghdoot_bulletins`, `meghdoot_community`) with quiet-hours support and emergency override.
+   - `KaktaruaFirebaseMessagingService` is registered and handles incoming alert/bulletin push payloads on dedicated Android notification channels (`kaktarua_emergency_alerts`, `kaktarua_weather_warnings`, `kaktarua_meteorologist_bulletins`, `kaktarua_community_updates`) with quiet-hours support and emergency override.
    - To send server-triggered push broadcasts when an admin publishes an alert or forecast, enable **Firebase Cloud Messaging** in the Firebase Console and deploy a Cloud Function listening to `alerts/{alertId}` and `forecasts/{forecastId}` writes.
 2. **Firebase Storage (Optional Cloud Photo Hosting for Community Reports)**:
    - `SubmitReportActivity` uses the zero-permission Android Photo Picker (`PickVisualMedia`). To share uploaded sky photos across devices, enable **Firebase Storage** in the Firebase Console and configure authenticated upload rules for `community_photos/{uid}/{filename}`.

@@ -35,7 +35,7 @@
 
             <!-- 1. Brand Hero Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="24dp"
@@ -65,7 +65,7 @@
                             android:contentDescription="@string/app_name"
                             android:padding="8dp"
                             android:scaleType="fitCenter"
-                            android:src="@drawable/img_meghdoot_icon_fg" />
+                            android:src="@drawable/img_kaktarua_icon_fg" />
                     </com.google.android.material.card.MaterialCardView>
 
                     <TextView
@@ -124,7 +124,7 @@
 
             <!-- 2. Core Vision & Belief Card (Always Visible) -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -195,7 +195,7 @@
 
             <!-- 3. Accordion: Our Journey (Est. 2017) -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -284,7 +284,7 @@
 
             <!-- 4. Accordion: Our Mission (10 Pillars) -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -371,7 +371,7 @@
 
             <!-- 5. Accordion: Work Philosophy & Real-World Impact (23 May 2023) -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -495,7 +495,7 @@
 
             <!-- 6. Accordion: The Future We Want to Build -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -584,7 +584,7 @@
 
             <!-- 7. Accordion: Our Commitment -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -734,7 +734,7 @@
 
             <!-- 9. Contact & Official Website Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"

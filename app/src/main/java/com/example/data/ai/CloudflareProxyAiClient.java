@@ -209,13 +209,13 @@ public final class CloudflareProxyAiClient {
      */
     public static void streamRequest(@NonNull Context appCtx,
                                      @NonNull String systemPrompt,
-                                     @Nullable List<MeghdootAiClient.ChatTurn> priorTurns,
+                                     @Nullable List<KaktaruaAiClient.ChatTurn> priorTurns,
                                      @NonNull String userText,
                                      @Nullable Bitmap userImage,
                                      boolean preferFastModel,
                                      boolean refundOnFailure,
                                      boolean isBn,
-                                     @NonNull MeghdootAiClient.StreamCallback callback) {
+                                     @NonNull KaktaruaAiClient.StreamCallback callback) {
         String baseUrl = getProxyBaseUrl();
         String endpoint = getNormalizedStreamEndpoint();
         if (baseUrl == null || endpoint == null) {
@@ -262,11 +262,11 @@ public final class CloudflareProxyAiClient {
     private static boolean executeSingleStreamAttempt(@NonNull String endpoint,
                                                       @NonNull String modelName,
                                                       @NonNull String systemPrompt,
-                                                      @Nullable List<MeghdootAiClient.ChatTurn> priorTurns,
+                                                      @Nullable List<KaktaruaAiClient.ChatTurn> priorTurns,
                                                       @NonNull String userText,
                                                       @Nullable Bitmap userImage,
                                                       boolean isBn,
-                                                      @NonNull MeghdootAiClient.StreamCallback callback,
+                                                      @NonNull KaktaruaAiClient.StreamCallback callback,
                                                       boolean silentTransientFailure) {
         boolean receivedAnyChunk = false;
         try {
@@ -354,7 +354,7 @@ public final class CloudflareProxyAiClient {
 
     private static JSONObject buildRequestPayload(@NonNull String modelName,
                                                   @NonNull String systemPrompt,
-                                                  @Nullable List<MeghdootAiClient.ChatTurn> priorTurns,
+                                                  @Nullable List<KaktaruaAiClient.ChatTurn> priorTurns,
                                                   @NonNull String userText,
                                                   @Nullable Bitmap userImage) throws Exception {
         JSONObject root = new JSONObject();
@@ -370,7 +370,7 @@ public final class CloudflareProxyAiClient {
         if (priorTurns != null) {
             int startIdx = Math.max(0, priorTurns.size() - 6);
             for (int i = startIdx; i < priorTurns.size(); i++) {
-                MeghdootAiClient.ChatTurn turn = priorTurns.get(i);
+                KaktaruaAiClient.ChatTurn turn = priorTurns.get(i);
                 if (turn.text == null || turn.text.trim().isEmpty()) continue;
                 JSONArray parts = new JSONArray().put(new JSONObject().put("text", turn.text));
                 contents.put(new JSONObject()
@@ -381,7 +381,7 @@ public final class CloudflareProxyAiClient {
 
         JSONArray latestParts = new JSONArray();
         if (userImage != null) {
-            Bitmap prepared = MeghdootAiClient.prepareBitmap(userImage);
+            Bitmap prepared = KaktaruaAiClient.prepareBitmap(userImage);
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             prepared.compress(Bitmap.CompressFormat.JPEG, 78, baos);
             String base64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);

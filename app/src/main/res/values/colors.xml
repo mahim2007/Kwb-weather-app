@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Meghdoot Light Palette: Sky Blue, Cloud White, Soft Cyan, Deep Navy -->
+    <!-- Kaktarua WeatherBird Light Palette: Sky Blue, Cloud White, Soft Cyan, Deep Navy -->
     <color name="md_primary">#0284C7</color>
     <color name="md_on_primary">#FFFFFF</color>
     <color name="md_primary_container">#E0F2FE</color>

@@ -16,7 +16,7 @@ import org.osmdroid.config.Configuration;
 
 import java.util.concurrent.TimeUnit;
 
-public class MeghdootApplication extends Application {
+public class KaktaruaApplication extends Application {
 
     @Override
     public void onCreate() {

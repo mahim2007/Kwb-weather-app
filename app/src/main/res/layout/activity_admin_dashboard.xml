@@ -92,7 +92,7 @@
 
                 <!-- 1. COMPACT 4-STAT SUMMARY CARD -->
                 <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Meghdoot.Card"
+                    style="@style/Widget.Kaktarua.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp">
@@ -333,7 +333,7 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_section_ctrl"
-                    style="@style/Widget.Meghdoot.Card"
+                    style="@style/Widget.Kaktarua.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp">
@@ -843,7 +843,7 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_section_ops"
-                    style="@style/Widget.Meghdoot.Card"
+                    style="@style/Widget.Kaktarua.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardCornerRadius="20dp">

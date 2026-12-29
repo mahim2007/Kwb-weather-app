@@ -433,9 +433,9 @@ public class OnboardingActivity extends AppCompatActivity {
             binding.tvGoogleEmail.setText(user.getEmail() != null ? user.getEmail() : user.getUid());
             if (user.getPhotoUrl() != null) {
                 Glide.with(this).load(user.getPhotoUrl()).circleCrop()
-                        .placeholder(R.drawable.img_meghdoot_icon_fg).into(binding.imgGoogleAvatar);
+                        .placeholder(R.drawable.img_kaktarua_icon_fg).into(binding.imgGoogleAvatar);
             } else {
-                binding.imgGoogleAvatar.setImageResource(R.drawable.img_meghdoot_icon_fg);
+                binding.imgGoogleAvatar.setImageResource(R.drawable.img_kaktarua_icon_fg);
             }
             binding.btnNextStep.setVisibility(View.VISIBLE);
             binding.btnNextStep.setEnabled(!isCheckingCloudAccount);

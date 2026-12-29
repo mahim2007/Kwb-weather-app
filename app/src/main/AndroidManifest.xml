@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
-        android:name=".MeghdootApplication"
+        android:name=".KaktaruaApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -20,12 +20,12 @@
         android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Meghdoot">
+        android:theme="@style/Theme.Kaktarua">
 
         <activity
             android:name=".ui.splash.SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.Meghdoot.Splash">
+            android:theme="@style/Theme.Kaktarua.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -97,7 +97,7 @@
             android:resource="@color/md_primary" />
 
         <service
-            android:name=".notifications.MeghdootFirebaseMessagingService"
+            android:name=".notifications.KaktaruaFirebaseMessagingService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
@@ -123,8 +123,8 @@
             android:label="@string/widget_weather_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.aistudio.meghdoot.ACTION_WIDGET_REFRESH" />
-                <action android:name="com.aistudio.meghdoot.ACTION_WIDGET_ALARM_SYNC" />
+                <action android:name="com.aistudio.kaktarua.ACTION_WIDGET_REFRESH" />
+                <action android:name="com.aistudio.kaktarua.ACTION_WIDGET_ALARM_SYNC" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

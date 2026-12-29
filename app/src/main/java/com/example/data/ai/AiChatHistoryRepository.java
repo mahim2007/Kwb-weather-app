@@ -14,8 +14,8 @@ import com.example.R;
 import com.example.data.firebase.FirestoreErrorHandler;
 import com.example.data.local.AiChatMessageEntity;
 import com.example.data.local.AiChatSessionEntity;
-import com.example.data.local.MeghdootDao;
-import com.example.data.local.MeghdootDatabase;
+import com.example.data.local.KaktaruaDao;
+import com.example.data.local.KaktaruaDatabase;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.CollectionReference;
@@ -83,12 +83,12 @@ public class AiChatHistoryRepository {
     }
 
     private final Context appContext;
-    private final MeghdootDao dao;
+    private final KaktaruaDao dao;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public AiChatHistoryRepository(@NonNull Context context) {
         this.appContext = context.getApplicationContext();
-        this.dao = MeghdootDatabase.getInstance(appContext).dao();
+        this.dao = KaktaruaDatabase.getInstance(appContext).dao();
     }
 
     @Nullable
@@ -126,7 +126,7 @@ public class AiChatHistoryRepository {
                              @Nullable Bitmap userImage,
                              @NonNull String aiResponse,
                              @Nullable Callback<Long> onSessionSaved) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             long now = System.currentTimeMillis();
             long sessionId = currentSessionId;
             AiChatSessionEntity session = sessionId > 0 ? dao.getChatSessionByIdSync(sessionId) : null;
@@ -208,7 +208,7 @@ public class AiChatHistoryRepository {
         col.orderBy("updatedAtMillis", Query.Direction.DESCENDING)
                 .limit(CLOUD_SYNC_LIMIT)
                 .get()
-                .addOnSuccessListener(snapshot -> MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+                .addOnSuccessListener(snapshot -> KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
                     boolean changed = mergeCloudSnapshotBlocking(uid, accountSwitched, snapshot);
                     syncPrefs.edit().putString(KEY_LAST_UID, uid).apply();
                     if (onComplete != null) {
@@ -229,9 +229,9 @@ public class AiChatHistoryRepository {
      */
     public static void clearLocalCacheOnSignOut(@NonNull Context context) {
         Context appCtx = context.getApplicationContext();
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             try {
-                MeghdootDao localDao = MeghdootDatabase.getInstance(appCtx).dao();
+                KaktaruaDao localDao = KaktaruaDatabase.getInstance(appCtx).dao();
                 List<String> paths = localDao.getAllChatImagePathsSync();
                 if (paths != null) {
                     for (String p : paths) {
@@ -257,14 +257,14 @@ public class AiChatHistoryRepository {
     }
 
     public void loadAllSessions(@NonNull Callback<List<AiChatSessionEntity>> callback) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             List<AiChatSessionEntity> sessions = dao.getAllChatSessionsSync();
             mainHandler.post(() -> callback.onResult(sessions != null ? sessions : new ArrayList<>()));
         });
     }
 
     public void loadLatestSession(@NonNull Callback<LoadedSession> callback) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             AiChatSessionEntity latest = dao.getLatestChatSessionSync();
             if (latest == null) {
                 mainHandler.post(() -> callback.onResult(new LoadedSession(null, new ArrayList<>())));
@@ -276,7 +276,7 @@ public class AiChatHistoryRepository {
     }
 
     public void loadSessionById(long sessionId, @NonNull Callback<LoadedSession> callback) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             AiChatSessionEntity session = dao.getChatSessionByIdSync(sessionId);
             if (session == null) {
                 mainHandler.post(() -> callback.onResult(new LoadedSession(null, new ArrayList<>())));
@@ -288,7 +288,7 @@ public class AiChatHistoryRepository {
     }
 
     public void deleteSession(long sessionId, @Nullable Runnable onDone) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             AiChatSessionEntity existing = dao.getChatSessionByIdSync(sessionId);
             List<String> paths = dao.getImagePathsForSessionSync(sessionId);
             deleteFilesQuietly(paths);
@@ -305,7 +305,7 @@ public class AiChatHistoryRepository {
     }
 
     public void clearAllSessions(@Nullable Runnable onDone) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             List<String> paths = dao.getAllChatImagePathsSync();
             deleteFilesQuietly(paths);
             dao.deleteAllChatSessions();

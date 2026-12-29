@@ -31,7 +31,7 @@
 
             <!-- Units & Time Format Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="22dp"
@@ -277,7 +277,7 @@
 
             <!-- Notifications Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -381,7 +381,7 @@
 
             <!-- Support, Feedback & Legal Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -462,7 +462,7 @@
             <!-- Advanced Account & Data Management (Collapsed at bottom of Settings) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_settings_account_manage"
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"

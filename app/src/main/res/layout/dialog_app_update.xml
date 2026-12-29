@@ -34,7 +34,7 @@
                 android:contentDescription="@string/app_name"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
-                android:src="@drawable/img_meghdoot_icon_fg" />
+                android:src="@drawable/img_kaktarua_icon_fg" />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Status Pill -->

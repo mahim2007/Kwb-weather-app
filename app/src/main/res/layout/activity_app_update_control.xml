@@ -74,7 +74,7 @@
 
             <!-- Version Policy Form Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -191,7 +191,7 @@
 
             <!-- Website APK Download Link Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -245,7 +245,7 @@
 
             <!-- Update Notice Message Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

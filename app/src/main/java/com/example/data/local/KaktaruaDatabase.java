@@ -24,9 +24,9 @@ import java.util.concurrent.Executors;
         version = 2,
         exportSchema = false
 )
-public abstract class MeghdootDatabase extends RoomDatabase {
+public abstract class KaktaruaDatabase extends RoomDatabase {
 
-    private static volatile MeghdootDatabase INSTANCE;
+    private static volatile KaktaruaDatabase INSTANCE;
     public static final ExecutorService DB_EXECUTOR = Executors.newFixedThreadPool(4);
 
     static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -53,16 +53,16 @@ public abstract class MeghdootDatabase extends RoomDatabase {
         }
     };
 
-    public abstract MeghdootDao dao();
+    public abstract KaktaruaDao dao();
 
-    public static MeghdootDatabase getInstance(Context context) {
+    public static KaktaruaDatabase getInstance(Context context) {
         if (INSTANCE == null) {
-            synchronized (MeghdootDatabase.class) {
+            synchronized (KaktaruaDatabase.class) {
                 if (INSTANCE == null) {
                     INSTANCE = Room.databaseBuilder(
                                     context.getApplicationContext(),
-                                    MeghdootDatabase.class,
-                                    "meghdoot_offline_db"
+                                    KaktaruaDatabase.class,
+                                    "kaktarua_offline_db"
                             )
                             .addMigrations(MIGRATION_1_2)
                             .fallbackToDestructiveMigration()

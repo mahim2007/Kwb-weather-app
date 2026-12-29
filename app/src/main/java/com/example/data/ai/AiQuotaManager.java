@@ -51,8 +51,8 @@ public final class AiQuotaManager {
     private static final long CACHE_TTL_MS = 3L * 60L * 60L * 1000L; // 3 hours
     private static final int MAX_CACHE_ENTRIES = 24;
 
-    private static final String PREFS_QUOTA = "meghdoot_ai_quota_v2";
-    private static final String PREFS_CACHE = "meghdoot_ai_cache_v1";
+    private static final String PREFS_QUOTA = "kaktarua_ai_quota_v2";
+    private static final String PREFS_CACHE = "kaktarua_ai_cache_v1";
 
     private static final Object LOCK = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());

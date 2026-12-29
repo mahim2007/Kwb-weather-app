@@ -37,7 +37,7 @@
                     android:layout_height="match_parent"
                     android:contentDescription="@string/nav_profile"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/img_meghdoot_icon_fg" />
+                    android:src="@drawable/img_kaktarua_icon_fg" />
             </com.google.android.material.card.MaterialCardView>
 
             <LinearLayout

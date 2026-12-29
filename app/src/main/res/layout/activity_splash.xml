@@ -14,7 +14,7 @@
         android:alpha="0.18"
         android:contentDescription="@string/brand_title"
         android:scaleType="centerCrop"
-        android:src="@drawable/img_meghdoot_sky_hero_1795900306885"
+        android:src="@drawable/img_kaktarua_sky_hero_1795900306885"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
@@ -39,7 +39,7 @@
             android:layout_height="match_parent"
             android:contentDescription="@string/app_name"
             android:scaleType="centerCrop"
-            android:src="@drawable/img_meghdoot_icon_fg" />
+            android:src="@drawable/img_kaktarua_icon_fg" />
     </com.google.android.material.card.MaterialCardView>
 
     <TextView

@@ -497,9 +497,9 @@ public class AdminUserDirectoryActivity extends AppCompatActivity {
 
             if (!safeTrim(u.photoUrl).isEmpty()) {
                 Glide.with(h.b.imgUserAvatar).load(u.photoUrl).circleCrop()
-                        .placeholder(R.drawable.img_meghdoot_icon_fg).into(h.b.imgUserAvatar);
+                        .placeholder(R.drawable.img_kaktarua_icon_fg).into(h.b.imgUserAvatar);
             } else {
-                h.b.imgUserAvatar.setImageResource(R.drawable.img_meghdoot_icon_fg);
+                h.b.imgUserAvatar.setImageResource(R.drawable.img_kaktarua_icon_fg);
             }
 
             h.b.tvUserOccupationBadge.setText(formatOccupation(h.b.getRoot(), u.occupation));

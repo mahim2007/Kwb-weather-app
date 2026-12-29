@@ -13,12 +13,12 @@ import androidx.core.os.LocaleListCompat;
 import java.util.Locale;
 
 /**
- * Manages client-only preferences for MEGHDOOT: language, theme, measurement units,
+ * Manages client-only preferences for Kaktarua WeatherBird: language, theme, measurement units,
  * active location, onboarding status, and notification settings.
  */
 public class PreferencesManager {
 
-    private static final String PREF_NAME = "meghdoot_prefs";
+    private static final String PREF_NAME = "kaktarua_prefs";
 
     private static final String KEY_ONBOARDING_DONE = "onboarding_done";
     private static final String KEY_LANGUAGE = "language";

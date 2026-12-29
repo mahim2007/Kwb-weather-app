@@ -11,7 +11,7 @@ import android.content.Intent;
 public class QuickWeatherRefreshReceiver extends BroadcastReceiver {
 
     public static final String ACTION_REFRESH_QUICK_WEATHER =
-            "com.aistudio.meghdoot.ACTION_REFRESH_QUICK_WEATHER";
+            "com.aistudio.kaktarua.ACTION_REFRESH_QUICK_WEATHER";
 
     @Override
     public void onReceive(Context context, Intent intent) {

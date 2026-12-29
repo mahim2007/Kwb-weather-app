@@ -12,7 +12,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.example.R;
 import com.example.data.ai.AiQuotaManager;
-import com.example.data.ai.MeghdootAiClient;
+import com.example.data.ai.KaktaruaAiClient;
 import com.example.data.local.AgricultureProfileEntity;
 import com.example.data.model.WeatherSnapshot;
 import com.example.data.prefs.PreferencesManager;
@@ -268,15 +268,15 @@ public class AgricultureActivity extends AppCompatActivity {
 
         String sysPrompt = isBn
                 ? "আপনি বাংলাদেশের কৃষি-আবহাওয়া বিশেষজ্ঞ (কাকতাড়ুয়া AI, কাকতাড়ুয়া ওয়েদারবার্ড)। কখনো \"নমস্কার\" বলবেন না এবং অযাচিতভাবে ওয়েবসাইট লিংক লিখবেন না। নিচের লাইভ ৭ দিনের আবহাওয়ার তথ্য অনুযায়ী কৃষককে ৪টি সহজ ও সংক্ষিপ্ত পয়েন্টে পরামর্শ দিন: সেচ, স্প্রে করার সময়, সার ও ফসল সুরক্ষা। কোনো রাসায়নিকের মাত্রা লিখবেন না।\n\n"
-                + MeghdootAiClient.formatSnapshotContext(currentSnapshot, "Farm Location Weather")
+                + KaktaruaAiClient.formatSnapshotContext(currentSnapshot, "Farm Location Weather")
                 : "You are an agricultural meteorology advisor for Bangladesh (Kaktarua AI, Kaktarua WeatherBird). Do not include website URLs unless asked. Give 4 short, farmer-friendly bullet points based strictly on the 7-day forecast below: irrigation, spray window, fertilizer, and crop protection. Never prescribe chemical dosages.\n\n"
-                + MeghdootAiClient.formatSnapshotContext(currentSnapshot, "Farm Location Weather");
+                + KaktaruaAiClient.formatSnapshotContext(currentSnapshot, "Farm Location Weather");
 
         String userPrompt = String.format(Locale.US,
                 "Crop: %s | Stage: %s | Planted: %s. Give concise weather-based field advice for the next 7 days.",
                 selectedCrop, selectedStage, selectedPlantingIso);
 
-        MeghdootAiClient.generateGroundedStream(this, sysPrompt, userPrompt, isBn, new MeghdootAiClient.StreamCallback() {
+        KaktaruaAiClient.generateGroundedStream(this, sysPrompt, userPrompt, isBn, new KaktaruaAiClient.StreamCallback() {
             @Override
             public void onChunk(String partialFullText) {
                 if (isFinishing() || isDestroyed()) return;

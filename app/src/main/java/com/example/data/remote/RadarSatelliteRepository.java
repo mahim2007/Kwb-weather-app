@@ -44,7 +44,7 @@ public final class RadarSatelliteRepository {
     public static final int NASA_GIBS_MAX_ZOOM = 9;
     public static final int HIMAWARI_MAX_ZOOM = 5;
 
-    private static final String PREF_NAME = "meghdoot_radar_cache";
+    private static final String PREF_NAME = "kaktarua_radar_cache";
     private static final String KEY_RV_JSON = "rainviewer_json";
     private static final String KEY_RV_TS = "rainviewer_ts";
     private static final String KEY_GIBS_DATE = "gibs_valid_date";
@@ -320,7 +320,7 @@ public final class RadarSatelliteRepository {
             try {
                 Request req = new Request.Builder()
                         .url(HIMAWARI_TARGET_TIMES_URL)
-                        .header("User-Agent", "MeghdootWeather/2.1 (Android; kaktarua.org)")
+                        .header("User-Agent", "KaktaruaWeatherBird/2.1 (Android; kaktarua.org)")
                         .get()
                         .build();
                 try (Response resp = HTTP.newCall(req).execute()) {

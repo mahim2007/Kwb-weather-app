@@ -155,7 +155,7 @@
                 <!-- Error Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_extremes_error"
-                    style="@style/Widget.Meghdoot.Card"
+                    style="@style/Widget.Kaktarua.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:visibility="gone">

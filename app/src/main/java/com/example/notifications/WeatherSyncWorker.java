@@ -30,10 +30,10 @@ import java.util.concurrent.TimeUnit;
  */
 public class WeatherSyncWorker extends Worker {
 
-    public static final String UNIQUE_HOURLY_QUICK_WORK = "meghdoot_hourly_quick_update";
-    public static final String UNIQUE_PERIODIC_ALERT_WORK = "meghdoot_periodic_weather_sync";
+    public static final String UNIQUE_HOURLY_QUICK_WORK = "kaktarua_hourly_quick_update";
+    public static final String UNIQUE_PERIODIC_ALERT_WORK = "kaktarua_periodic_weather_sync";
     public static final String UNIQUE_WIDGET_SYNC_WORK = "kaktarua_widget_realtime_sync";
-    private static final String UNIQUE_IMMEDIATE_REFRESH_WORK = "meghdoot_quick_weather_now";
+    private static final String UNIQUE_IMMEDIATE_REFRESH_WORK = "kaktarua_quick_weather_now";
 
     public WeatherSyncWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);

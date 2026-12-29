@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Material 3 Bottom Sheet displaying saved Meghdoot AI Agent conversations.
+ * Material 3 Bottom Sheet displaying saved Kaktarua AI Agent conversations.
  */
 final class AiHistoryBottomSheet {
 

@@ -12,7 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.R;
 import com.example.data.ai.AiQuotaManager;
-import com.example.data.ai.MeghdootAiClient;
+import com.example.data.ai.KaktaruaAiClient;
 import com.example.data.model.BangladeshDirectory;
 import com.example.data.model.WeatherSnapshot;
 import com.example.data.prefs.PreferencesManager;
@@ -30,12 +30,12 @@ import java.util.Locale;
 
 /**
  * Weather Card Studio — Generates clean, studio-grade, social-media-ready weather cards
- * featuring MEGHDOOT (top-left) and Kaktarua WeatherBird (top-right):
+ * featuring Kaktarua WeatherBird branding:
  * 1. National Highest & Lowest Temperature District Cards (2 cards)
  * 2. District Search Card (any of 64 Bangladesh districts with detailed concise summary)
  * 3. Division Single-Card Overview (all districts' temperatures in 1 clean card)
  *
- * Every card supports 1-click save to Gallery (Pictures/Meghdoot) and social media sharing.
+ * Every card supports 1-click save to Gallery (Pictures/Kaktarua) and social media sharing.
  */
 public class WeatherCardStudioActivity extends AppCompatActivity {
 
@@ -399,15 +399,15 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
 
         String sysPrompt = isBn
                 ? "আপনি কাকতাড়ুয়া ওয়েদারবার্ডের আবহাওয়া সংবাদ কার্ড লেখক। নিচের লাইভ তথ্যের ভিত্তিতে সোশ্যাল মিডিয়া আবহাওয়া কার্ডের জন্য ২টি প্রিমিয়াম, ঝরঝরে বাংলা বাক্যে (সর্বোচ্চ ৩২ শব্দ) আজকের সারসংক্ষেপ লিখুন — বৃষ্টি, কুয়াশার সময়, রোদ ও তাপমাত্রার অনুভূতি উল্লেখ করে। কোনো শিরোনাম, বুলেট বা ইমোজি দেবেন না।\n\n"
-                + MeghdootAiClient.formatSnapshotContext(targetSnap, targetPlace.nameBn)
+                + KaktaruaAiClient.formatSnapshotContext(targetSnap, targetPlace.nameBn)
                 : "You write editorial summaries for Kaktarua WeatherBird social cards. Write 2 crisp newsroom-style sentences (max 35 words total) covering rain chance, fog duration if any, sunshine, and comfort strictly from this live data. No bullet points, headers, or emojis.\n\n"
-                + MeghdootAiClient.formatSnapshotContext(targetSnap, targetPlace.nameEn);
+                + KaktaruaAiClient.formatSnapshotContext(targetSnap, targetPlace.nameEn);
 
         String userPrompt = isBn
                 ? targetPlace.nameBn + " জেলার আজকের আবহাওয়া কার্ডের সারসংক্ষেপ লিখুন।"
                 : "Write today's weather card summary for " + targetPlace.nameEn + " district.";
 
-        MeghdootAiClient.generateGroundedStream(this, sysPrompt, userPrompt, isBn, new MeghdootAiClient.StreamCallback() {
+        KaktaruaAiClient.generateGroundedStream(this, sysPrompt, userPrompt, isBn, new KaktaruaAiClient.StreamCallback() {
             @Override
             public void onChunk(String partialFullText) {}
 

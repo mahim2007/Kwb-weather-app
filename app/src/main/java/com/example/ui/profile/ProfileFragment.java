@@ -221,10 +221,10 @@ public class ProfileFragment extends Fragment {
             binding.btnGoogleSignIn.setVisibility(View.GONE);
             binding.btnSignOut.setVisibility(View.VISIBLE);
             if (user.getPhotoUrl() != null) {
-                Glide.with(this).load(user.getPhotoUrl()).circleCrop().placeholder(R.drawable.img_meghdoot_icon_fg)
+                Glide.with(this).load(user.getPhotoUrl()).circleCrop().placeholder(R.drawable.img_kaktarua_icon_fg)
                         .into(binding.imgProfileAvatar);
             } else {
-                binding.imgProfileAvatar.setImageResource(R.drawable.img_meghdoot_icon_fg);
+                binding.imgProfileAvatar.setImageResource(R.drawable.img_kaktarua_icon_fg);
             }
         } else {
             binding.tvProfileName.setText(R.string.guest_mode);
@@ -233,7 +233,7 @@ public class ProfileFragment extends Fragment {
             binding.btnGoogleSignIn.setVisibility(View.VISIBLE);
             binding.btnSignOut.setVisibility(View.GONE);
             binding.cardAdminEntry.setVisibility(View.GONE);
-            binding.imgProfileAvatar.setImageResource(R.drawable.img_meghdoot_icon_fg);
+            binding.imgProfileAvatar.setImageResource(R.drawable.img_kaktarua_icon_fg);
         }
     }
 

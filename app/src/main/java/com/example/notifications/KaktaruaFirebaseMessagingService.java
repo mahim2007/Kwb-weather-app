@@ -11,13 +11,13 @@ import com.google.firebase.messaging.RemoteMessage;
 import java.util.Map;
 
 /**
- * Firebase Cloud Messaging receiver for MEGHDOOT alerts, meteorologist bulletins,
+ * Firebase Cloud Messaging receiver for Kaktarua WeatherBird alerts, meteorologist bulletins,
  * and community notifications. Respects user category toggles and quiet hours
  * while never suppressing EMERGENCY alerts.
  */
-public class MeghdootFirebaseMessagingService extends FirebaseMessagingService {
+public class KaktaruaFirebaseMessagingService extends FirebaseMessagingService {
 
-    private static final String TAG = "MeghdootFCM";
+    private static final String TAG = "KaktaruaFCM";
 
     @Override
     public void onNewToken(@NonNull String token) {

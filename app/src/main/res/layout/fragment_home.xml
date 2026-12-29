@@ -45,7 +45,7 @@
                         android:layout_height="match_parent"
                         android:contentDescription="@string/app_name"
                         android:scaleType="centerCrop"
-                        android:src="@drawable/img_meghdoot_icon_fg" />
+                        android:src="@drawable/img_kaktarua_icon_fg" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <androidx.appcompat.widget.AppCompatTextView
@@ -375,7 +375,7 @@
             <!-- Error / Data Unavailable State -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_error_state"
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

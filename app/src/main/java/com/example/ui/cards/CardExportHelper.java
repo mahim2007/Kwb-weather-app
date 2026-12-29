@@ -18,7 +18,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 /**
- * Handles 1-click saving of rendered weather card PNGs to the Android Gallery (Pictures/Meghdoot)
+ * Handles 1-click saving of rendered weather card PNGs to the Android Gallery (Pictures/Kaktarua)
  * using scoped MediaStore (zero broad storage permissions) and social media sharing via FileProvider.
  */
 public final class CardExportHelper {

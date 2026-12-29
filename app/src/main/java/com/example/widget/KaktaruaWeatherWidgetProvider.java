@@ -37,8 +37,8 @@ import java.util.concurrent.Executors;
  */
 public class KaktaruaWeatherWidgetProvider extends AppWidgetProvider {
 
-    public static final String ACTION_WIDGET_REFRESH = "com.aistudio.meghdoot.ACTION_WIDGET_REFRESH";
-    public static final String ACTION_WIDGET_ALARM_SYNC = "com.aistudio.meghdoot.ACTION_WIDGET_ALARM_SYNC";
+    public static final String ACTION_WIDGET_REFRESH = "com.aistudio.kaktarua.ACTION_WIDGET_REFRESH";
+    public static final String ACTION_WIDGET_ALARM_SYNC = "com.aistudio.kaktarua.ACTION_WIDGET_ALARM_SYNC";
 
     private static final int REQ_OPEN_APP = 5101;
     private static final int REQ_MANUAL_REFRESH = 5102;

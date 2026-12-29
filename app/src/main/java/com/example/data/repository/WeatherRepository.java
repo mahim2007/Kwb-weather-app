@@ -9,8 +9,8 @@ import androidx.lifecycle.LiveData;
 import com.example.data.firebase.FirestoreRepository;
 import com.example.data.local.AgricultureProfileEntity;
 import com.example.data.local.AlertHistoryEntity;
-import com.example.data.local.MeghdootDao;
-import com.example.data.local.MeghdootDatabase;
+import com.example.data.local.KaktaruaDao;
+import com.example.data.local.KaktaruaDatabase;
 import com.example.data.local.SavedLocationEntity;
 import com.example.data.local.WeatherCacheEntity;
 import com.example.data.model.BangladeshStationRegistry;
@@ -51,7 +51,7 @@ public class WeatherRepository {
     private static final long FRESH_OBS_CALIBRATION_WINDOW_MS = 150 * 60 * 1000L; // 2.5 hours
 
     private final WeatherProvider provider;
-    private final MeghdootDao dao;
+    private final KaktaruaDao dao;
     private final FirestoreRepository firestoreRepository;
     private final Gson gson = new Gson();
     private final ExecutorService ioExecutor = Executors.newFixedThreadPool(4);
@@ -59,7 +59,7 @@ public class WeatherRepository {
 
     private WeatherRepository(Context context) {
         this.provider = new OpenMeteoProvider();
-        this.dao = MeghdootDatabase.getInstance(context).dao();
+        this.dao = KaktaruaDatabase.getInstance(context).dao();
         this.firestoreRepository = new FirestoreRepository(context);
     }
 
@@ -359,7 +359,7 @@ public class WeatherRepository {
     }
 
     public void saveLocation(String name, String adminArea, String country, double lat, double lon, boolean makePrimary) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             if (makePrimary) dao.clearPrimaryLocations();
             if (dao.countLocationNear(lat, lon) == 0) {
                 String cloudId = "loc_" + Math.abs((name + lat + lon).hashCode());
@@ -377,7 +377,7 @@ public class WeatherRepository {
     }
 
     public void renameLocation(SavedLocationEntity entity, String newLabel) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             entity.customLabel = newLabel;
             entity.updatedAtMillis = System.currentTimeMillis();
             dao.updateSavedLocation(entity);
@@ -390,7 +390,7 @@ public class WeatherRepository {
     }
 
     public void toggleLocationAlerts(SavedLocationEntity entity, boolean enabled) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             entity.alertsEnabled = enabled;
             entity.updatedAtMillis = System.currentTimeMillis();
             dao.updateSavedLocation(entity);
@@ -398,12 +398,12 @@ public class WeatherRepository {
     }
 
     public void deleteLocation(SavedLocationEntity entity) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> dao.deleteSavedLocation(entity));
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> dao.deleteSavedLocation(entity));
     }
 
     public void cacheAlerts(List<CloudModels.WeatherAlertItem> items) {
         if (items == null || items.isEmpty()) return;
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             List<AlertHistoryEntity> entities = new ArrayList<>();
             long now = System.currentTimeMillis();
             for (CloudModels.WeatherAlertItem a : items) {
@@ -420,7 +420,7 @@ public class WeatherRepository {
 
     public void saveAgricultureProfile(String cropType, String plantingDate, String growthStage,
                                        String locationName, double lat, double lon, String notes) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> {
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> {
             AgricultureProfileEntity entity = new AgricultureProfileEntity(
                     "", cropType, plantingDate, growthStage, locationName, lat, lon, notes, System.currentTimeMillis()
             );
@@ -432,7 +432,7 @@ public class WeatherRepository {
     }
 
     public void deleteAgricultureProfile(AgricultureProfileEntity entity) {
-        MeghdootDatabase.DB_EXECUTOR.execute(() -> dao.deleteAgricultureProfile(entity));
+        KaktaruaDatabase.DB_EXECUTOR.execute(() -> dao.deleteAgricultureProfile(entity));
     }
 
     private String buildLocationKey(double lat, double lon) {

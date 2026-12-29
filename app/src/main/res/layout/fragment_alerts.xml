@@ -168,7 +168,7 @@
             <!-- Live 4-Dimension Hazard Telemetry Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_risk_monitor"
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
@@ -445,7 +445,7 @@
             <!-- Polished All-Clear / Empty State Card -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_alerts_empty"
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

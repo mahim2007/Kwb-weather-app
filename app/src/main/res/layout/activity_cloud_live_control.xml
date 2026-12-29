@@ -33,7 +33,7 @@
 
             <!-- Status Hero Card -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="22dp">
@@ -242,7 +242,7 @@
             <!-- 2. LIVE HOME NOTICE / ANNOUNCEMENT BANNER                       -->
             <!-- =============================================================== -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -401,7 +401,7 @@
             <!-- 3. INSTANT FEATURE TOGGLES (ZERO-APK-UPDATE)                    -->
             <!-- =============================================================== -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -482,7 +482,7 @@
             <!-- 4. CLOUD LINKS & DYNAMIC EXTRA RADAR/SATELLITE TAB              -->
             <!-- =============================================================== -->
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Meghdoot.Card"
+                style="@style/Widget.Kaktarua.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"

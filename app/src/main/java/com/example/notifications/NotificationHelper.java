@@ -34,18 +34,18 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Manages MEGHDOOT notification channels, Google Weather-style hourly quick weather updates,
+ * Manages Kaktarua WeatherBird notification channels, Google Weather-style hourly quick weather updates,
  * severity filtering, and quiet hours.
  * CRITICAL RULE: EMERGENCY alerts are NEVER suppressed by quiet hours.
  */
 public final class NotificationHelper {
 
-    public static final String CHANNEL_EMERGENCY = "meghdoot_emergency_alerts";
-    public static final String CHANNEL_WARNINGS = "meghdoot_weather_warnings";
-    public static final String CHANNEL_BULLETINS = "meghdoot_meteorologist_bulletins";
-    public static final String CHANNEL_RAIN = "meghdoot_rain_briefings";
-    public static final String CHANNEL_COMMUNITY = "meghdoot_community_updates";
-    public static final String CHANNEL_HOURLY_QUICK = "meghdoot_hourly_quick_updates";
+    public static final String CHANNEL_EMERGENCY = "kaktarua_emergency_alerts";
+    public static final String CHANNEL_WARNINGS = "kaktarua_weather_warnings";
+    public static final String CHANNEL_BULLETINS = "kaktarua_meteorologist_bulletins";
+    public static final String CHANNEL_RAIN = "kaktarua_rain_briefings";
+    public static final String CHANNEL_COMMUNITY = "kaktarua_community_updates";
+    public static final String CHANNEL_HOURLY_QUICK = "kaktarua_hourly_quick_updates";
 
     public static final int NOTIFICATION_ID_HOURLY_QUICK = 4001;
 
@@ -159,7 +159,7 @@ public final class NotificationHelper {
                 .addNextIntent(notifIntent)
                 .getPendingIntent(notificationId, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        Bitmap brandLargeIcon = buildCircularAppIconBitmap(context, R.drawable.img_meghdoot_icon_fg, 128);
+        Bitmap brandLargeIcon = buildCircularAppIconBitmap(context, R.drawable.img_kaktarua_icon_fg, 128);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_kaktarua_notif)
                 .setColor(ContextCompat.getColor(context, R.color.md_primary))

@@ -53,9 +53,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * - Fallback model: gemini-3.5-flash-lite with ThinkingLevel.MINIMAL (35s timeout)
  * - Protected by AiQuotaManager (daily per-device credit limit + 4s cooldown + automatic refund on failure).
  */
-public final class MeghdootAiClient {
+public final class KaktaruaAiClient {
 
-    private static final String TAG = "MeghdootAiClient";
+    private static final String TAG = "KaktaruaAiClient";
     private static final String PRIMARY_MODEL = "gemini-4-hydrogen";
     private static final String FALLBACK_MODEL = "gemini-3.5-flash-lite";
     private static final long PRIMARY_TIMEOUT_MS = 25_000L;
@@ -85,7 +85,7 @@ public final class MeghdootAiClient {
     private static final ScheduledExecutorService TIMER = Executors.newScheduledThreadPool(2);
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
-    private MeghdootAiClient() {}
+    private KaktaruaAiClient() {}
 
     // =========================================================================
     // PUBLIC API (QUOTA-PROTECTED & 100% KEYLESS FIREBASE AI LOGIC)
@@ -574,7 +574,7 @@ public final class MeghdootAiClient {
         sb.append("RULES:\n");
         sb.append("- SALAAM: If user says Salaam (আসসালামু আলাইকুম/সালাম/Assalamu Alaikum/Salam), ALWAYS reply \"ওয়ালাইকুমুস সালাম!\" (or \"Wa Alaikum Assalam!\")—NEVER say আসসালামু আলাইকুম back, NEVER truncate Salaam to আসসালামু, NEVER say নমস্কার.\n");
         sb.append("- SMALL TALK: Pure greeting -> 1-2 short warm sentences without dumping weather. \"কেমন আছেন?\" -> \"আলহামদুলিল্লাহ, ভালো আছি! আপনি কেমন আছেন? আজকের আবহাওয়া নিয়ে কীভাবে সাহায্য করতে পারি?\". \"ধন্যবাদ\" -> warm welcome. \"জাযাকাল্লাহ\" -> \"ওয়া ইয়্যাকুম!\". Skip repeating greetings in follow-ups.\n");
-        sb.append("- BRAND & PRIVACY: Always write \"কাকতাড়ুয়া\" / \"কাকতাড়ুয়া ওয়েদারবার্ড\"; NEVER mention মেঘদূত/Meghdoot. Only if user asks for links, share App Download: https://kwb.pro.bd and Website: https://kaktarua.org. NEVER name Open-Meteo, OGIMET, NOAA, ECMWF, GFS, SYNOP, or METAR (if asked data source, say \"কাকতাড়ুয়া ওয়েদারবার্ড আবহাওয়া নেটওয়ার্ক\").\n");
+        sb.append("- BRAND & PRIVACY: Always identify exclusively as \"কাকতাড়ুয়া\" / \"কাকতাড়ুয়া ওয়েদারবার্ড\" (Kaktarua WeatherBird). Only if user asks for links, share App Download: https://kwb.pro.bd and Website: https://kaktarua.org. NEVER name Open-Meteo, OGIMET, NOAA, ECMWF, GFS, SYNOP, or METAR (if asked data source, say \"কাকতাড়ুয়া ওয়েদারবার্ড আবহাওয়া নেটওয়ার্ক\").\n");
         sb.append("- WEATHER STYLE: Reply concisely in ").append(isBn ? "Bengali (unless user writes English)" : "English (unless user writes Bengali)")
                 .append(". Ground EVERY number strictly in LIVE DATA below (never fabricate). Use 2-4 crisp bullets or 2-3 short sentences with practical advice (umbrella, clothing, travel, farming) and **bold** highlights; no markdown tables.\n\n");
         sb.append("LIVE DATA:\n");

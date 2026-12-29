@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Meghdoot"
+rootProject.name = "KaktaruaWeatherBird"
 
 include(":app")

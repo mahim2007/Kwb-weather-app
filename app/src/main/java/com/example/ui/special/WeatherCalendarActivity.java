@@ -6,7 +6,7 @@ import android.view.View;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.R;
-import com.example.data.ai.MeghdootAiClient;
+import com.example.data.ai.KaktaruaAiClient;
 import com.example.data.model.WeatherApiModels;
 import com.example.data.model.WeatherSnapshot;
 import com.example.data.prefs.PreferencesManager;
@@ -286,7 +286,7 @@ public class WeatherCalendarActivity extends AppCompatActivity {
                 : selectedDateContext;
         String userPrompt = "SELECTED DATE DATA:\n" + contextData + "\n\nREQUEST:\n" + focusInstruction;
 
-        MeghdootAiClient.generateGroundedStream(this, sysPrompt, userPrompt, isBn, new MeghdootAiClient.StreamCallback() {
+        KaktaruaAiClient.generateGroundedStream(this, sysPrompt, userPrompt, isBn, new KaktaruaAiClient.StreamCallback() {
             @Override
             public void onChunk(String partialFullText) {
                 if (reqId != activeAiRequestSeq || isFinishing() || isDestroyed()) return;
