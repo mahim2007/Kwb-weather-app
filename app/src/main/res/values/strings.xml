@@ -256,7 +256,7 @@
     <!-- Redesigned Home Screen Labels -->
     <string name="dock_cards">Cards</string>
     <string name="dock_agriculture">Agri</string>
-    <string name="dock_community">Reports</string>
+    <string name="dock_community">Community</string>
     <string name="dock_travel">Travel</string>
     <string name="dock_railway">Railway</string>
     <string name="dock_compare">Compare</string>
@@ -857,24 +857,29 @@
 
     <!-- Live Community Weather Chat -->
     <string name="live_chat_btn_label">Live Chat</string>
-    <string name="live_chat_title">Kaktarua Live Chat</string>
+    <string name="live_chat_title">Community</string>
     <string name="live_chat_live_pill">LIVE</string>
-    <string name="live_chat_members_fmt">%1$d active participants</string>
+    <string name="live_chat_members_fmt">%1$d active</string>
     <string name="live_chat_input_hint">Share a weather update...</string>
     <string name="live_chat_send_desc">Send message</string>
-    <string name="live_chat_info_desc">Chat guidelines</string>
-    <string name="live_chat_empty_title">Start the live weather conversation</string>
-    <string name="live_chat_empty_desc">Share real-time rain, storm, fog, or sky updates with others across Bangladesh. Official Admin messages are highlighted.</string>
+    <string name="live_chat_info_desc">Community guidelines</string>
+    <string name="live_chat_empty_title">Welcome to Community Live</string>
+    <string name="live_chat_empty_desc">Share real-time rain, storm, fog, or sky conditions from your area. Official Admin updates are highlighted.</string>
     <string name="live_chat_badge_super_admin">SUPER ADMIN</string>
     <string name="live_chat_badge_admin">ADMIN</string>
     <string name="live_chat_badge_meteorologist">METEOROLOGIST</string>
-    <string name="live_chat_signin_required">Please sign in with Google to post in Live Chat.</string>
+    <string name="live_chat_signin_required">Sign in with Google to join the live chat.</string>
     <string name="live_chat_delete_title">Delete message?</string>
-    <string name="live_chat_delete_msg">Remove this message from the live chat for everyone?</string>
+    <string name="live_chat_delete_msg">Remove this message from the community chat for everyone?</string>
     <string name="live_chat_delete_btn">Delete</string>
-    <string name="live_chat_deleted_toast">Message deleted.</string>
-    <string name="live_chat_info_title">Kaktarua Live Chat Guidelines</string>
-    <string name="live_chat_info_body">• Share helpful real-time local weather, rain, storm, or road updates.\n• Highlighted gold/blue messages with an ADMIN or METEOROLOGIST badge are official updates.\n• Keep discussions respectful. Admins may remove spam or off-topic posts.\n• Long-press your message to delete it.</string>
+    <string name="live_chat_deleted_toast">Message deleted</string>
+    <string name="live_chat_copy_btn">Copy message</string>
+    <string name="live_chat_copied_toast">Copied to clipboard</string>
+    <string name="live_chat_date_today">Today</string>
+    <string name="live_chat_date_yesterday">Yesterday</string>
+    <string name="live_chat_jump_latest_desc">Jump to latest message</string>
+    <string name="live_chat_info_title">Community Guidelines</string>
+    <string name="live_chat_info_body">• Share helpful real-time local rain, storm, fog, or temperature updates.\n• Highlighted gold and blue messages with ADMIN or METEOROLOGIST badges are official updates.\n• Keep the conversation respectful. Admins may remove spam or off-topic posts.\n• Long-press any message to copy or delete your own post.</string>
 
     <!-- Per-User Facebook-Style Access Permissions -->
     <string name="user_perm_section_title">Access &amp; Permission Controls</string>

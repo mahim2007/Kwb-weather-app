@@ -1074,7 +1074,7 @@
                                         android:layout_width="48dp"
                                         android:layout_height="48dp"
                                         android:layout_gravity="center"
-                                        android:alpha="0.72"
+                                        android:alpha="1.0"
                                         android:background="@drawable/bg_dock_icon_squircle"
                                         android:backgroundTint="@color/dock_community_bg"
                                         android:elevation="2dp">
@@ -1094,7 +1094,8 @@
                                         android:layout_height="18dp"
                                         android:layout_gravity="top|end"
                                         android:background="@drawable/bg_lock_badge"
-                                        android:elevation="4dp">
+                                        android:elevation="4dp"
+                                        android:visibility="gone">
 
                                         <ImageView
                                             android:layout_width="10dp"

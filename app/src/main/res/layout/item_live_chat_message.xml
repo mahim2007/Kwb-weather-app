@@ -1,30 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingVertical="5dp">
+    android:paddingTop="8dp"
+    android:paddingBottom="2dp">
 
-    <!-- Incoming Message (Community User OR Highlighted Admin/Meteorologist) -->
+    <!-- Incoming Message (Community User OR Highlighted Official Admin/Meteorologist) -->
     <LinearLayout
         android:id="@+id/layout_other_msg"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="top"
         android:orientation="horizontal"
-        android:paddingEnd="32dp">
+        android:paddingEnd="36dp">
 
-        <TextView
-            android:id="@+id/tv_other_avatar"
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:layout_marginTop="2dp"
-            android:background="@drawable/bg_dock_icon_circle"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:text="KR"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+        <!-- Avatar container keeps horizontal alignment crisp even when grouped messages hide the avatar -->
+        <FrameLayout
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginTop="2dp">
+
+            <TextView
+                android:id="@+id/tv_other_avatar"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_dock_icon_circle"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:text="KR"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -33,62 +41,73 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <!-- Sender Name + Official Admin/Meteorologist Tag + Time -->
+            <!-- Sender Name + Official Verified Tag + Compact Location/Time Meta (collapsed when grouped) -->
             <LinearLayout
+                android:id="@+id/layout_other_header"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginBottom="4dp"
+                android:orientation="vertical">
 
-                <TextView
-                    android:id="@+id/tv_other_name"
+                <LinearLayout
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_other_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/md_on_surface"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_other_role_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_badge_pill"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.02"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="2dp"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tv_other_time"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="7dp"
+                        android:textColor="@color/md_on_surface_variant"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_other_location"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="@color/md_on_surface"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_other_role_badge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_badge_pill"
-                    android:includeFontPadding="false"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2dp"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tv_other_time"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="7dp"
                     android:textColor="@color/md_on_surface_variant"
-                    android:textSize="11sp" />
+                    android:textSize="10.5sp"
+                    android:visibility="gone" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/tv_other_location"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="@color/md_on_surface_variant"
-                android:textSize="10.5sp"
-                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/box_other_bubble"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
                 android:background="@drawable/bg_live_chat_bubble_other"
+                android:clickable="true"
+                android:elevation="0.5dp"
+                android:focusable="true"
                 android:orientation="vertical"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="10dp">
@@ -97,26 +116,28 @@
                     android:id="@+id/tv_other_text"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:lineSpacingExtra="2dp"
+                    android:lineSpacingExtra="2.5dp"
                     android:textColor="@color/md_on_surface"
                     android:textSize="14.5sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Own Message (Right-Aligned Deep Emerald Bubble, + Official Admin Tag if Admin) -->
+    <!-- Own Message (Right-Aligned Deep Emerald Bubble + Official Tag when Admin/Meteorologist) -->
     <LinearLayout
         android:id="@+id/layout_mine_msg"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="end"
         android:orientation="vertical"
-        android:paddingStart="48dp"
+        android:paddingStart="52dp"
         android:visibility="gone">
 
         <LinearLayout
+            android:id="@+id/layout_mine_header"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -127,9 +148,10 @@
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_badge_pill"
                 android:includeFontPadding="false"
+                android:letterSpacing="0.02"
                 android:paddingHorizontal="7dp"
                 android:paddingVertical="2dp"
-                android:textSize="10sp"
+                android:textSize="9.5sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
 
@@ -145,8 +167,10 @@
             android:id="@+id/box_mine_bubble"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
             android:background="@drawable/bg_live_chat_bubble_mine"
+            android:clickable="true"
+            android:elevation="0.5dp"
+            android:focusable="true"
             android:orientation="vertical"
             android:paddingHorizontal="14dp"
             android:paddingVertical="10dp">
@@ -155,7 +179,7 @@
                 android:id="@+id/tv_mine_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:lineSpacingExtra="2dp"
+                android:lineSpacingExtra="2.5dp"
                 android:textColor="@android:color/white"
                 android:textSize="14.5sp" />
         </LinearLayout>

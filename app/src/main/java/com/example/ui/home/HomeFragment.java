@@ -193,13 +193,8 @@ public class HomeFragment extends Fragment {
             }
             startActivity(new Intent(requireContext(), AgricultureActivity.class));
         });
-        binding.cardHubCommunity.setOnClickListener(v -> {
-            if (CloudLiveConfigManager.getCurrentConfig(requireContext()).communityReportsEnabled) {
-                startActivity(new Intent(requireContext(), CommunityReportsActivity.class));
-            } else {
-                showFeatureUnderDevelopmentDialog(getString(R.string.feature_community));
-            }
-        });
+        binding.cardHubCommunity.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), com.example.ui.ai.LiveWeatherChatActivity.class)));
         binding.cardHubTravel.setOnClickListener(v -> startActivity(new Intent(requireContext(), TravelWeatherActivity.class)));
         binding.cardHubSeedNursery.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SeedNurseryActivity.class)));
@@ -313,9 +308,9 @@ public class HomeFragment extends Fragment {
             binding.cardCloudLiveBanner.setVisibility(View.GONE);
         }
 
-        // 3. Dynamic Beta Feature Unlocks (Community & Seed Nursery)
-        binding.badgeCommunityLock.setVisibility(cfg.communityReportsEnabled ? View.GONE : View.VISIBLE);
-        binding.flCommunityIconBox.setAlpha(cfg.communityReportsEnabled ? 1.0f : 0.72f);
+        // 3. Community Live Chat & Seed Nursery are always unlocked
+        binding.badgeCommunityLock.setVisibility(View.GONE);
+        binding.flCommunityIconBox.setAlpha(1.0f);
 
         binding.badgeSeedLock.setVisibility(View.GONE);
         binding.flSeedIconBox.setAlpha(1.0f);

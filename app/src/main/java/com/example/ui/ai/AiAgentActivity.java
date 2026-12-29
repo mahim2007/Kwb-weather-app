@@ -205,8 +205,6 @@ public class AiAgentActivity extends AppCompatActivity {
 
         binding.btnAiGoogleSignin.setOnClickListener(v -> triggerGoogleSignIn(false));
         binding.btnSwitchAccount.setOnClickListener(v -> triggerGoogleSignIn(true));
-        binding.btnOpenLiveChat.setOnClickListener(v ->
-                startActivity(new Intent(this, LiveWeatherChatActivity.class)));
     }
 
     private void syncCloudQuota(boolean showToast) {

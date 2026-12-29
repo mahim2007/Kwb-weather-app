@@ -104,76 +104,36 @@
                 app:tint="@color/md_on_surface_variant" />
         </LinearLayout>
 
-        <!-- Full-Width Live Location & Weather Context Strip + Compact Live Community Chat Pill -->
+        <!-- Full-Width Live Location & Weather Context Strip -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="14dp"
             android:layout_marginBottom="9dp"
+            android:background="@drawable/bg_ai_quota_chip"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="11dp"
+            android:paddingVertical="7dp">
 
-            <LinearLayout
+            <ImageView
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:contentDescription="@string/ai_brand_short"
+                android:src="@drawable/ic_ai_spark"
+                app:tint="@color/md_primary" />
+
+            <TextView
+                android:id="@+id/tv_live_context"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_ai_quota_chip"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="11dp"
-                android:paddingVertical="7dp">
-
-                <ImageView
-                    android:layout_width="13dp"
-                    android:layout_height="13dp"
-                    android:contentDescription="@string/ai_brand_short"
-                    android:src="@drawable/ic_ai_spark"
-                    app:tint="@color/md_primary" />
-
-                <TextView
-                    android:id="@+id/tv_live_context"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="7dp"
-                    android:layout_weight="1"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:textColor="@color/md_on_surface_variant"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/btn_open_live_chat"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_live_chat_pill"
-                android:clickable="true"
-                android:contentDescription="@string/live_chat_btn_label"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="36dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="11dp"
-                android:paddingVertical="7dp">
-
-                <View
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:background="@drawable/bg_live_dot_green" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:text="@string/live_chat_btn_label"
-                    android:textColor="@color/agri_green"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/md_on_surface_variant"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 

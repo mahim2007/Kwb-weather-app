@@ -4,24 +4,27 @@
     android:id="@+id/root_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/md_background"
+    android:background="@color/chat_canvas_bg"
     android:orientation="vertical">
 
-    <!-- Clean Panchagarh-Express-Style Live Community Header -->
+    <!-- Minimal Airy Community Header (receives top status bar inset smoothly) -->
     <LinearLayout
+        android:id="@+id/header_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/md_surface"
+        android:background="@color/chat_header_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="10dp">
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
 
         <ImageButton
             android:id="@+id/btn_back"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_ai_prompt_card"
+            android:background="@drawable/bg_chat_header_btn"
             android:contentDescription="@string/ai_back_desc"
             android:padding="13dp"
             android:scaleType="centerInside"
@@ -46,10 +49,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
+                    android:letterSpacing="-0.01"
                     android:maxLines="1"
                     android:text="@string/live_chat_title"
                     android:textColor="@color/md_on_surface"
-                    android:textSize="17sp"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
@@ -60,9 +64,10 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingHorizontal="7dp"
-                    android:paddingVertical="2dp">
+                    android:paddingVertical="2.5dp">
 
                     <View
+                        android:id="@+id/view_live_dot"
                         android:layout_width="6dp"
                         android:layout_height="6dp"
                         android:background="@drawable/bg_live_dot_green" />
@@ -72,18 +77,19 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
                         android:includeFontPadding="false"
+                        android:letterSpacing="0.04"
                         android:text="@string/live_chat_live_pill"
                         android:textColor="@color/agri_green"
-                        android:textSize="10sp"
+                        android:textSize="9.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Overlapping Pastel Initials Avatars + Participant Count -->
+            <!-- Overlapping Ringed Pastel Avatars + Active Participant Count -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="3dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -98,13 +104,10 @@
                         android:id="@+id/tv_stack_avatar_1"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
-                        android:background="@drawable/bg_dock_icon_circle"
-                        android:backgroundTint="#DBEAFE"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="KW"
-                        android:textColor="#1E3A8A"
-                        android:textSize="9sp"
+                        android:textSize="8.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -112,13 +115,10 @@
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginStart="-6dp"
-                        android:background="@drawable/bg_dock_icon_circle"
-                        android:backgroundTint="#DCFCE7"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="BD"
-                        android:textColor="#166534"
-                        android:textSize="9sp"
+                        android:textSize="8.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -126,13 +126,10 @@
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginStart="-6dp"
-                        android:background="@drawable/bg_dock_icon_circle"
-                        android:backgroundTint="#FCE7F3"
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="AI"
-                        android:textColor="#9D174D"
-                        android:textSize="9sp"
+                        android:textSize="8.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -144,8 +141,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/md_on_surface_variant"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -153,21 +149,20 @@
             android:id="@+id/btn_chat_info"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_dock_icon_circle"
-            android:backgroundTint="@color/agri_green_container"
+            android:background="@drawable/bg_chat_header_btn"
             android:contentDescription="@string/live_chat_info_desc"
             android:padding="13dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_info"
-            app:tint="@color/agri_green" />
+            app:tint="@color/md_on_surface_variant" />
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/md_outline_variant" />
+        android:background="@color/chat_header_divider" />
 
-    <!-- Messages Feed + Loading / Empty State -->
+    <!-- Messages Feed + Floating Jump-to-Latest Button + Loading / Empty State -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -178,9 +173,10 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
+            android:overScrollMode="ifContentScrolls"
             android:paddingHorizontal="14dp"
-            android:paddingTop="12dp"
-            android:paddingBottom="12dp" />
+            android:paddingTop="8dp"
+            android:paddingBottom="14dp" />
 
         <LinearLayout
             android:id="@+id/layout_empty_state"
@@ -189,18 +185,18 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingHorizontal="28dp"
+            android:paddingHorizontal="36dp"
             android:visibility="gone">
 
             <FrameLayout
-                android:layout_width="60dp"
-                android:layout_height="60dp"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
                 android:background="@drawable/bg_dock_icon_circle"
                 android:backgroundTint="@color/agri_green_container">
 
                 <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="center"
                     android:contentDescription="@string/live_chat_title"
                     android:src="@drawable/ic_community"
@@ -210,11 +206,12 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:gravity="center"
+                android:letterSpacing="-0.01"
                 android:text="@string/live_chat_empty_title"
                 android:textColor="@color/md_on_surface"
-                android:textSize="16sp"
+                android:textSize="16.5sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -222,104 +219,162 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:gravity="center"
-                android:lineSpacingExtra="2dp"
+                android:lineSpacingExtra="3dp"
                 android:text="@string/live_chat_empty_desc"
                 android:textColor="@color/md_on_surface_variant"
-                android:textSize="13sp" />
+                android:textSize="13.5sp" />
         </LinearLayout>
 
         <ProgressBar
             android:id="@+id/progress_loading"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:layout_gravity="center"
+            android:indeterminateTint="@color/chat_send_active_bg"
             android:visibility="visible" />
-    </FrameLayout>
 
-    <!-- Sign-in prompt if signed out -->
-    <LinearLayout
-        android:id="@+id/layout_signin_banner"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="14dp"
-        android:layout_marginBottom="8dp"
-        android:background="@drawable/bg_ai_prompt_card"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="10dp"
-            android:layout_weight="1"
-            android:text="@string/live_chat_signin_required"
-            android:textColor="@color/md_on_surface"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_signin_chat"
-            android:layout_width="wrap_content"
-            android:layout_height="48dp"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:paddingHorizontal="14dp"
-            android:text="@string/ai_signin_gate_btn"
-            android:textSize="12sp"
-            app:cornerRadius="20dp" />
-    </LinearLayout>
-
-    <!-- Floating Rounded Pill Input Bar + Circular Up-Arrow Send Button -->
-    <LinearLayout
-        android:id="@+id/layout_composer"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="14dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_live_chat_input_bar"
-        android:elevation="2dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="6dp"
-        android:paddingBottom="6dp">
-
-        <EditText
-            android:id="@+id/et_live_message"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="@null"
-            android:gravity="center_vertical"
-            android:hint="@string/live_chat_input_hint"
-            android:imeOptions="actionSend"
-            android:importantForAutofill="no"
-            android:inputType="textMultiLine|textCapSentences"
-            android:maxLength="400"
-            android:maxLines="4"
-            android:minHeight="44dp"
-            android:paddingVertical="8dp"
-            android:textColor="@color/md_on_surface"
-            android:textColorHint="@color/md_on_surface_variant"
-            android:textSize="15sp" />
-
+        <!-- Floating Jump-to-Latest Button (48dp touch target) -->
         <ImageButton
-            android:id="@+id/btn_send_live"
+            android:id="@+id/btn_jump_latest"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/bg_dock_icon_circle"
-            android:backgroundTint="#0F6A43"
-            android:contentDescription="@string/live_chat_send_desc"
-            android:padding="12dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_chat_jump_btn"
+            android:contentDescription="@string/live_chat_jump_latest_desc"
+            android:elevation="4dp"
+            android:padding="13dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_arrow_upward"
-            app:tint="@android:color/white" />
+            android:src="@drawable/ic_arrow_downward"
+            android:visibility="gone"
+            app:tint="@color/md_on_surface" />
+    </FrameLayout>
+
+    <!-- Bottom Composer Dock (receives IME + Navigation Bar bottom inset smoothly) -->
+    <LinearLayout
+        android:id="@+id/bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/chat_canvas_bg"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="12dp">
+
+        <!-- Sign-in prompt if signed out -->
+        <LinearLayout
+            android:id="@+id/layout_signin_banner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_live_chat_input_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:text="@string/live_chat_signin_required"
+                android:textColor="@color/md_on_surface"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_signin_chat"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="16dp"
+                android:text="@string/ai_signin_gate_btn"
+                android:textSize="12.5sp"
+                app:backgroundTint="@color/chat_send_active_bg"
+                app:cornerRadius="24dp" />
+        </LinearLayout>
+
+        <!-- Subtle character counter (appears only near 400-char limit) -->
+        <TextView
+            android:id="@+id/tv_char_counter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="4dp"
+            android:textColor="@color/md_on_surface_variant"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <!-- Floating Rounded Pill Composer + Animated Up-Arrow Send Button -->
+        <LinearLayout
+            android:id="@+id/layout_composer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_live_chat_input_bar"
+            android:elevation="2dp"
+            android:gravity="bottom"
+            android:orientation="horizontal"
+            android:paddingStart="18dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="5dp"
+            android:paddingBottom="5dp">
+
+            <EditText
+                android:id="@+id/et_live_message"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:background="@null"
+                android:gravity="center_vertical"
+                android:hint="@string/live_chat_input_hint"
+                android:imeOptions="actionSend"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:lineSpacingExtra="2dp"
+                android:maxLength="400"
+                android:maxLines="4"
+                android:minHeight="48dp"
+                android:paddingVertical="10dp"
+                android:textColor="@color/md_on_surface"
+                android:textColorHint="@color/md_on_surface_variant"
+                android:textSize="15sp" />
+
+            <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="6dp">
+
+                <ImageButton
+                    android:id="@+id/btn_send_live"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_dock_icon_circle"
+                    android:backgroundTint="@color/chat_send_inactive_bg"
+                    android:contentDescription="@string/live_chat_send_desc"
+                    android:padding="13dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_arrow_upward"
+                    app:tint="@color/chat_send_inactive_fg" />
+
+                <ProgressBar
+                    android:id="@+id/progress_sending"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="@android:color/white"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

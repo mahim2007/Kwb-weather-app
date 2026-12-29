@@ -172,4 +172,29 @@
     <color name="store_stockout_btn_bg">#DC2626</color>
     <color name="store_stockout_btn_stroke">#B91C1C</color>
     <color name="store_stockout_btn_text">#FFFFFF</color>
+
+    <!-- Community Live Chat Minimal Palette (Light) -->
+    <color name="chat_canvas_bg">#F3F7F4</color>
+    <color name="chat_header_bg">#FFFFFF</color>
+    <color name="chat_header_divider">#E6EFE9</color>
+    <color name="chat_header_btn_bg">#F7FAF8</color>
+    <color name="chat_header_btn_stroke">#E2ECE5</color>
+    <color name="chat_bubble_other_bg">#FFFFFF</color>
+    <color name="chat_bubble_other_stroke">#E4ECE7</color>
+    <color name="chat_bubble_mine_bg">#0E6B44</color>
+    <color name="chat_bubble_admin_bg">#FFFBEB</color>
+    <color name="chat_bubble_admin_stroke">#F59E0B</color>
+    <color name="chat_bubble_admin_text">#78350F</color>
+    <color name="chat_bubble_met_bg">#EFF6FF</color>
+    <color name="chat_bubble_met_stroke">#0284C7</color>
+    <color name="chat_bubble_met_text">#0C4A6E</color>
+    <color name="chat_composer_bg">#FFFFFF</color>
+    <color name="chat_composer_stroke">#DCE7E0</color>
+    <color name="chat_date_chip_bg">#E6EFE9</color>
+    <color name="chat_date_chip_text">#4B6356</color>
+    <color name="chat_send_active_bg">#0E6B44</color>
+    <color name="chat_send_inactive_bg">#D7E2DB</color>
+    <color name="chat_send_inactive_fg">#6B8073</color>
+    <color name="chat_jump_bg">#FFFFFF</color>
+    <color name="chat_jump_stroke">#D5E2DA</color>
 </resources>

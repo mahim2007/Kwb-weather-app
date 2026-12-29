@@ -1,7 +1,13 @@
 package com.example.ui.ai;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -14,11 +20,13 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -36,21 +44,26 @@ import com.google.firebase.firestore.ListenerRegistration;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * Real-time Community Weather Live Chat inside Kaktarua AI.
- * - Both regular users and Admins/Meteorologists can share live weather updates.
- * - Admin / Super Admin / Meteorologist messages are prominently highlighted with verified tags.
- * - Backed by Firestore (/live_chat_messages) with server-side anti-spoofing rules.
+ * Real-time Community Live Chat for Kaktarua WeatherBird.
+ * - Clean, minimal, distraction-free messaging experience for weather updates across Bangladesh.
+ * - Consecutive sender grouping, smart Today/Yesterday date chips, and DiffUtil-backed updates.
+ * - Official Admin / Super Admin / Meteorologist posts carry verified server-enforced tags.
  */
 public class LiveWeatherChatActivity extends AppCompatActivity {
 
     private static final int CHAT_HISTORY_LIMIT = 80;
+    private static final int MAX_MESSAGE_LENGTH = 400;
+    private static final int COUNTER_REVEAL_THRESHOLD = 300;
+    private static final long GROUP_WINDOW_MS = 5 * 60 * 1000L;
 
     private static final int[] AVATAR_BG_COLORS = {
             Color.parseColor("#DBEAFE"),
@@ -77,13 +90,16 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
     private FirestoreRepository firestore;
     private LiveChatAdapter adapter;
     private ListenerRegistration chatRegistration;
+    private ObjectAnimator liveDotPulse;
 
-    private final List<CloudModels.LiveChatMessage> messages = new ArrayList<>();
+    private final List<CloudModels.LiveChatMessage> rawMessages = new ArrayList<>();
     private String currentUserRole = "USER";
     private String currentUserId = "";
     private boolean isBn = true;
     private boolean sending = false;
     private boolean initialLoadDone = false;
+    private boolean jumpButtonVisible = false;
+    private boolean lastSendActiveState = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,11 +108,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         binding = ActivityLiveWeatherChatBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout, (v, insets) -> {
-            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-            v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
-            return insets;
-        });
+        applyEdgeToEdgeInsets();
 
         prefs = new PreferencesManager(this);
         isBn = prefs.isBengali();
@@ -105,21 +117,73 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         binding.btnBack.setOnClickListener(v -> finish());
         binding.btnChatInfo.setOnClickListener(v -> showGuidelinesDialog());
         binding.btnSigninChat.setOnClickListener(v -> signInForChat());
+        binding.btnJumpLatest.setOnClickListener(v -> scrollToLatest(true));
 
         LinearLayoutManager lm = new LinearLayoutManager(this);
         lm.setStackFromEnd(true);
         binding.rvLiveChat.setLayoutManager(lm);
-        adapter = new LiveChatAdapter(messages, isBn, this::onMessageLongPressed);
+        binding.rvLiveChat.setItemAnimator(null); // Crisp, zero-jitter live updates
+        adapter = new LiveChatAdapter(isBn, this::onMessageLongPressed);
         binding.rvLiveChat.setAdapter(adapter);
+        binding.rvLiveChat.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
+                updateJumpToLatestVisibility();
+            }
+        });
 
+        startLiveDotPulse();
         setupComposer();
         refreshAuthStateAndAttachListener();
     }
 
     @Override
     protected void onDestroy() {
+        if (liveDotPulse != null) {
+            liveDotPulse.cancel();
+            liveDotPulse = null;
+        }
         detachChatListener();
         super.onDestroy();
+    }
+
+    private void applyEdgeToEdgeInsets() {
+        final int headerTopBase = binding.headerBar.getPaddingTop();
+        final int headerStartBase = binding.headerBar.getPaddingStart();
+        final int headerEndBase = binding.headerBar.getPaddingEnd();
+        final int headerBottomBase = binding.headerBar.getPaddingBottom();
+
+        final int bottomTopBase = binding.bottomBar.getPaddingTop();
+        final int bottomStartBase = binding.bottomBar.getPaddingStart();
+        final int bottomEndBase = binding.bottomBar.getPaddingEnd();
+        final int bottomBottomBase = binding.bottomBar.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootLayout, (v, insets) -> {
+            Insets statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars());
+            Insets navAndIme = insets.getInsets(WindowInsetsCompat.Type.navigationBars() | WindowInsetsCompat.Type.ime());
+
+            binding.headerBar.setPaddingRelative(
+                    headerStartBase + statusBars.left,
+                    headerTopBase + statusBars.top,
+                    headerEndBase + statusBars.right,
+                    headerBottomBase
+            );
+            binding.bottomBar.setPaddingRelative(
+                    bottomStartBase + navAndIme.left,
+                    bottomTopBase,
+                    bottomEndBase + navAndIme.right,
+                    bottomBottomBase + navAndIme.bottom
+            );
+            return insets;
+        });
+    }
+
+    private void startLiveDotPulse() {
+        liveDotPulse = ObjectAnimator.ofFloat(binding.viewLiveDot, View.ALPHA, 1f, 0.35f);
+        liveDotPulse.setDuration(950);
+        liveDotPulse.setRepeatMode(ValueAnimator.REVERSE);
+        liveDotPulse.setRepeatCount(ValueAnimator.INFINITE);
+        liveDotPulse.start();
     }
 
     private void setupComposer() {
@@ -134,20 +198,52 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         binding.etLiveMessage.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                updateSendButtonAppearance();
+                updateComposerState();
             }
             @Override public void afterTextChanged(Editable s) {}
         });
-        updateSendButtonAppearance();
+        updateComposerState();
     }
 
-    private void updateSendButtonAppearance() {
+    private void updateComposerState() {
         if (binding == null) return;
-        String txt = binding.etLiveMessage.getText() != null
-                ? binding.etLiveMessage.getText().toString().trim() : "";
-        boolean canSend = firestore.isSignedIn() && !sending && !txt.isEmpty();
+        String raw = binding.etLiveMessage.getText() != null
+                ? binding.etLiveMessage.getText().toString() : "";
+        String trimmed = raw.trim();
+        int len = raw.length();
+
+        if (len >= COUNTER_REVEAL_THRESHOLD) {
+            String counterText = len + "/" + MAX_MESSAGE_LENGTH;
+            binding.tvCharCounter.setText(isBn ? toBanglaDigits(counterText) : counterText);
+            binding.tvCharCounter.setTextColor(ContextCompat.getColor(this,
+                    len >= MAX_MESSAGE_LENGTH - 20 ? R.color.severity_warning_text : R.color.md_on_surface_variant));
+            binding.tvCharCounter.setVisibility(View.VISIBLE);
+        } else {
+            binding.tvCharCounter.setVisibility(View.GONE);
+        }
+
+        boolean canSend = firestore.isSignedIn() && !sending && !trimmed.isEmpty();
         binding.btnSendLive.setEnabled(!sending);
-        binding.btnSendLive.setAlpha(canSend ? 1f : 0.45f);
+        binding.progressSending.setVisibility(sending ? View.VISIBLE : View.GONE);
+        binding.btnSendLive.setImageDrawable(sending ? null : ContextCompat.getDrawable(this, R.drawable.ic_arrow_upward));
+
+        int bgColor = ContextCompat.getColor(this,
+                (canSend || sending) ? R.color.chat_send_active_bg : R.color.chat_send_inactive_bg);
+        int fgColor = (canSend || sending)
+                ? Color.WHITE
+                : ContextCompat.getColor(this, R.color.chat_send_inactive_fg);
+
+        binding.btnSendLive.setBackgroundTintList(ColorStateList.valueOf(bgColor));
+        binding.btnSendLive.setImageTintList(ColorStateList.valueOf(fgColor));
+
+        if (canSend != lastSendActiveState) {
+            lastSendActiveState = canSend;
+            if (canSend) {
+                binding.btnSendLive.animate().scaleX(1.06f).scaleY(1.06f).setDuration(90)
+                        .withEndAction(() -> binding.btnSendLive.animate().scaleX(1f).scaleY(1f).setDuration(90).start())
+                        .start();
+            }
+        }
     }
 
     private void refreshAuthStateAndAttachListener() {
@@ -158,7 +254,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
 
         binding.layoutSigninBanner.setVisibility(signedIn ? View.GONE : View.VISIBLE);
         binding.etLiveMessage.setEnabled(signedIn);
-        updateSendButtonAppearance();
+        updateComposerState();
 
         if (!signedIn) {
             binding.progressLoading.setVisibility(View.GONE);
@@ -167,7 +263,6 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
             return;
         }
 
-        // Fetch verified user role so Admin / Super Admin / Meteorologist posts carry official tags
         firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
             @Override
             public void onSuccess(String role) {
@@ -187,7 +282,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
 
     private void attachChatListener() {
         detachChatListener();
-        binding.progressLoading.setVisibility(messages.isEmpty() ? View.VISIBLE : View.GONE);
+        binding.progressLoading.setVisibility(rawMessages.isEmpty() ? View.VISIBLE : View.GONE);
         chatRegistration = firestore.observeLiveChatMessages(CHAT_HISTORY_LIMIT,
                 new FirestoreRepository.Callback<List<CloudModels.LiveChatMessage>>() {
                     @Override
@@ -196,17 +291,21 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                         binding.progressLoading.setVisibility(View.GONE);
 
                         boolean shouldAutoScroll = !initialLoadDone || isNearBottom();
-                        int prevCount = messages.size();
-                        messages.clear();
+                        int prevCount = rawMessages.size();
+                        rawMessages.clear();
                         if (list != null) {
-                            messages.addAll(list);
+                            rawMessages.addAll(list);
                         }
-                        adapter.notifyDataSetChanged();
-                        binding.layoutEmptyState.setVisibility(messages.isEmpty() ? View.VISIBLE : View.GONE);
+
+                        List<ChatRow> displayRows = buildDisplayRows(rawMessages);
+                        adapter.submitRows(displayRows);
+                        binding.layoutEmptyState.setVisibility(rawMessages.isEmpty() ? View.VISIBLE : View.GONE);
                         updateHeaderParticipants();
 
-                        if (!messages.isEmpty() && (shouldAutoScroll || messages.size() > prevCount)) {
-                            binding.rvLiveChat.scrollToPosition(messages.size() - 1);
+                        if (!displayRows.isEmpty() && (shouldAutoScroll || rawMessages.size() > prevCount)) {
+                            scrollToLatest(false);
+                        } else {
+                            updateJumpToLatestVisibility();
                         }
                         initialLoadDone = true;
                     }
@@ -215,7 +314,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                     public void onError(String message) {
                         if (isFinishing() || isDestroyed()) return;
                         binding.progressLoading.setVisibility(View.GONE);
-                        binding.layoutEmptyState.setVisibility(messages.isEmpty() ? View.VISIBLE : View.GONE);
+                        binding.layoutEmptyState.setVisibility(rawMessages.isEmpty() ? View.VISIBLE : View.GONE);
                         Toast.makeText(LiveWeatherChatActivity.this, message, Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -228,44 +327,159 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         }
     }
 
+    private List<ChatRow> buildDisplayRows(@NonNull List<CloudModels.LiveChatMessage> source) {
+        List<ChatRow> rows = new ArrayList<>();
+        if (source.isEmpty()) return rows;
+
+        SimpleDateFormat dayKeyFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        SimpleDateFormat dateChipFmt = new SimpleDateFormat("d MMM", Locale.US);
+        Calendar nowCal = Calendar.getInstance();
+        String todayKey = dayKeyFmt.format(nowCal.getTime());
+        nowCal.add(Calendar.DAY_OF_YEAR, -1);
+        String yesterdayKey = dayKeyFmt.format(nowCal.getTime());
+
+        String lastDayKey = null;
+        CloudModels.LiveChatMessage prevMsg = null;
+
+        for (CloudModels.LiveChatMessage msg : source) {
+            if (msg == null) continue;
+            Date createdDate = msg.createdAt != null ? msg.createdAt.toDate() : new Date();
+            String dayKey = dayKeyFmt.format(createdDate);
+
+            if (!dayKey.equals(lastDayKey)) {
+                String chipLabel;
+                if (dayKey.equals(todayKey)) {
+                    chipLabel = getString(R.string.live_chat_date_today);
+                } else if (dayKey.equals(yesterdayKey)) {
+                    chipLabel = getString(R.string.live_chat_date_yesterday);
+                } else {
+                    String formatted = dateChipFmt.format(createdDate);
+                    chipLabel = isBn ? toBanglaDigits(formatted) : formatted;
+                }
+                rows.add(ChatRow.dateHeader(dayKey, chipLabel));
+                lastDayKey = dayKey;
+                prevMsg = null;
+            }
+
+            boolean grouped = false;
+            if (prevMsg != null) {
+                boolean sameSender = !safeStr(prevMsg.userId).isEmpty()
+                        && safeStr(prevMsg.userId).equals(safeStr(msg.userId));
+                boolean sameRole = safeStr(prevMsg.senderRole).equals(safeStr(msg.senderRole));
+                long prevTime = prevMsg.createdAt != null ? prevMsg.createdAt.toDate().getTime() : 0L;
+                long curTime = createdDate.getTime();
+                boolean withinWindow = prevTime > 0 && Math.abs(curTime - prevTime) <= GROUP_WINDOW_MS;
+                grouped = sameSender && sameRole && withinWindow;
+            }
+
+            rows.add(ChatRow.message(msg, grouped));
+            prevMsg = msg;
+        }
+        return rows;
+    }
+
     private boolean isNearBottom() {
         RecyclerView.LayoutManager lm = binding.rvLiveChat.getLayoutManager();
-        if (!(lm instanceof LinearLayoutManager) || messages.isEmpty()) return true;
+        int total = adapter.getItemCount();
+        if (!(lm instanceof LinearLayoutManager) || total == 0) return true;
         int lastVisible = ((LinearLayoutManager) lm).findLastVisibleItemPosition();
-        return lastVisible >= messages.size() - 3;
+        return lastVisible >= total - 3;
+    }
+
+    private void scrollToLatest(boolean smooth) {
+        int count = adapter.getItemCount();
+        if (count <= 0) return;
+        if (smooth) {
+            binding.rvLiveChat.smoothScrollToPosition(count - 1);
+        } else {
+            binding.rvLiveChat.scrollToPosition(count - 1);
+        }
+        setJumpButtonVisible(false);
+    }
+
+    private void updateJumpToLatestVisibility() {
+        boolean shouldShow = adapter.getItemCount() > 6 && !isNearBottom();
+        setJumpButtonVisible(shouldShow);
+    }
+
+    private void setJumpButtonVisible(boolean show) {
+        if (jumpButtonVisible == show) return;
+        jumpButtonVisible = show;
+        binding.btnJumpLatest.animate().cancel();
+        if (show) {
+            binding.btnJumpLatest.setAlpha(0f);
+            binding.btnJumpLatest.setScaleX(0.82f);
+            binding.btnJumpLatest.setScaleY(0.82f);
+            binding.btnJumpLatest.setVisibility(View.VISIBLE);
+            binding.btnJumpLatest.animate()
+                    .alpha(1f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(170)
+                    .start();
+        } else {
+            binding.btnJumpLatest.animate()
+                    .alpha(0f)
+                    .scaleX(0.82f)
+                    .scaleY(0.82f)
+                    .setDuration(140)
+                    .withEndAction(() -> binding.btnJumpLatest.setVisibility(View.GONE))
+                    .start();
+        }
     }
 
     private void updateHeaderParticipants() {
         Set<String> uniqueUsers = new LinkedHashSet<>();
         List<String> initialsList = new ArrayList<>();
-        for (int i = messages.size() - 1; i >= 0; i--) {
-            CloudModels.LiveChatMessage m = messages.get(i);
+        List<Integer> colorIdxList = new ArrayList<>();
+
+        for (int i = rawMessages.size() - 1; i >= 0; i--) {
+            CloudModels.LiveChatMessage m = rawMessages.get(i);
             if (m == null) continue;
             String key = (m.userId != null && !m.userId.isEmpty()) ? m.userId : m.senderName;
             if (key != null && uniqueUsers.add(key)) {
                 initialsList.add(extractInitials(m.senderName));
+                colorIdxList.add(Math.abs(key.hashCode()) % AVATAR_BG_COLORS.length);
             }
         }
         int count = Math.max(uniqueUsers.size(), firestore.isSignedIn() ? 1 : 0);
         String formatted = getString(R.string.live_chat_members_fmt, count);
         binding.tvParticipantCount.setText(isBn ? toBanglaDigits(formatted) : formatted);
 
+        int headerBg = ContextCompat.getColor(this, R.color.chat_header_bg);
+        int ringStrokePx = Math.round(1.5f * getResources().getDisplayMetrics().density);
+
         TextView[] slots = {binding.tvStackAvatar1, binding.tvStackAvatar2, binding.tvStackAvatar3};
         if (initialsList.isEmpty()) {
-            slots[0].setText("KW");
-            slots[1].setText("BD");
-            slots[2].setText("AI");
-            for (TextView s : slots) s.setVisibility(View.VISIBLE);
+            String[] defaults = {"KW", "BD", "AI"};
+            int[] defaultColors = {0, 1, 2};
+            for (int i = 0; i < slots.length; i++) {
+                slots[i].setText(defaults[i]);
+                slots[i].setTextColor(AVATAR_TEXT_COLORS[defaultColors[i]]);
+                slots[i].setBackground(createRingAvatarDrawable(AVATAR_BG_COLORS[defaultColors[i]], headerBg, ringStrokePx));
+                slots[i].setVisibility(View.VISIBLE);
+            }
         } else {
             for (int i = 0; i < slots.length; i++) {
                 if (i < initialsList.size()) {
+                    int idx = colorIdxList.get(i);
                     slots[i].setText(initialsList.get(i));
+                    slots[i].setTextColor(AVATAR_TEXT_COLORS[idx]);
+                    slots[i].setBackground(createRingAvatarDrawable(AVATAR_BG_COLORS[idx], headerBg, ringStrokePx));
                     slots[i].setVisibility(View.VISIBLE);
                 } else {
                     slots[i].setVisibility(View.GONE);
                 }
             }
         }
+    }
+
+    private static GradientDrawable createRingAvatarDrawable(int fillColor, int ringColor, int strokePx) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(fillColor);
+        d.setStroke(strokePx, ringColor);
+        return d;
     }
 
     private void sendMessage() {
@@ -280,7 +494,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         if (text.isEmpty()) return;
 
         sending = true;
-        updateSendButtonAppearance();
+        updateComposerState();
         String activeLoc = prefs.getActiveLocationName();
 
         firestore.sendLiveChatMessage(text, currentUserRole, activeLoc, new FirestoreRepository.Callback<String>() {
@@ -289,28 +503,52 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 sending = false;
                 binding.etLiveMessage.setText("");
-                updateSendButtonAppearance();
-                if (!messages.isEmpty()) {
-                    binding.rvLiveChat.scrollToPosition(messages.size() - 1);
-                }
+                updateComposerState();
+                scrollToLatest(false);
             }
 
             @Override
             public void onError(String message) {
                 if (isFinishing() || isDestroyed()) return;
                 sending = false;
-                updateSendButtonAppearance();
+                updateComposerState();
                 Toast.makeText(LiveWeatherChatActivity.this, message, Toast.LENGTH_SHORT).show();
             }
         });
     }
 
     private void onMessageLongPressed(@NonNull CloudModels.LiveChatMessage msg) {
-        if (msg.id == null || msg.id.isEmpty()) return;
         boolean isMine = !currentUserId.isEmpty() && currentUserId.equals(msg.userId);
         boolean isAdmin = "SUPER_ADMIN".equals(currentUserRole) || "ADMIN".equals(currentUserRole);
-        if (!isMine && !isAdmin) return;
+        boolean canDelete = (isMine || isAdmin) && msg.id != null && !msg.id.isEmpty();
 
+        List<String> actions = new ArrayList<>();
+        actions.add(getString(R.string.live_chat_copy_btn));
+        if (canDelete) {
+            actions.add(getString(R.string.live_chat_delete_btn));
+        }
+
+        new MaterialAlertDialogBuilder(this)
+                .setItems(actions.toArray(new String[0]), (dialog, which) -> {
+                    if (which == 0) {
+                        copyMessageText(msg.text);
+                    } else if (which == 1 && canDelete) {
+                        confirmDeleteMessage(msg);
+                    }
+                })
+                .show();
+    }
+
+    private void copyMessageText(@Nullable String text) {
+        if (text == null || text.trim().isEmpty()) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("Kaktarua Community", text.trim()));
+            Toast.makeText(this, R.string.live_chat_copied_toast, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void confirmDeleteMessage(@NonNull CloudModels.LiveChatMessage msg) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.live_chat_delete_title)
                 .setMessage(R.string.live_chat_delete_msg)
@@ -368,7 +606,11 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         });
     }
 
-    private static String extractInitials(String name) {
+    private static String safeStr(@Nullable String s) {
+        return s != null ? s : "";
+    }
+
+    private static String extractInitials(@Nullable String name) {
         if (name == null || name.trim().isEmpty()) return "U";
         String trimmed = name.trim();
         String[] parts = trimmed.split("\\s+");
@@ -400,49 +642,141 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
     }
 
     // =========================================================================
-    // LIVE CHAT ADAPTER
+    // DISPLAY ROW MODEL & DIFFUTIL ADAPTER
     // =========================================================================
+
+    private static final class ChatRow {
+        static final int TYPE_DATE_HEADER = 0;
+        static final int TYPE_MESSAGE = 1;
+
+        final int type;
+        final String stableId;
+        final String dateLabel;
+        final CloudModels.LiveChatMessage message;
+        final boolean groupedWithPrev;
+
+        private ChatRow(int type, String stableId, String dateLabel,
+                        CloudModels.LiveChatMessage message, boolean groupedWithPrev) {
+            this.type = type;
+            this.stableId = stableId;
+            this.dateLabel = dateLabel;
+            this.message = message;
+            this.groupedWithPrev = groupedWithPrev;
+        }
+
+        static ChatRow dateHeader(String dayKey, String label) {
+            return new ChatRow(TYPE_DATE_HEADER, "date_" + dayKey, label, null, false);
+        }
+
+        static ChatRow message(CloudModels.LiveChatMessage msg, boolean groupedWithPrev) {
+            String key = (msg.id != null && !msg.id.isEmpty())
+                    ? msg.id
+                    : (safeStr(msg.userId) + "_" + (msg.createdAt != null ? msg.createdAt.toDate().getTime() : 0L));
+            return new ChatRow(TYPE_MESSAGE, "msg_" + key, null, msg, groupedWithPrev);
+        }
+    }
 
     private interface LongPressListener {
         void onLongPress(@NonNull CloudModels.LiveChatMessage msg);
     }
 
-    private static class LiveChatAdapter extends RecyclerView.Adapter<LiveChatAdapter.VH> {
-        private final List<CloudModels.LiveChatMessage> items;
+    private static final class LiveChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        private final List<ChatRow> rows = new ArrayList<>();
         private final boolean isBn;
         private final LongPressListener longPressListener;
         private final SimpleDateFormat timeFmt = new SimpleDateFormat("h:mm a", Locale.US);
         private String currentUserId = "";
         private boolean canModerate = false;
 
-        LiveChatAdapter(List<CloudModels.LiveChatMessage> items,
-                        boolean isBn,
-                        LongPressListener longPressListener) {
-            this.items = items;
+        LiveChatAdapter(boolean isBn, LongPressListener longPressListener) {
             this.isBn = isBn;
             this.longPressListener = longPressListener;
         }
 
         void setCurrentUserId(String uid) {
-            this.currentUserId = uid != null ? uid : "";
-            notifyDataSetChanged();
+            String next = uid != null ? uid : "";
+            if (!next.equals(this.currentUserId)) {
+                this.currentUserId = next;
+                notifyDataSetChanged();
+            }
         }
 
         void setCanModerate(boolean canModerate) {
             this.canModerate = canModerate;
         }
 
-        @NonNull
-        @Override
-        public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View v = LayoutInflater.from(parent.getContext())
-                    .inflate(R.layout.item_live_chat_message, parent, false);
-            return new VH(v);
+        void submitRows(@NonNull List<ChatRow> newRows) {
+            DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                @Override
+                public int getOldListSize() {
+                    return rows.size();
+                }
+
+                @Override
+                public int getNewListSize() {
+                    return newRows.size();
+                }
+
+                @Override
+                public boolean areItemsTheSame(int oldPos, int newPos) {
+                    return Objects.equals(rows.get(oldPos).stableId, newRows.get(newPos).stableId);
+                }
+
+                @Override
+                public boolean areContentsTheSame(int oldPos, int newPos) {
+                    ChatRow a = rows.get(oldPos);
+                    ChatRow b = newRows.get(newPos);
+                    if (a.type != b.type || a.groupedWithPrev != b.groupedWithPrev) return false;
+                    if (a.type == ChatRow.TYPE_DATE_HEADER) {
+                        return Objects.equals(a.dateLabel, b.dateLabel);
+                    }
+                    return a.message != null && b.message != null
+                            && Objects.equals(a.message.text, b.message.text)
+                            && Objects.equals(a.message.senderName, b.message.senderName)
+                            && Objects.equals(a.message.senderRole, b.message.senderRole)
+                            && Objects.equals(a.message.locationName, b.message.locationName);
+                }
+            });
+            rows.clear();
+            rows.addAll(newRows);
+            diff.dispatchUpdatesTo(this);
         }
 
         @Override
-        public void onBindViewHolder(@NonNull VH h, int position) {
-            CloudModels.LiveChatMessage m = items.get(position);
+        public int getItemViewType(int position) {
+            return rows.get(position).type;
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+            if (viewType == ChatRow.TYPE_DATE_HEADER) {
+                return new DateVH(inflater.inflate(R.layout.item_live_chat_date_header, parent, false));
+            }
+            return new MessageVH(inflater.inflate(R.layout.item_live_chat_message, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            ChatRow row = rows.get(position);
+            if (holder instanceof DateVH) {
+                ((DateVH) holder).tvDate.setText(row.dateLabel);
+                return;
+            }
+            bindMessage((MessageVH) holder, row);
+        }
+
+        private void bindMessage(@NonNull MessageVH h, @NonNull ChatRow row) {
+            CloudModels.LiveChatMessage m = row.message;
+            if (m == null) return;
+
+            Context ctx = h.itemView.getContext();
+            float density = ctx.getResources().getDisplayMetrics().density;
+            int topPad = Math.round((row.groupedWithPrev ? 2f : 9f) * density);
+            int bottomPad = Math.round(2f * density);
+            h.itemRoot.setPadding(0, topPad, 0, bottomPad);
+
             boolean isMine = !currentUserId.isEmpty() && currentUserId.equals(m.userId);
             String role = m.senderRole != null ? m.senderRole : "USER";
             boolean isSuperAdmin = "SUPER_ADMIN".equals(role);
@@ -459,81 +793,89 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
             if (isMine) {
                 h.layoutOther.setVisibility(View.GONE);
                 h.layoutMine.setVisibility(View.VISIBLE);
-                h.tvMineTime.setText(timeText);
                 h.tvMineText.setText(m.text != null ? m.text : "");
-
-                if (isOfficial) {
-                    applyOfficialRoleBadge(h.tvMineRoleBadge, role);
-                    h.tvMineRoleBadge.setVisibility(View.VISIBLE);
-                } else {
-                    h.tvMineRoleBadge.setVisibility(View.GONE);
-                }
-
-                // Own messages keep the signature emerald bubble; Admins/Super Admins get a crisp gold outline feel via badge
-                h.boxMineBubble.setBackgroundResource(R.drawable.bg_live_chat_bubble_mine);
                 h.tvMineText.setTextColor(Color.WHITE);
+
+                if (row.groupedWithPrev) {
+                    h.layoutMineHeader.setVisibility(View.GONE);
+                    h.boxMineBubble.setBackgroundResource(R.drawable.bg_live_chat_bubble_mine_grouped);
+                } else {
+                    h.layoutMineHeader.setVisibility(View.VISIBLE);
+                    h.tvMineTime.setText(timeText);
+                    if (isOfficial) {
+                        applyOfficialRoleBadge(h.tvMineRoleBadge, role);
+                        h.tvMineRoleBadge.setVisibility(View.VISIBLE);
+                    } else {
+                        h.tvMineRoleBadge.setVisibility(View.GONE);
+                    }
+                    h.boxMineBubble.setBackgroundResource(R.drawable.bg_live_chat_bubble_mine);
+                }
             } else {
                 h.layoutMine.setVisibility(View.GONE);
                 h.layoutOther.setVisibility(View.VISIBLE);
+                h.tvOtherText.setText(m.text != null ? m.text : "");
 
                 String displayName = (m.senderName != null && !m.senderName.trim().isEmpty())
                         ? m.senderName.trim() : "Member";
-                h.tvOtherName.setText(displayName);
-                h.tvOtherTime.setText(timeText);
-                h.tvOtherText.setText(m.text != null ? m.text : "");
 
-                if (m.locationName != null && !m.locationName.trim().isEmpty()) {
-                    h.tvOtherLocation.setText(m.locationName.trim());
-                    h.tvOtherLocation.setVisibility(View.VISIBLE);
+                if (row.groupedWithPrev) {
+                    h.tvOtherAvatar.setVisibility(View.INVISIBLE);
+                    h.layoutOtherHeader.setVisibility(View.GONE);
                 } else {
-                    h.tvOtherLocation.setVisibility(View.GONE);
+                    h.tvOtherAvatar.setVisibility(View.VISIBLE);
+                    h.layoutOtherHeader.setVisibility(View.VISIBLE);
+                    h.tvOtherName.setText(displayName);
+                    h.tvOtherTime.setText(timeText);
+
+                    if (m.locationName != null && !m.locationName.trim().isEmpty()) {
+                        h.tvOtherLocation.setText(m.locationName.trim());
+                        h.tvOtherLocation.setVisibility(View.VISIBLE);
+                    } else {
+                        h.tvOtherLocation.setVisibility(View.GONE);
+                    }
+
+                    h.tvOtherAvatar.setText(extractInitials(displayName));
+                    if (isSuperAdmin || isAdmin) {
+                        h.tvOtherAvatar.setBackgroundTintList(ColorStateList.valueOf(
+                                ContextCompat.getColor(ctx, R.color.severity_advisory_bg)));
+                        h.tvOtherAvatar.setTextColor(
+                                ContextCompat.getColor(ctx, R.color.severity_advisory_text));
+                    } else if (isMeteorologist) {
+                        h.tvOtherAvatar.setBackgroundTintList(ColorStateList.valueOf(
+                                ContextCompat.getColor(ctx, R.color.meteorologist_badge_bg)));
+                        h.tvOtherAvatar.setTextColor(
+                                ContextCompat.getColor(ctx, R.color.meteorologist_badge_text));
+                    } else {
+                        int idx = Math.abs((m.userId != null ? m.userId : displayName).hashCode()) % AVATAR_BG_COLORS.length;
+                        h.tvOtherAvatar.setBackgroundTintList(ColorStateList.valueOf(AVATAR_BG_COLORS[idx]));
+                        h.tvOtherAvatar.setTextColor(AVATAR_TEXT_COLORS[idx]);
+                    }
+
+                    if (isOfficial) {
+                        applyOfficialRoleBadge(h.tvOtherRoleBadge, role);
+                        h.tvOtherRoleBadge.setVisibility(View.VISIBLE);
+                    } else {
+                        h.tvOtherRoleBadge.setVisibility(View.GONE);
+                    }
                 }
 
-                // Pastel circular initials avatar (gold for Admin/Super Admin, blue for Meteorologist)
-                h.tvOtherAvatar.setText(extractInitials(displayName));
                 if (isSuperAdmin || isAdmin) {
-                    h.tvOtherAvatar.setBackgroundTintList(ColorStateList.valueOf(
-                            ContextCompat.getColor(h.itemView.getContext(), R.color.severity_advisory_bg)));
-                    h.tvOtherAvatar.setTextColor(
-                            ContextCompat.getColor(h.itemView.getContext(), R.color.severity_advisory_text));
-                } else if (isMeteorologist) {
-                    h.tvOtherAvatar.setBackgroundTintList(ColorStateList.valueOf(
-                            ContextCompat.getColor(h.itemView.getContext(), R.color.meteorologist_badge_bg)));
-                    h.tvOtherAvatar.setTextColor(
-                            ContextCompat.getColor(h.itemView.getContext(), R.color.meteorologist_badge_text));
-                } else {
-                    int idx = Math.abs((m.userId != null ? m.userId : displayName).hashCode()) % AVATAR_BG_COLORS.length;
-                    h.tvOtherAvatar.setBackgroundTintList(ColorStateList.valueOf(AVATAR_BG_COLORS[idx]));
-                    h.tvOtherAvatar.setTextColor(AVATAR_TEXT_COLORS[idx]);
-                }
-
-                // Official Admin / Super Admin / Meteorologist highlighted bubble + prominent role badge
-                if (isSuperAdmin || isAdmin) {
-                    applyOfficialRoleBadge(h.tvOtherRoleBadge, role);
-                    h.tvOtherRoleBadge.setVisibility(View.VISIBLE);
                     h.boxOtherBubble.setBackgroundResource(R.drawable.bg_live_chat_bubble_admin);
-                    h.tvOtherText.setTextColor(
-                            ContextCompat.getColor(h.itemView.getContext(), R.color.severity_advisory_text));
+                    h.tvOtherText.setTextColor(ContextCompat.getColor(ctx, R.color.chat_bubble_admin_text));
                 } else if (isMeteorologist) {
-                    applyOfficialRoleBadge(h.tvOtherRoleBadge, role);
-                    h.tvOtherRoleBadge.setVisibility(View.VISIBLE);
                     h.boxOtherBubble.setBackgroundResource(R.drawable.bg_live_chat_bubble_meteorologist);
-                    h.tvOtherText.setTextColor(
-                            ContextCompat.getColor(h.itemView.getContext(), R.color.meteorologist_badge_text));
+                    h.tvOtherText.setTextColor(ContextCompat.getColor(ctx, R.color.chat_bubble_met_text));
                 } else {
-                    h.tvOtherRoleBadge.setVisibility(View.GONE);
-                    h.boxOtherBubble.setBackgroundResource(R.drawable.bg_live_chat_bubble_other);
-                    h.tvOtherText.setTextColor(
-                            ContextCompat.getColor(h.itemView.getContext(), R.color.md_on_surface));
+                    h.boxOtherBubble.setBackgroundResource(row.groupedWithPrev
+                            ? R.drawable.bg_live_chat_bubble_other_grouped
+                            : R.drawable.bg_live_chat_bubble_other);
+                    h.tvOtherText.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface));
                 }
             }
 
             View.OnLongClickListener longClick = v -> {
-                if (isMine || canModerate) {
-                    longPressListener.onLongPress(m);
-                    return true;
-                }
-                return false;
+                longPressListener.onLongPress(m);
+                return true;
             };
             h.itemView.setOnLongClickListener(longClick);
             h.boxOtherBubble.setOnLongClickListener(longClick);
@@ -558,18 +900,31 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
 
         @Override
         public int getItemCount() {
-            return items.size();
+            return rows.size();
         }
 
-        static class VH extends RecyclerView.ViewHolder {
-            final View layoutOther, layoutMine, boxOtherBubble, boxMineBubble;
+        static final class DateVH extends RecyclerView.ViewHolder {
+            final TextView tvDate;
+
+            DateVH(@NonNull View itemView) {
+                super(itemView);
+                tvDate = itemView.findViewById(R.id.tv_date_header);
+            }
+        }
+
+        static final class MessageVH extends RecyclerView.ViewHolder {
+            final View itemRoot, layoutOther, layoutMine, layoutOtherHeader, layoutMineHeader;
+            final View boxOtherBubble, boxMineBubble;
             final TextView tvOtherAvatar, tvOtherName, tvOtherRoleBadge, tvOtherTime, tvOtherLocation, tvOtherText;
             final TextView tvMineRoleBadge, tvMineTime, tvMineText;
 
-            VH(@NonNull View itemView) {
+            MessageVH(@NonNull View itemView) {
                 super(itemView);
+                itemRoot = itemView.findViewById(R.id.item_root);
                 layoutOther = itemView.findViewById(R.id.layout_other_msg);
                 layoutMine = itemView.findViewById(R.id.layout_mine_msg);
+                layoutOtherHeader = itemView.findViewById(R.id.layout_other_header);
+                layoutMineHeader = itemView.findViewById(R.id.layout_mine_header);
                 boxOtherBubble = itemView.findViewById(R.id.box_other_bubble);
                 boxMineBubble = itemView.findViewById(R.id.box_mine_bubble);
                 tvOtherAvatar = itemView.findViewById(R.id.tv_other_avatar);

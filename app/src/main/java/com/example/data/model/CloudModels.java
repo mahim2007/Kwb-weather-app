@@ -220,7 +220,7 @@ public final class CloudModels {
         public String bannerActionUrl = "";
 
         public boolean aiAssistantEnabled = true;
-        public boolean communityReportsEnabled = false;
+        public boolean communityReportsEnabled = true;
         public boolean seedNurseryEnabled = true;
         public boolean weatherCardsEnabled = true;
         public boolean agricultureEnabled = true;

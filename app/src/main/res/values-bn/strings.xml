@@ -857,24 +857,29 @@
 
     <!-- Live Community Weather Chat -->
     <string name="live_chat_btn_label">লাইভ চ্যাট</string>
-    <string name="live_chat_title">কাকতাড়ুয়া লাইভ চ্যাট</string>
+    <string name="live_chat_title">কমিউনিটি</string>
     <string name="live_chat_live_pill">লাইভ</string>
     <string name="live_chat_members_fmt">%1$d জন যুক্ত আছেন</string>
     <string name="live_chat_input_hint">আপডেট শেয়ার করুন...</string>
     <string name="live_chat_send_desc">মেসেজ পাঠান</string>
-    <string name="live_chat_info_desc">চ্যাট নির্দেশিকা</string>
-    <string name="live_chat_empty_title">লাইভ আবহাওয়া আড্ডা শুরু করুন</string>
-    <string name="live_chat_empty_desc">আপনার এলাকার বৃষ্টি, ঝড়, কুয়াশা বা আকাশের তাৎক্ষণিক খবর সবার সাথে শেয়ার করুন। অ্যাডমিনের বার্তা আলাদাভাবে হাইলাইট করা থাকবে।</string>
-    <string name="live_chat_badge_super_admin">★ সুপার অ্যাডমিন</string>
-    <string name="live_chat_badge_admin">★ অ্যাডমিন</string>
-    <string name="live_chat_badge_meteorologist">✓ আবহাওয়াবিদ</string>
-    <string name="live_chat_signin_required">লাইভ চ্যাটে মেসেজ দিতে অনুগ্রহ করে গুগল দিয়ে সাইন ইন করুন।</string>
+    <string name="live_chat_info_desc">কমিউনিটি নির্দেশিকা</string>
+    <string name="live_chat_empty_title">লাইভ আবহাওয়া কমিউনিটিতে স্বাগতম</string>
+    <string name="live_chat_empty_desc">আপনার এলাকার বৃষ্টি, ঝড়, কুয়াশা বা আকাশের তাৎক্ষণিক খবর শেয়ার করুন। অ্যাডমিনের বার্তা আলাদাভাবে হাইলাইট থাকবে।</string>
+    <string name="live_chat_badge_super_admin">সুপার অ্যাডমিন</string>
+    <string name="live_chat_badge_admin">অ্যাডমিন</string>
+    <string name="live_chat_badge_meteorologist">আবহাওয়াবিদ</string>
+    <string name="live_chat_signin_required">কমিউনিটি লাইভ চ্যাটে অংশ নিতে গুগল দিয়ে সাইন ইন করুন।</string>
     <string name="live_chat_delete_title">মেসেজ মুছে ফেলবেন?</string>
-    <string name="live_chat_delete_msg">এই মেসেজটি সবার লাইভ চ্যাট থেকে মুছে ফেলতে চান?</string>
+    <string name="live_chat_delete_msg">এই মেসেজটি সবার কমিউনিটি চ্যাট থেকে মুছে ফেলতে চান?</string>
     <string name="live_chat_delete_btn">মুছে ফেলুন</string>
-    <string name="live_chat_deleted_toast">মেসেজ মুছে ফেলা হয়েছে।</string>
-    <string name="live_chat_info_title">কাকতাড়ুয়া লাইভ চ্যাট নির্দেশিকা</string>
-    <string name="live_chat_info_body">• আপনার এলাকার বর্তমান বৃষ্টি, ঝড়, কুয়াশা বা আবহাওয়ার বাস্তব আপডেট শেয়ার করুন।\n• সোনালি/হাইলাইট করা এবং ★ অ্যাডমিন বা ✓ আবহাওয়াবিদ ট্যাগযুক্ত বার্তাগুলো অফিশিয়াল আপডেট।\n• শালীনতা বজায় রাখুন। স্প্যাম বা অপ্রাসঙ্গিক বার্তা অ্যাডমিন মুছে দিতে পারবেন।\n• নিজের মেসেজ মুছতে চাইলে মেসেজের ওপর চেপে ধরে রাখুন।</string>
+    <string name="live_chat_deleted_toast">মেসেজ মুছে ফেলা হয়েছে</string>
+    <string name="live_chat_copy_btn">মেসেজ কপি করুন</string>
+    <string name="live_chat_copied_toast">মেসেজ কপি করা হয়েছে</string>
+    <string name="live_chat_date_today">আজ</string>
+    <string name="live_chat_date_yesterday">গতকাল</string>
+    <string name="live_chat_jump_latest_desc">সর্বশেষ মেসেজে যান</string>
+    <string name="live_chat_info_title">কমিউনিটি নির্দেশিকা</string>
+    <string name="live_chat_info_body">• আপনার এলাকার বর্তমান বৃষ্টি, ঝড়, কুয়াশা বা আবহাওয়ার বাস্তব আপডেট শেয়ার করুন।\n• সোনালি/নীল হাইলাইট করা এবং অ্যাডমিন বা আবহাওয়াবিদ ট্যাগযুক্ত বার্তাগুলো অফিশিয়াল আপডেট।\n• শালীনতা বজায় রাখুন। স্প্যাম বা অপ্রাসঙ্গিক বার্তা অ্যাডমিন মুছে দিতে পারবেন।\n• কোনো মেসেজ কপি করতে বা নিজের মেসেজ মুছতে তার ওপর চেপে ধরে রাখুন।</string>
 
     <!-- Per-User Facebook-Style Access Permissions -->
     <string name="user_perm_section_title">ভূমিকা ও ক্ষমতা নিয়ন্ত্রণ</string>
