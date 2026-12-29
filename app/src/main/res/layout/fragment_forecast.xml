@@ -104,7 +104,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipToPadding="false"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="16dp"
             android:paddingVertical="4dp"
             android:scrollbars="none">
 
@@ -167,7 +167,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="16dp"
                 android:paddingTop="8dp">
 
                 <!-- 1. TODAY'S HOURLY WEATHER CARD + SMOOTH CURVE -->
@@ -347,7 +347,10 @@
                             <TextView
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
+                                android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
                                 android:text="@string/wb_forecast_daily_detail_title"
                                 android:textColor="@color/home_brand_title"
                                 android:textSize="15sp"
@@ -384,7 +387,7 @@
                 android:id="@+id/tv_forecast_banner"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="14dp"
+                android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_forecast_banner_pill"
                 android:ellipsize="end"
@@ -402,7 +405,8 @@
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:clipToPadding="false"
-                android:padding="14dp" />
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="14dp" />
         </LinearLayout>
     </LinearLayout>
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

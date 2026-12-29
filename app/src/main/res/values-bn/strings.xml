@@ -118,7 +118,7 @@
     <string name="kwb_models_download_saved">ম্যাপ ইমেজ গ্যালারিতে সেভ হয়েছে (Pictures/Kaktarua)</string>
     <string name="kwb_models_download_failed">এই মুহূর্তে ম্যাপ ইমেজ সেভ করা যায়নি</string>
     <string name="kwb_models_long_press_hint">জুম করতে চিমটি দিন বা +/− চাপুন • ডাউনলোড করতে চেপে ধরুন</string>
-    <string name="kwb_xweather_card_desc">Live XWeather ভারী 3D WebGL ম্যাপ হওয়ায় ল্যাগ ও ক্র্যাশ ছাড়া স্মুথভাবে দেখতে এটি হাই-স্পিড ইন-অ্যাপ ভিউয়ারে খুলবে। ব্যাক চাপলেই আবার কাকতাড়ুয়ায় ফিরে আসবেন।</string>
+    <string name="kwb_xweather_card_desc">ল্যাগ ছাড়া স্মুথভাবে 3D রাডার ও স্যাটেলাইট দেখতে এটি ইন-অ্যাপ ভিউয়ারে খুলবে।</string>
     <string name="kwb_xweather_launch_btn">Live XWeather চালু করুন</string>
 
     <!-- Legacy Map Labels Retained for References -->
@@ -160,7 +160,7 @@
 
     <!-- Location -->
     <string name="search_location_title">স্থান খুঁজুন</string>
-    <string name="search_location_hint">বাংলাদেশের বিভাগ, জেলা, উপজেলা বা যেকোনো শহর খুঁজুন...</string>
+    <string name="search_location_hint">জেলা, উপজেলা বা শহর খুঁজুন...</string>
     <string name="saved_locations_title">সংরক্ষিত স্থানসমূহ</string>
     <string name="use_current_gps">বর্তমান জিপিএস অবস্থান ব্যবহার করুন</string>
     <string name="bangladesh_directory">বাংলাদেশের বিভাগ ও জেলা</string>
@@ -170,15 +170,15 @@
     <string name="profile_subtitle">কাকতাড়ুয়া ওয়েদারবার্ড</string>
     <string name="profile_section_appearance">ভাষা ও থিম</string>
     <string name="profile_section_management">ব্যবস্থাপনা ও পছন্দসমূহ</string>
-    <string name="profile_saved_locations_sub">পছন্দের শহর যোগ করুন ও জিপিএস অবস্থান বদলান</string>
-    <string name="profile_settings_sub">একক (°C/°F), সময়ের ধরন ও প্রতি ঘণ্টার কুইক আপডেট</string>
+    <string name="profile_saved_locations_sub">পিন করা শহর ও জিপিএস</string>
+    <string name="profile_settings_sub">একক, সময় ও নোটিফিকেশন</string>
     <string name="profile_widget_title">হোম স্ক্রিন উইজেট</string>
-    <string name="profile_widget_sub">ফোনের হোম স্ক্রিনে লাইভ কাকতাড়ুয়া আবহাওয়া উইজেট যুক্ত করুন</string>
+    <string name="profile_widget_sub">হোম স্ক্রিনে লাইভ আবহাওয়া উইজেট</string>
     <string name="profile_widget_pin_manual">ফোনের হোম স্ক্রিনে চেপে ধরুন → Widgets-এ যান → কাকতাড়ুয়া আবহাওয়া নির্বাচন করুন।</string>
     <string name="profile_widget_pin_sent">উইজেট যোগ করার অনুরোধ পাঠানো হয়েছে — হোম স্ক্রিনে বসিয়ে নিন।</string>
-    <string name="profile_about_sub">কাকতাড়ুয়া ওয়েদারবার্ড ও যোগাযোগ</string>
+    <string name="profile_about_sub">পরিচিতি, লক্ষ্য ও যোগাযোগ</string>
     <string name="guest_mode">গেস্ট মোড</string>
-    <string name="guest_mode_desc">সংরক্ষিত স্থান সিঙ্ক করতে, কমিউনিটি রিপোর্ট দিতে এবং কাকতাড়ুয়া AI পেতে Google দিয়ে সাইন ইন করুন।</string>
+    <string name="guest_mode_desc">স্থান সিঙ্ক ও কাকতাড়ুয়া AI ব্যবহারে সাইন ইন করুন।</string>
     <string name="sign_in_google">Google দিয়ে সাইন ইন করুন</string>
     <string name="sign_out">সাইন আউট</string>
     <string name="settings_title">সেটিংস</string>
@@ -195,7 +195,7 @@
     <string name="notif_sound">নোটিফিকেশন সাউন্ড</string>
     <string name="notif_vibration">ভাইব্রেশন</string>
     <string name="notif_quiet_hours">নীরব সময় (রাত ১১:০০ – সকাল ৬:০০)</string>
-    <string name="quiet_hours_note">নীরব সময়েও জরুরি দুর্যোগ সতর্কতা বন্ধ করা হয় না।</string>
+    <string name="quiet_hours_note">নীরব সময়েও জরুরি সতর্কতা চালু থাকবে।</string>
     <string name="about_title">কাকতাড়ুয়া সম্পর্কে</string>
 
     <!-- Android Home Screen Widget -->
@@ -219,7 +219,7 @@
 
     <!-- Agriculture & Special -->
     <string name="agri_title">কৃষি আবহাওয়া মোড</string>
-    <string name="agri_disclaimer">এটি আবহাওয়াভিত্তিক কৃষি পরামর্শ মাত্র। ফসলের রোগ নির্ণয় বা রাসায়নিক কীটনাশকের মাত্রা নির্ধারণের জন্য কৃষি কর্মকর্তার পরামর্শ নিন।</string>
+    <string name="agri_disclaimer">আবহাওয়াভিত্তিক সাধারণ পরামর্শ; রোগ ও ওষুধের জন্য কৃষি কর্মকর্তার পরামর্শ নিন।</string>
     <string name="railway_disclaimer">কাকতাড়ুয়া ওয়েদারবার্ডের স্টেশনভিত্তিক আবহাওয়া তথ্য। এখানে সরাসরি ট্রেন ট্র্যাকিং সেবা দেওয়া হয় না।</string>
     <string name="travel_title">ভ্রমণ আবহাওয়া</string>
     <string name="railway_title">রেলওয়ে আবহাওয়া</string>
@@ -241,8 +241,8 @@
     <string name="cards_lowest_section_live">লাইভ সর্বনিম্ন তাপমাত্রার কার্ড</string>
     <string name="cards_filter_24h">১২ ঘণ্টার সর্বোচ্চ-সর্বনিম্ন</string>
     <string name="cards_filter_live">লাইভ তাপমাত্রা</string>
-    <string name="cards_search_district_hint">জেলা খুঁজুন (যেমন: রংপুর, ঢাকা, সিলেট...)</string>
-    <string name="cards_search_division_hint">বিভাগ খুঁজুন বা নির্বাচন করুন (৮টি বিভাগ)</string>
+    <string name="cards_search_district_hint">জেলা খুঁজুন (যেমন: ঢাকা, রংপুর)</string>
+    <string name="cards_search_division_hint">বিভাগ খুঁজুন বা নির্বাচন করুন</string>
     <string name="cards_btn_save">গ্যালারিতে সেভ করুন</string>
     <string name="cards_btn_share">শেয়ার করুন</string>
     <string name="cards_btn_refresh">লাইভ তথ্য রিফ্রেশ করুন</string>
@@ -336,14 +336,14 @@
     <string name="wb_seven_day_section_title">আগামী ৭ দিনের পূর্বাভাস</string>
     <string name="wb_see_more_arrow">আরও দেখুন →</string>
     <string name="wb_ai_card_title">কাকতাড়ুয়া AI ✨</string>
-    <string name="wb_ai_card_sub">আবহাওয়া, কৃষি ও দুর্যোগ নিয়ে যেকোনো প্রশ্ন করুন</string>
+    <string name="wb_ai_card_sub">আবহাওয়া, বৃষ্টি ও কৃষি পরামর্শ নিন</string>
     <string name="wb_ai_card_cta">প্রশ্ন করুন →</string>
 
     <!-- International Forecast Tab -->
     <string name="wb_forecast_tab_overview">আজ ও ৭ দিন</string>
     <string name="wb_forecast_temp_trend">১২ ঘণ্টার তাপমাত্রা ও বৃষ্টির ধারা</string>
-    <string name="wb_forecast_daily_detail_title">৭–১৪ দিনের বিস্তারিত পূর্বাভাস</string>
-    <string name="wb_forecast_tap_expand">বিস্তারিত দেখতে যেকোনো দিনে ট্যাপ করুন</string>
+    <string name="wb_forecast_daily_detail_title">৭–১৪ দিনের পূর্বাভাস</string>
+    <string name="wb_forecast_tap_expand">ট্যাপ করে দেখুন</string>
 
     <!-- Calendar AI Advisor -->
     <string name="wb_cal_ai_section_title">কাকতাড়ুয়া AI তারিখ পরামর্শদাতা</string>
@@ -519,7 +519,7 @@
     <string name="notifications_filter_alerts">সতর্কতা</string>
     <string name="notifications_filter_updates">আপডেট</string>
     <string name="notifications_empty_title">এখনও কোনো নোটিফিকেশন নেই</string>
-    <string name="notifications_empty_desc">আবহাওয়া আপডেট, বুলেটিন এবং সতর্কতা নোটিফিকেশন আসলে সঠিক তারিখ ও সময়সহ এখানে দেখা যাবে।</string>
+    <string name="notifications_empty_desc">আবহাওয়া আপডেট ও সতর্কতা এখানে দেখা যাবে।</string>
     <string name="notifications_empty_unread_desc">আপনি সব নোটিফিকেশন পড়ে ফেলেছেন।</string>
     <string name="notif_cat_alert">আবহাওয়া সতর্কতা</string>
     <string name="notif_cat_bulletin">আবহাওয়াবিদ বুলেটিন</string>
@@ -533,7 +533,7 @@
     <string name="alerts_section_official">অফিশিয়াল আবহাওয়া বুলেটিন</string>
     <string name="alerts_section_local">স্থানীয় আবহাওয়া ঝুঁকি ও পরামর্শ</string>
     <string name="alerts_all_clear_title">আবহাওয়া স্বাভাবিক ও নিরাপদ</string>
-    <string name="alerts_all_clear_desc">আপনার নির্বাচিত এলাকায় বর্তমানে কোনো বড় আবহাওয়া ঝুঁকি সক্রিয় নেই। লাইভ ঝুঁকি পর্যবেক্ষণ চালু রয়েছে।</string>
+    <string name="alerts_all_clear_desc">আপনার এলাকায় বর্তমানে কোনো আবহাওয়া সতর্কতা নেই।</string>
     <string name="alerts_filter_empty_title">এই বিভাগে কোনো সতর্কতা নেই</string>
     <string name="alerts_filter_empty_desc">নির্বাচিত ক্যাটাগরিতে বর্তমানে কোনো সক্রিয় সতর্কতা বা পরামর্শ নেই।</string>
     <string name="alerts_refresh_desc">আবহাওয়া সতর্কতা রিফ্রেশ করুন</string>
@@ -648,7 +648,7 @@
     <string name="fisheries_port_signals_title">নদীবন্দর ও সমুদ্রবন্দর সংকেত</string>
     <string name="fisheries_river_port_label">নদীবন্দর (১–৪)</string>
     <string name="fisheries_sea_port_label">সমুদ্রবন্দর (১–১০)</string>
-    <string name="fisheries_signal_disclaimer">লাইভ বাতাস ও বায়ুচাপ বিশ্লেষণে আনুমানিক ধারণা। সর্বদা আবহাওয়া অধিদপ্তরের (BMD) আনুষ্ঠানিক সংকেত অনুসরণ করুন।</string>
+    <string name="fisheries_signal_disclaimer">লাইভ বাতাস ও বায়ুচাপভিত্তিক ধারণা। সর্বদা BMD-এর অফিশিয়াল সংকেত অনুসরণ করুন।</string>
     <string name="fisheries_view_signal_guide">অফিশিয়াল সংকেত গাইড দেখুন (১–১০)</string>
     <string name="fisheries_hide_signal_guide">সংকেত গাইড লুকান</string>
     <string name="fisheries_signal_guide_body">নদীবন্দর সংকেত (১–৪):\n• ১ নম্বর নৌ-সতর্কতা সংকেত: ঘণ্টায় ৬১ কিমি পর্যন্ত ঝোড়ো হাওয়ার সম্ভাবনা। নৌযানগুলোকে সাবধানে চলতে হবে।\n• ২ নম্বর নৌ-হুঁশিয়ারি সংকেত: ৬১ কিমি+ দমকা ঝড়। ৬৫ ফুটের ছোট নৌযান নিরাপদ আশ্রয়ে থাকুন।\n• ৩ নম্বর নৌ-বিপদ সংকেত: ৬২–৮৮ কিমি/ঘণ্টা ঝড়। সব ধরনের নৌ-চলাচল বন্ধ রাখুন।\n• ৪ নম্বর নৌ-মহাবিপদ সংকেত: ৮৯ কিমি+ তীব্র ঘূর্ণিঝড়। সব নৌযান নিরাপদে বেঁধে রাখুন।\n\nসমুদ্রবন্দর সংকেত (১–১০):\n• ১–২ নম্বর দূরবর্তী সতর্ক সংকেত: গভীর সাগরে নিম্নচাপ বা ঝড় সৃষ্টি হয়েছে।\n• ৩ নম্বর স্থানীয় সতর্ক সংকেত: বন্দরে ঝোড়ো হাওয়া বইতে পারে; মাছ ধরার ট্রলার উপকূলের কাছাকাছি থাকুন।\n• ৪ নম্বর স্থানীয় হুঁশিয়ারি সংকেত: ঝড়ের ঝুঁকি রয়েছে; নিরাপদ আশ্রয়ের প্রস্তুতি নিন।\n• ৫–৭ নম্বর বিপদ সংকেত: ৬২–৮৮ কিমি বেগে ঘূর্ণিঝড় উপকূল অতিক্রম করতে পারে।\n• ৮–১০ নম্বর মহাবিপদ সংকেত: ৮৯ কিমি+ তীব্র ঘূর্ণিঝড় ও জলোচ্ছ্বাস — দ্রুত আশ্রয়কেন্দ্রে যান।</string>
@@ -658,7 +658,7 @@
 
     <!-- Offline Emergency Safety Guide & Helplines -->
     <string name="emergency_title">জরুরি নিরাপত্তা ও হেল্পলাইন</string>
-    <string name="emergency_offline_ready">১০০% অফলাইন গাইড — ঝড় বা নেটওয়ার্ক না থাকলেও কাজ করবে</string>
+    <string name="emergency_offline_ready">১০০% অফলাইন — ইন্টারনেট ছাড়াও কাজ করবে</string>
     <string name="emergency_helplines_section">১-ট্যাপ জাতীয় জরুরি হেল্পলাইন</string>
     <string name="emergency_tap_call">কল করুন</string>
     <string name="emergency_999_title">৯৯৯ — জাতীয় জরুরি সেবা</string>
@@ -686,12 +686,12 @@
     <string name="alert_helpline_btn">হেল্পলাইন</string>
 
     <!-- Share App, Feedback, Legal & Account Deletion -->
-    <string name="profile_share_app_title">পরিবার ও কৃষকদের সাথে অ্যাপ শেয়ার করুন</string>
-    <string name="profile_share_app_sub">সবাইকে বিনামূল্যে ঝড়ের সতর্কতা ও কৃষি আবহাওয়া জানতে সাহায্য করুন</string>
-    <string name="profile_feedback_title">সমস্যা জানান বা মতামত দিন</string>
-    <string name="profile_feedback_sub">অ্যাপের কোনো বাগ, পূর্বাভাসের মান বা নতুন ফিচার প্রস্তাব জানান</string>
-    <string name="profile_legal_sub">তথ্য সুরক্ষা, অনুমতি ও ব্যবহারের শর্তাবলি</string>
-    <string name="settings_support_legal_title">সহায়তা, মতামত ও নীতিমালা</string>
+    <string name="profile_share_app_title">কাকতাড়ুয়া শেয়ার করুন</string>
+    <string name="profile_share_app_sub">আবহাওয়া ও ঝড়ের সতর্কতা সবার সাথে ভাগ করুন</string>
+    <string name="profile_feedback_title">মতামত ও সমস্যা</string>
+    <string name="profile_feedback_sub">সমস্যা জানান বা নতুন ফিচার প্রস্তাব দিন</string>
+    <string name="profile_legal_sub">তথ্য সুরক্ষা ও শর্তাবলি</string>
+    <string name="settings_support_legal_title">সহায়তা ও নীতিমালা</string>
 
     <string name="feedback_dialog_title">মতামত বা বাগ রিপোর্ট পাঠান</string>
     <string name="feedback_category_label">বিষয় নির্বাচন করুন</string>
@@ -715,8 +715,8 @@
     <string name="legal_terms_body">১. শর্তাবলি গ্রহণ\nকাকতাড়ুয়া ওয়েদারবার্ড অ্যাপ ব্যবহারের মাধ্যমে আপনি এই ব্যবহারের শর্তাবলি মেনে নিতে সম্মত হচ্ছেন।\n\n২. আবহাওয়া ও পরামর্শ সংক্রান্ত দায়মুক্তি\nকাকতাড়ুয়া আধুনিক আবহাওয়া মডেল, স্যাটেলাইট/রাডার পর্যবেক্ষণ ও বৈজ্ঞানিক বিশ্লেষণের মাধ্যমে পূর্বাভাস ও কৃষি/মৎস্য পরামর্শ দেয়। প্রাকৃতিক আবহাওয়া দ্রুত পরিবর্তিত হতে পারে বিধায় এই তথ্যগুলো সহায়ক পরামর্শ হিসেবে ব্যবহৃত হবে। বড় ঘূর্ণিঝড়, বন্যা বা সামুদ্রিক দুর্যোগে সর্বদা বাংলাদেশ আবহাওয়া অধিদপ্তর (BMD) ও সরকারের আনুষ্ঠানিক নির্দেশনা অনুসরণ করুন।\n\n৩. ন্যায্য ব্যবহার\n• সবার জন্য দ্রুত ও বিনামূল্যে সেবা নিশ্চিত করতে কাকতাড়ুয়া AI-এ দৈনিক সীমা নির্ধারিত রয়েছে।\n• মিথ্যা দুর্যোগ তথ্য, স্প্যাম বা অশালীন বার্তা পাঠানো সম্পূর্ণ নিষিদ্ধ।\n\n৪. অ্যাপ আপডেট\nনিরাপত্তা ও নির্ভুল সেবার স্বার্থে পুরোনো ভার্সনে অফিশিয়াল অ্যাপ ডাউনলোড লিংক (https://kwb.pro.bd) থেকে নতুন ভার্সন আপডেটের বার্তা দেখানো হতে পারে।\n\n৫. যোগাযোগ\nযেকোনো প্রশ্ন বা সহায়তার জন্য: info@kaktarua.org • https://kaktarua.org</string>
 
     <string name="settings_account_manage_title">অ্যাকাউন্ট ও ডেটা ব্যবস্থাপনা</string>
-    <string name="settings_account_manage_sub">অ্যাডভান্সড অ্যাকাউন্ট ও ক্লাউড তথ্য নিয়ন্ত্রণ</string>
-    <string name="settings_account_manage_note">আপনি যদি আর ক্লাউড সিঙ্ক বা সংরক্ষিত তথ্য রাখতে না চান, তবে নিচ থেকে আপনার অ্যাকাউন্ট ও ক্লাউড ডেটা স্থায়ীভাবে মুছে ফেলতে পারবেন।</string>
+    <string name="settings_account_manage_sub">ক্লাউড তথ্য ও অ্যাকাউন্ট নিয়ন্ত্রণ</string>
+    <string name="settings_account_manage_note">আপনার অ্যাকাউন্ট ও সংরক্ষিত ক্লাউড তথ্য স্থায়ীভাবে মুছে ফেলুন।</string>
     <string name="delete_account_btn">অ্যাকাউন্ট স্থায়ীভাবে মুছুন</string>
     <string name="delete_account_confirm_title">অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলবেন?</string>
     <string name="delete_account_confirm_msg">এতে আপনার কাকতাড়ুয়া প্রোফাইল, সংরক্ষিত এলাকা, ফসলের প্রোফাইল এবং ক্লাউড AI চ্যাট হিস্ট্রি স্থায়ীভাবে মুছে যাবে। এটি আর ফিরিয়ে আনা যাবে না।</string>

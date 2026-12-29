@@ -334,21 +334,12 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
                             android:ellipsize="end"
-                            android:maxLines="1"
+                            android:lineSpacingExtra="1.5dp"
+                            android:maxLines="2"
                             android:text="@string/ai_chip_sky_scan"
                             android:textColor="@color/md_on_surface"
-                            android:textSize="13.5sp"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="2"
-                            android:text="@string/ai_tile_sky_sub"
-                            android:textColor="@color/md_on_surface_variant"
-                            android:textSize="11.5sp" />
                     </LinearLayout>
 
                     <!-- Slot 4 (Bottom-Right): Will it rain today? -->

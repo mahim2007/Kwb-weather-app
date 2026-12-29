@@ -24,14 +24,6 @@
             android:textSize="23sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:text="@string/profile_subtitle"
-            android:textColor="@color/md_on_surface_variant"
-            android:textSize="12.5sp" />
-
         <!-- =============================================================== -->
         <!-- 1. MODERN ACCOUNT HERO CARD                                     -->
         <!-- =============================================================== -->
@@ -405,7 +397,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="15dp">
+                android:padding="16dp">
 
                 <FrameLayout
                     android:layout_width="42dp"

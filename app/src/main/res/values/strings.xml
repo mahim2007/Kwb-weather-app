@@ -118,7 +118,7 @@
     <string name="kwb_models_download_saved">Map image saved to Gallery (Pictures/Kaktarua)</string>
     <string name="kwb_models_download_failed">Unable to save map image right now</string>
     <string name="kwb_models_long_press_hint">Pinch or tap +/− to zoom • Long-press to download</string>
-    <string name="kwb_xweather_card_desc">Live XWeather uses heavy 3D WebGL layers. Open it in Kaktarua\'s smooth hardware-accelerated viewer for lag-free, crash-free 60fps radar &amp; satellite tracking.</string>
+    <string name="kwb_xweather_card_desc">Opens in a smooth hardware-accelerated viewer for lag-free 3D radar &amp; satellite tracking.</string>
     <string name="kwb_xweather_launch_btn">Open Live XWeather</string>
 
     <!-- Legacy Map Labels Retained for References -->
@@ -160,7 +160,7 @@
 
     <!-- Location -->
     <string name="search_location_title">Search Location</string>
-    <string name="search_location_hint">Search Bangladesh division, district, upazila, or global city...</string>
+    <string name="search_location_hint">Search district, upazila, or city...</string>
     <string name="saved_locations_title">Saved Locations</string>
     <string name="use_current_gps">Use Current GPS Location</string>
     <string name="bangladesh_directory">Bangladesh Divisions &amp; Districts</string>
@@ -170,15 +170,15 @@
     <string name="profile_subtitle">Kaktarua WeatherBird</string>
     <string name="profile_section_appearance">Appearance &amp; Language</string>
     <string name="profile_section_management">Manage &amp; Preferences</string>
-    <string name="profile_saved_locations_sub">Manage pinned cities &amp; GPS location</string>
-    <string name="profile_settings_sub">Units (°C/°F), time format &amp; hourly alerts</string>
+    <string name="profile_saved_locations_sub">Pinned cities &amp; GPS</string>
+    <string name="profile_settings_sub">Units, time format &amp; alerts</string>
     <string name="profile_widget_title">Home Screen Widget</string>
-    <string name="profile_widget_sub">Add live Kaktarua weather widget to home screen</string>
+    <string name="profile_widget_sub">Live weather on your home screen</string>
     <string name="profile_widget_pin_manual">Long-press your home screen → tap Widgets → select Kaktarua Weather.</string>
     <string name="profile_widget_pin_sent">Widget request sent — place it on your home screen.</string>
-    <string name="profile_about_sub">About Kaktarua WeatherBird &amp; contact</string>
+    <string name="profile_about_sub">Mission, vision &amp; contact</string>
     <string name="guest_mode">Guest Mode</string>
-    <string name="guest_mode_desc">Sign in with Google to sync saved locations, submit community reports, and unlock Kaktarua AI.</string>
+    <string name="guest_mode_desc">Sign in to sync locations and unlock Kaktarua AI.</string>
     <string name="sign_in_google">Sign in with Google</string>
     <string name="sign_out">Sign Out</string>
     <string name="settings_title">Settings</string>
@@ -195,7 +195,7 @@
     <string name="notif_sound">Notification Sound</string>
     <string name="notif_vibration">Vibration</string>
     <string name="notif_quiet_hours">Quiet Hours (11:00 PM – 6:00 AM)</string>
-    <string name="quiet_hours_note">Emergency alerts are never suppressed during quiet hours.</string>
+    <string name="quiet_hours_note">Emergency alerts still ring during quiet hours.</string>
     <string name="about_title">About Kaktarua</string>
 
     <!-- Android Home Screen Widget -->
@@ -219,7 +219,7 @@
 
     <!-- Agriculture & Special -->
     <string name="agri_title">Agriculture Mode</string>
-    <string name="agri_disclaimer">Weather-based agronomic guidance only. Does not diagnose crop diseases or prescribe chemical dosages.</string>
+    <string name="agri_disclaimer">Weather-based guidance only; consult an agriculture officer for disease or pesticide advice.</string>
     <string name="railway_disclaimer">Station weather conditions by Kaktarua WeatherBird. Live train GPS tracking is not provided.</string>
     <string name="travel_title">Travel Weather</string>
     <string name="railway_title">Railway Weather</string>
@@ -241,8 +241,8 @@
     <string name="cards_lowest_section_live">Live Lowest Temperature Card</string>
     <string name="cards_filter_24h">12h Min &amp; Max</string>
     <string name="cards_filter_live">Live Temp</string>
-    <string name="cards_search_district_hint">Search district (e.g. Rangpur, Dhaka, Sylhet...)</string>
-    <string name="cards_search_division_hint">Search or pick division (8 divisions)</string>
+    <string name="cards_search_district_hint">Search district (e.g. Dhaka, Rangpur)</string>
+    <string name="cards_search_division_hint">Select or search division</string>
     <string name="cards_btn_save">Save to Gallery</string>
     <string name="cards_btn_share">Share</string>
     <string name="cards_btn_refresh">Refresh Live Data</string>
@@ -343,7 +343,7 @@
     <string name="wb_forecast_tab_overview">Today &amp; 7-Day</string>
     <string name="wb_forecast_temp_trend">12-Hour Temperature &amp; Rain Trend</string>
     <string name="wb_forecast_daily_detail_title">7–14 Day Breakdown</string>
-    <string name="wb_forecast_tap_expand">Tap any day for details</string>
+    <string name="wb_forecast_tap_expand">Tap a day</string>
 
     <!-- Calendar AI Advisor -->
     <string name="wb_cal_ai_section_title">Kaktarua AI Date Advisor</string>
@@ -519,7 +519,7 @@
     <string name="notifications_filter_alerts">Alerts</string>
     <string name="notifications_filter_updates">Updates</string>
     <string name="notifications_empty_title">No notifications yet</string>
-    <string name="notifications_empty_desc">Weather updates, bulletins, and alert notifications will appear here with exact arrival date and time.</string>
+    <string name="notifications_empty_desc">Weather updates and storm alerts will appear here.</string>
     <string name="notifications_empty_unread_desc">You have read all your notifications.</string>
     <string name="notif_cat_alert">Weather Alert</string>
     <string name="notif_cat_bulletin">Bulletin</string>
@@ -533,7 +533,7 @@
     <string name="alerts_section_official">Official Weather Bulletins</string>
     <string name="alerts_section_local">Local Weather Hazards &amp; Advisories</string>
     <string name="alerts_all_clear_title">All Clear &amp; Safe</string>
-    <string name="alerts_all_clear_desc">No severe weather hazards are currently active for your selected location. Live risk monitoring remains active.</string>
+    <string name="alerts_all_clear_desc">No active severe weather alerts for your area.</string>
     <string name="alerts_filter_empty_title">No matching advisories</string>
     <string name="alerts_filter_empty_desc">There are currently no active weather advisories in this category.</string>
     <string name="alerts_refresh_desc">Refresh weather alerts</string>
@@ -648,7 +648,7 @@
     <string name="fisheries_port_signals_title">River &amp; Sea Port Signals</string>
     <string name="fisheries_river_port_label">River Ports (1–4)</string>
     <string name="fisheries_sea_port_label">Maritime Ports (1–10)</string>
-    <string name="fisheries_signal_disclaimer">Weather-derived estimate from live wind &amp; pressure. Always follow official BMD port declarations.</string>
+    <string name="fisheries_signal_disclaimer">Estimated from live wind &amp; pressure. Always follow official BMD port signals.</string>
     <string name="fisheries_view_signal_guide">View Official Signal Guide (1–10)</string>
     <string name="fisheries_hide_signal_guide">Hide Signal Guide</string>
     <string name="fisheries_signal_guide_body">River Port Signals (1–4):\n• Signal 1 (Cautionary): Squalls up to 61 km/h possible. Boats stay alert.\n• Signal 2 (Warning): Squalls 61+ km/h. Vessels under 65 ft seek shelter.\n• Signal 3 (Danger): Severe storm/cyclone wind 62–88 km/h. Suspend river travel.\n• Signal 4 (Great Danger): Cyclone 89+ km/h. All vessels remain moored safely.\n\nMaritime Port Signals (1–10):\n• Signals 1–2 (Distant): Depression or storm far in deep sea.\n• Signal 3 (Local Cautionary): Squally weather near port. Boats stay close to coast.\n• Signal 4 (Local Warning): Storm threatens port; prepare shelter.\n• Signals 5–7 (Danger): Cyclone likely to cross coast with 62–88 km/h winds.\n• Signals 8–10 (Great Danger): Severe cyclone 89+ km/h crossing coast — evacuate low-lying areas immediately.</string>
@@ -658,7 +658,7 @@
 
     <!-- Offline Emergency Safety Guide & Helplines -->
     <string name="emergency_title">Emergency Safety &amp; Helplines</string>
-    <string name="emergency_offline_ready">100% Offline Ready — Works without internet during storms &amp; blackouts</string>
+    <string name="emergency_offline_ready">Works 100% offline — available without internet</string>
     <string name="emergency_helplines_section">1-Tap Bangladesh Emergency Helplines</string>
     <string name="emergency_tap_call">Dial</string>
     <string name="emergency_999_title">999 — National Emergency</string>
@@ -686,12 +686,12 @@
     <string name="alert_helpline_btn">Helplines</string>
 
     <!-- Share App, Feedback, Legal & Account Deletion -->
-    <string name="profile_share_app_title">Share Kaktarua with Friends &amp; Farmers</string>
-    <string name="profile_share_app_sub">Help neighbors get free storm warnings &amp; farming weather updates</string>
-    <string name="profile_feedback_title">Report Bug or Send Feedback</string>
-    <string name="profile_feedback_sub">Share issues, weather accuracy tips, or feature ideas</string>
-    <string name="profile_legal_sub">Data privacy, permissions &amp; terms of use</string>
-    <string name="settings_support_legal_title">Support, Feedback &amp; Legal</string>
+    <string name="profile_share_app_title">Share Kaktarua</string>
+    <string name="profile_share_app_sub">Share live weather &amp; storm alerts</string>
+    <string name="profile_feedback_title">Send Feedback</string>
+    <string name="profile_feedback_sub">Report issues or share ideas</string>
+    <string name="profile_legal_sub">Privacy policy &amp; terms</string>
+    <string name="settings_support_legal_title">Support &amp; Legal</string>
 
     <string name="feedback_dialog_title">Send Feedback / Bug Report</string>
     <string name="feedback_category_label">Category</string>
@@ -715,8 +715,8 @@
     <string name="legal_terms_body">1. Acceptance of Terms\nBy using the Kaktarua WeatherBird mobile application, you agree to these Terms of Service.\n\n2. Weather &amp; Advisory Disclaimer\nKaktarua combines numerical weather models, satellite/radar telemetry, and meteorological analysis to provide timely forecasts and agriculture/fisheries guidance. Because natural weather systems can shift rapidly, forecasts are advisory in nature. During life-threatening cyclones, floods, or maritime hazards, always follow official Bangladesh Meteorological Department (BMD) and government evacuation directives.\n\n3. Fair Use &amp; Community Conduct\n• Daily Kaktarua AI queries are rate-limited per account to ensure fast, free access for all users.\n• False disaster reports, spam, or abusive content in community or feedback channels are prohibited.\n\n4. App Updates\nTo maintain safety and data accuracy, older app versions may display an update notice linking to our official app download portal (https://kwb.pro.bd).\n\n5. Contact\nQuestions or legal notices: info@kaktarua.org • https://kaktarua.org</string>
 
     <string name="settings_account_manage_title">Account &amp; Data Management</string>
-    <string name="settings_account_manage_sub">Advanced account controls and cloud data</string>
-    <string name="settings_account_manage_note">If you no longer wish to use cloud sync or AI history, you can request permanent deletion of your account and stored cloud data below.</string>
+    <string name="settings_account_manage_sub">Manage cloud data &amp; deletion</string>
+    <string name="settings_account_manage_note">Permanently delete your account and stored cloud data.</string>
     <string name="delete_account_btn">Delete Account Permanently</string>
     <string name="delete_account_confirm_title">Delete Account Permanently?</string>
     <string name="delete_account_confirm_msg">This will permanently delete your Kaktarua profile, saved locations, farm profiles, and cloud AI chat history. This action cannot be undone.</string>
