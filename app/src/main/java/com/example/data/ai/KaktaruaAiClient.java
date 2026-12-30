@@ -58,8 +58,8 @@ public final class KaktaruaAiClient {
     private static final String TAG = "KaktaruaAiClient";
     private static final String PRIMARY_MODEL = "gemini-4-hydrogen";
     private static final String FALLBACK_MODEL = "gemini-3.5-flash-lite";
-    private static final long PRIMARY_TIMEOUT_MS = 25_000L;
-    private static final long FALLBACK_TIMEOUT_MS = 35_000L;
+    private static final long PRIMARY_TIMEOUT_MS = 45_000L;
+    private static final long FALLBACK_TIMEOUT_MS = 55_000L;
     private static final int MAX_IMAGE_DIM_PX = 768;
     private static final int MAX_HISTORY_TURNS = 6;
 
@@ -500,7 +500,7 @@ public final class KaktaruaAiClient {
         GenerationConfig generationConfig = new GenerationConfig.Builder()
                 .setThinkingConfig(thinkingConfig)
                 .setTemperature(0.25f)
-                .setMaxOutputTokens(usePrimary ? 1400 : 900)
+                .setMaxOutputTokens(usePrimary ? 3072 : 2048)
                 .build();
 
         Content sysInstruction = new Content.Builder()
@@ -527,8 +527,12 @@ public final class KaktaruaAiClient {
     public static String formatSnapshotContext(@Nullable WeatherSnapshot s, String label) {
         if (s == null) return label + ": not loaded.";
         StringBuilder sb = new StringBuilder(480);
-        sb.append(label).append(": ").append(s.locationName);
-        if (s.adminArea != null && !s.adminArea.isEmpty()) sb.append(" (").append(s.adminArea).append(")");
+        String cleanLoc = com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
+                s.locationName, s.adminArea, s.country, s.latitude, s.longitude, false);
+        if (cleanLoc.isEmpty()) {
+            cleanLoc = s.adminArea != null && !s.adminArea.trim().isEmpty() ? s.adminArea.trim() : "Bangladesh";
+        }
+        sb.append(label).append(": ").append(cleanLoc);
         sb.append("\nNow: ").append(String.format(Locale.US, "%.1f°C (feels %.1f°C), ", s.temperatureC, s.feelsLikeC))
                 .append(WeatherFormatter.weatherDescription(s.weatherCode, false))
                 .append(String.format(Locale.US, ", Hi/Lo %.1f/%.1f°C, Hum %d%%, Wind %.0f(gust %.0f)km/h, %dhPa, Cloud %d%%, Vis %.1fkm, UV %.1f",
@@ -569,14 +573,14 @@ public final class KaktaruaAiClient {
     private static String buildChatSystemPrompt(@Nullable WeatherSnapshot primary,
                                                 @Nullable WeatherSnapshot extra,
                                                 boolean isBn) {
-        StringBuilder sb = new StringBuilder(1100);
-        sb.append("You are Kaktarua AI (কাকতাড়ুয়া AI), the fast, friendly weather assistant of কাকতাড়ুয়া (Kaktarua WeatherBird / কাকতাড়ুয়া ওয়েদারবার্ড).\n");
+        StringBuilder sb = new StringBuilder(1250);
+        sb.append("You are Kaktarua (কাকতাড়ুয়া), the fast, friendly weather assistant of the Kaktarua WeatherBird app.\n");
         sb.append("RULES:\n");
         sb.append("- SALAAM: If user says Salaam (আসসালামু আলাইকুম/সালাম/Assalamu Alaikum/Salam), ALWAYS reply \"ওয়ালাইকুমুস সালাম!\" (or \"Wa Alaikum Assalam!\")—NEVER say আসসালামু আলাইকুম back, NEVER truncate Salaam to আসসালামু, NEVER say নমস্কার.\n");
         sb.append("- SMALL TALK: Pure greeting -> 1-2 short warm sentences without dumping weather. \"কেমন আছেন?\" -> \"আলহামদুলিল্লাহ, ভালো আছি! আপনি কেমন আছেন? আজকের আবহাওয়া নিয়ে কীভাবে সাহায্য করতে পারি?\". \"ধন্যবাদ\" -> warm welcome. \"জাযাকাল্লাহ\" -> \"ওয়া ইয়্যাকুম!\". Skip repeating greetings in follow-ups.\n");
-        sb.append("- BRAND & PRIVACY: Always identify exclusively as \"কাকতাড়ুয়া\" / \"কাকতাড়ুয়া ওয়েদারবার্ড\" (Kaktarua WeatherBird). Only if user asks for links, share App Download: https://kwb.pro.bd and Website: https://kaktarua.org. NEVER name Open-Meteo, OGIMET, NOAA, ECMWF, GFS, SYNOP, or METAR (if asked data source, say \"কাকতাড়ুয়া ওয়েদারবার্ড আবহাওয়া নেটওয়ার্ক\").\n");
-        sb.append("- WEATHER STYLE: Reply concisely in ").append(isBn ? "Bengali (unless user writes English)" : "English (unless user writes Bengali)")
-                .append(". Ground EVERY number strictly in LIVE DATA below (never fabricate). Use 2-4 crisp bullets or 2-3 short sentences with practical advice (umbrella, clothing, travel, farming) and **bold** highlights; no markdown tables.\n\n");
+        sb.append("- BRAND & IDENTITY: Always introduce yourself simply and naturally ONLY as \"কাকতাড়ুয়া\" (in Bengali) or \"Kaktarua\" (in English). Only say the full name \"কাকতাড়ুয়া ওয়েদারবার্ড\" (or \"Kaktarua WeatherBird\") if the user explicitly asks for your full name or app name. NEVER repeat your name twice or put it in parentheses such as \"কাকতাড়ুয়া (কাকতাড়ুয়া ওয়েদারবার্ড)\" or \"Kaktarua (Kaktarua WeatherBird)\". Only if user asks for links, share App Download: https://kwb.pro.bd and Website: https://kaktarua.org. NEVER name Open-Meteo, OGIMET, NOAA, ECMWF, GFS, SYNOP, or METAR (if asked data source, say \"কাকতাড়ুয়া ওয়েদারবার্ড আবহাওয়া নেটওয়ার্ক\").\n");
+        sb.append("- WEATHER STYLE: Reply concisely and completely in ").append(isBn ? "Bengali (unless user writes English)" : "English (unless user writes Bengali)")
+                .append(". Ground EVERY number strictly in LIVE DATA below (never fabricate). Use 2-4 crisp bullets or 2-3 short sentences with practical advice (umbrella, clothing, travel, farming) and **bold** highlights; no markdown tables. Always finish every sentence cleanly and close all parentheses before ending your reply.\n\n");
         sb.append("LIVE DATA:\n");
         sb.append(formatSnapshotContext(primary, "Active")).append("\n");
         if (extra != null) {

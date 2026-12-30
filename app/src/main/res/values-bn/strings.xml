@@ -329,15 +329,15 @@
     <string name="wb_brand_name">কাকতাড়ুয়া ওয়েদারবার্ড</string>
     <string name="wb_brand_tagline">কৃষকের বন্ধু</string>
     <string name="wb_emergency_banner_title">জরুরি সতর্কতা</string>
-    <string name="wb_emergency_details_cta">বিস্তারিত →</string>
+    <string name="wb_emergency_details_cta">বিস্তারিত</string>
     <string name="wb_current_weather_pill">বর্তমান আবহাওয়া</string>
     <string name="wb_updated_short">আপডেট: %1$s</string>
     <string name="wb_hourly_section_title">আজকের ঘণ্টাভিত্তিক আবহাওয়া</string>
     <string name="wb_seven_day_section_title">আগামী ৭ দিনের পূর্বাভাস</string>
-    <string name="wb_see_more_arrow">আরও দেখুন →</string>
+    <string name="wb_see_more_arrow">আরও দেখুন</string>
     <string name="wb_ai_card_title">কাকতাড়ুয়া AI ✨</string>
     <string name="wb_ai_card_sub">আবহাওয়া, বৃষ্টি ও কৃষি পরামর্শ নিন</string>
-    <string name="wb_ai_card_cta">প্রশ্ন করুন →</string>
+    <string name="wb_ai_card_cta">প্রশ্ন করুন</string>
 
     <!-- International Forecast Tab -->
     <string name="wb_forecast_tab_overview">আজ ও ৭ দিন</string>

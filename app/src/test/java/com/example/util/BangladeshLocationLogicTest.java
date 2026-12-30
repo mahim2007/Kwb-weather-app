@@ -105,4 +105,34 @@ public class BangladeshLocationLogicTest {
         assertEquals("London, United Kingdom", BangladeshDistrictNormalizer.formatDisplayLocation(
                 "London", "England", "United Kingdom", 51.5074, -0.1278, false));
     }
+
+    @Test
+    public void unnamedAndGenericRoadsAreStrictlyFilteredOut() {
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Nambihin Rasta"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Unnamed Road"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("নামবিহীন রাস্তা"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("নামিহিন রাস্তা"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("নামবিহিন রাস্তা"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Road"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Highway"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Z5008"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("2M5R+9X"));
+        assertTrue(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("5100"));
+
+        // Real upazilas/towns must NEVER be rejected
+        assertFalse(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Pirganj"));
+        assertFalse(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("পীরগঞ্জ"));
+        assertFalse(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Thakurgaon"));
+        assertFalse(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Sreemangal"));
+        assertFalse(BangladeshDistrictNormalizer.isGenericOrUnnamedRoad("Cox's Bazar"));
+
+        // Previously cached "Nambihin Rasta" with District must format cleanly as District, NOT the unnamed road
+        String formattedBn = BangladeshDistrictNormalizer.formatDisplayLocation(
+                "Nambihin Rasta", "Thakurgaon", "Bangladesh", 25.8670, 88.3373, true);
+        assertEquals("ঠাকুরগাঁও, বাংলাদেশ", formattedBn);
+
+        String formattedEn = BangladeshDistrictNormalizer.formatDisplayLocation(
+                "নামবিহীন রাস্তা", "Thakurgaon", "Bangladesh", 25.8670, 88.3373, false);
+        assertEquals("Thakurgaon, Bangladesh", formattedEn);
+    }
 }

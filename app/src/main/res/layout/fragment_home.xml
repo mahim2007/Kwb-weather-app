@@ -359,17 +359,20 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_emergency_cta_pill"
+                    android:drawablePadding="4dp"
                     android:ellipsize="end"
                     android:gravity="center"
                     android:includeFontPadding="false"
                     android:maxLines="1"
                     android:minHeight="34dp"
-                    android:paddingHorizontal="13dp"
+                    android:paddingHorizontal="12dp"
                     android:paddingVertical="7dp"
                     android:text="@string/wb_emergency_details_cta"
                     android:textColor="@android:color/white"
                     android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    app:drawableEndCompat="@drawable/ic_arrow_forward"
+                    app:drawableTint="@android:color/white" />
             </LinearLayout>
 
             <!-- Error / Data Unavailable State -->
@@ -846,6 +849,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_white_pill_btn"
+                        android:drawablePadding="5dp"
                         android:elevation="2dp"
                         android:gravity="center"
                         android:includeFontPadding="false"
@@ -856,7 +860,9 @@
                         android:text="@string/wb_ai_card_cta"
                         android:textColor="#0B2B5C"
                         android:textSize="11.5sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        app:drawableEndCompat="@drawable/ic_arrow_forward"
+                        app:drawableTint="#0B2B5C" />
                 </LinearLayout>
 
                 <!-- =========================================================== -->
@@ -1742,13 +1748,17 @@
                                 android:layout_height="wrap_content"
                                 android:background="?attr/selectableItemBackgroundBorderless"
                                 android:clickable="true"
+                                android:drawablePadding="3dp"
                                 android:focusable="true"
+                                android:gravity="center_vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="4dp"
                                 android:text="@string/wb_see_more_arrow"
                                 android:textColor="@color/home_link_blue"
                                 android:textSize="12.5sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:drawableEndCompat="@drawable/ic_arrow_forward"
+                                app:drawableTint="@color/home_link_blue" />
                         </LinearLayout>
 
                         <LinearLayout

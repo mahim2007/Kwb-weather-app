@@ -7,6 +7,9 @@ import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.ProcessLifecycleOwner;
 
 import com.example.BuildConfig;
 import com.example.R;
@@ -44,6 +47,7 @@ public final class AppTelemetryManager {
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
     private static Runnable periodicHeartbeat;
     private static boolean foregroundActive = false;
+    private static boolean processLifecycleAttached = false;
 
     public static class VersionStat {
         public final String version;
@@ -76,6 +80,33 @@ public final class AppTelemetryManager {
     }
 
     private AppTelemetryManager() {}
+
+    /**
+     * Attaches an app-wide {@link ProcessLifecycleOwner} observer so global device presence
+     * stays online across ALL Activities (Home, Live Community Chat, Kaktarua AI, Alerts,
+     * Admin Panel, Settings, etc.) and only marks the device offline when the entire app
+     * actually goes to the background.
+     */
+    public static void attachProcessLifecycleObserver(@NonNull Context context) {
+        if (processLifecycleAttached) return;
+        processLifecycleAttached = true;
+        Context appCtx = context.getApplicationContext();
+        try {
+            ProcessLifecycleOwner.get().getLifecycle().addObserver(new DefaultLifecycleObserver() {
+                @Override
+                public void onStart(@NonNull LifecycleOwner owner) {
+                    startForegroundPresence(appCtx);
+                }
+
+                @Override
+                public void onStop(@NonNull LifecycleOwner owner) {
+                    stopForegroundPresence(appCtx);
+                }
+            });
+        } catch (Throwable ignored) {
+            processLifecycleAttached = false;
+        }
+    }
 
     public static void startForegroundPresence(@NonNull Context context) {
         Context appCtx = context.getApplicationContext();

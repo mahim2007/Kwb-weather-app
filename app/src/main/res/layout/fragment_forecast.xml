@@ -218,13 +218,17 @@
                                 android:layout_height="wrap_content"
                                 android:background="?attr/selectableItemBackgroundBorderless"
                                 android:clickable="true"
+                                android:drawablePadding="3dp"
                                 android:focusable="true"
+                                android:gravity="center_vertical"
                                 android:paddingHorizontal="4dp"
                                 android:paddingVertical="4dp"
                                 android:text="@string/wb_see_more_arrow"
                                 android:textColor="@color/home_link_blue"
                                 android:textSize="12.5sp"
-                                android:textStyle="bold" />
+                                android:textStyle="bold"
+                                app:drawableEndCompat="@drawable/ic_arrow_forward"
+                                app:drawableTint="@color/home_link_blue" />
                         </LinearLayout>
 
                         <androidx.recyclerview.widget.RecyclerView

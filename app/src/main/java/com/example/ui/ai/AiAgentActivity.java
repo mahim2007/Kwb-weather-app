@@ -530,14 +530,20 @@ public class AiAgentActivity extends AppCompatActivity {
 
     private void loadActiveWeatherContext() {
         String loc = prefs.getActiveLocationName();
-        binding.tvLiveContext.setText(loc + " • " + (prefs.isBengali() ? "লাইভ আবহাওয়া লোড হচ্ছে..." : "Loading live weather..."));
+        String admin = prefs.getActiveLocationAdmin();
+        String country = prefs.getActiveLocationCountry();
+        double lat = prefs.getActiveLat();
+        double lon = prefs.getActiveLon();
+        String displayLoc = com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
+                loc, admin, country, lat, lon, prefs.isBengali());
+        binding.tvLiveContext.setText(displayLoc + " • " + (prefs.isBengali() ? "লাইভ আবহাওয়া লোড হচ্ছে..." : "Loading live weather..."));
 
         repository.loadWeather(
                 loc,
-                prefs.getActiveLocationAdmin(),
-                prefs.getActiveLocationCountry(),
-                prefs.getActiveLat(),
-                prefs.getActiveLon(),
+                admin,
+                country,
+                lat,
+                lon,
                 new WeatherRepository.ResultCallback<WeatherSnapshot>() {
                     @Override
                     public void onSuccess(WeatherSnapshot data) {
@@ -555,7 +561,7 @@ public class AiAgentActivity extends AppCompatActivity {
                     @Override
                     public void onError(String message) {
                         if (isFinishing() || isDestroyed()) return;
-                        binding.tvLiveContext.setText(loc + " • " + message);
+                        binding.tvLiveContext.setText(displayLoc + " • " + message);
                     }
                 }
         );
@@ -566,7 +572,14 @@ public class AiAgentActivity extends AppCompatActivity {
         boolean isBn = prefs.isBengali();
         int rainProb = (activeSnapshot.daily != null && !activeSnapshot.daily.isEmpty())
                 ? activeSnapshot.daily.get(0).rainProbabilityMax : 0;
-        String txt = activeSnapshot.locationName + " • "
+        String cleanLoc = com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
+                activeSnapshot.locationName,
+                activeSnapshot.adminArea,
+                activeSnapshot.country,
+                activeSnapshot.latitude,
+                activeSnapshot.longitude,
+                isBn);
+        String txt = cleanLoc + " • "
                 + WeatherFormatter.formatTemp(activeSnapshot.temperatureC, prefs) + " • "
                 + WeatherFormatter.weatherDescription(activeSnapshot.weatherCode, isBn) + " • "
                 + (isBn ? "বৃষ্টি " : "Rain ") + rainProb + "%";

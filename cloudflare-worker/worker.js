@@ -10,7 +10,7 @@
  *      - Multi-tier automatic failover -> gemini-4-hydrogen -> gemini-3.5-flash-lite (ThinkingLevel.MINIMAL)
  * 3. Verifies Android package header (X-Meghdoot-App) and optional shared secret (APP_PROXY_TOKEN)
  *    using constant-time comparison.
- * 4. Payload size limit (6 MB) + maxOutputTokens cap (2048) + per-IP rate limiting (30 req / 10 min).
+ * 4. Payload size limit (6 MB) + maxOutputTokens cap (4096) + per-IP rate limiting (30 req / 10 min).
  * 5. Edge-cached Bangladesh + 24 bordering regional station observation endpoint (GET /v1/synop, 20-min cache).
  *
  * Required Cloudflare Secret (Worker Settings -> Variables and Secrets):
@@ -37,7 +37,7 @@ const ALLOWED_MODELS = new Set([
   "gemini-3.5-flash-lite",
 ]);
 const MAX_BODY_BYTES = 6 * 1024 * 1024; // 6 MB (safe for compressed Sky Scan / Radar JPEGs)
-const MAX_OUTPUT_TOKENS = 2048;
+const MAX_OUTPUT_TOKENS = 4096;
 
 // Lightweight per-isolate sliding window rate limit (30 requests per 10 minutes per IP)
 const RATE_WINDOW_MS = 10 * 60 * 1000;

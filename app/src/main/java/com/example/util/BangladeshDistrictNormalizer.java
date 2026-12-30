@@ -79,6 +79,101 @@ public final class BangladeshDistrictNormalizer {
     }
 
     /**
+     * Returns true when a raw geocoder label is a placeholder/unnamed road, generic road type,
+     * highway code, Open Location Plus Code, raw coordinates, or numeric noise rather than a
+     * real administrative area/upazila/town.
+     */
+    public static boolean isGenericOrUnnamedRoad(@Nullable String raw) {
+        if (raw == null) return false;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return false;
+
+        // Reject Open Location / Plus Codes (e.g., "2M5R+9X") and coordinate strings
+        if (trimmed.contains("+") || trimmed.contains("°")) return true;
+
+        // Reject pure digits / punctuation (postal codes, house numbers, raw numeric coords)
+        boolean hasLetter = false;
+        for (int i = 0; i < trimmed.length(); i++) {
+            if (Character.isLetter(trimmed.charAt(i))) {
+                hasLetter = true;
+                break;
+            }
+        }
+        if (!hasLetter) return true;
+
+        String lower = trimmed.toLowerCase(Locale.ROOT)
+                .replaceAll("[\\-_.,/()]+", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+
+        // Reject unnamed road phrases across English, Romanized Bengali, and Bengali script
+        if (lower.contains("unnamed")
+                || lower.contains("nambihin")
+                || lower.contains("namihin")
+                || lower.contains("nam bihin")
+                || lower.contains("namhin")
+                || lower.contains("unknown road")
+                || lower.contains("no name")
+                || lower.contains("নামবিহীন")
+                || lower.contains("নামবিহিন")
+                || lower.contains("নামিহিন")
+                || lower.contains("নামহীন")
+                || lower.contains("অজানা রাস্তা")
+                || lower.contains("অজানা সড়ক")
+                || lower.contains("অজানা সড়ক")) {
+            return true;
+        }
+
+        // Reject standalone generic thoroughfare labels
+        switch (lower) {
+            case "road":
+            case "rd":
+            case "rasta":
+            case "sorok":
+            case "sarak":
+            case "highway":
+            case "hwy":
+            case "street":
+            case "st":
+            case "lane":
+            case "avenue":
+            case "ave":
+            case "expressway":
+            case "bypass":
+            case "link road":
+            case "main road":
+            case "feedar road":
+            case "feeder road":
+            case "national highway":
+            case "regional highway":
+            case "bridge":
+            case "culvert":
+            case "none":
+            case "null":
+            case "unknown":
+            case "রাস্তা":
+            case "সড়ক":
+            case "সড়ক":
+            case "মহাসড়ক":
+            case "মহাসড়ক":
+            case "গলি":
+            case "বাইপাস":
+            case "হাইওয়ে":
+            case "হাইওয়ে":
+                return true;
+            default:
+                break;
+        }
+
+        // Reject Bangladesh / international highway route codes (e.g., "N5", "R587", "Z5008", "AH2")
+        if (trimmed.matches("^[A-Za-z]{1,2}[-\\s]?\\d{1,5}[A-Za-z]?$")) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
      * Matches a raw string against canonical Bangladesh district names (EN/BN/aliases).
      * Explicitly rejects Division labels such as "Rangpur Division" or "রংপুর বিভাগ".
      */
@@ -182,7 +277,11 @@ public final class BangladeshDistrictNormalizer {
         BangladeshAdminDataStore.Snapshot snap = BangladeshAdminDataStore.getSnapshot();
 
         String rawLoc = rawLocationName != null ? rawLocationName.trim() : "";
-        String cleanLoc = isExplicitDivisionLabel(rawLoc) ? "" : stripLocationSuffix(rawLoc);
+        String cleanLoc = (isExplicitDivisionLabel(rawLoc) || isGenericOrUnnamedRoad(rawLoc))
+                ? "" : stripLocationSuffix(rawLoc);
+        if (isGenericOrUnnamedRoad(cleanLoc)) {
+            cleanLoc = "";
+        }
         String key = normalizeKey(cleanLoc);
 
         boolean adminIsExplicitDiv = isExplicitDivisionLabel(rawAdminArea);
@@ -331,8 +430,9 @@ public final class BangladeshDistrictNormalizer {
             }
         }
 
-        String cleanCity = stripLocationSuffix(rawCity);
-        if (cleanCity.isEmpty()) cleanCity = rawCity;
+        String cleanCity = isGenericOrUnnamedRoad(rawCity) ? "" : stripLocationSuffix(rawCity);
+        if (isGenericOrUnnamedRoad(cleanCity)) cleanCity = "";
+        if (cleanCity.isEmpty() && !isGenericOrUnnamedRoad(rawCity)) cleanCity = rawCity;
         if (rawCountry.isEmpty()) return cleanCity;
         if ("Bangladesh".equalsIgnoreCase(rawCountry) && isBn) {
             return cleanCity.isEmpty() ? "বাংলাদেশ" : (cleanCity + ", বাংলাদেশ");
@@ -345,9 +445,13 @@ public final class BangladeshDistrictNormalizer {
     private static String resolveLocalizedAreaLabel(@NonNull String rawArea,
                                                     @NonNull NormalizedLocation norm,
                                                     boolean isBn) {
-        if (rawArea.isEmpty()) return "";
+        if (rawArea.isEmpty() || isGenericOrUnnamedRoad(rawArea)) return "";
         String clean = stripLocationSuffix(rawArea);
-        if (clean.isEmpty() || clean.contains("°") || isExplicitDivisionLabel(clean)) return "";
+        if (clean.isEmpty() || clean.contains("°")
+                || isExplicitDivisionLabel(clean)
+                || isGenericOrUnnamedRoad(clean)) {
+            return "";
+        }
         if (clean.equalsIgnoreCase(norm.districtEn) || clean.equals(norm.districtBn)) return "";
 
         // If the area is in our dynamic featured upazilas/places list, localize EN<->BN cleanly
@@ -369,7 +473,9 @@ public final class BangladeshDistrictNormalizer {
     @NonNull
     private static String cleanAreaRelativeToDistrict(@NonNull String cleanLoc,
                                                       @NonNull BangladeshDirectory.Place district) {
-        if (cleanLoc.isEmpty() || cleanLoc.contains("°") || isExplicitDivisionLabel(cleanLoc)) {
+        if (cleanLoc.isEmpty() || cleanLoc.contains("°")
+                || isExplicitDivisionLabel(cleanLoc)
+                || isGenericOrUnnamedRoad(cleanLoc)) {
             return "";
         }
         if (cleanLoc.equalsIgnoreCase(district.nameEn) || cleanLoc.equals(district.nameBn)) {

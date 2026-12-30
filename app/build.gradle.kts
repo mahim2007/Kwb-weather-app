@@ -99,6 +99,7 @@ dependencies {
   implementation(libs.androidx.activity)
   implementation(libs.androidx.lifecycle.viewmodel)
   implementation(libs.androidx.lifecycle.livedata)
+  implementation(libs.androidx.lifecycle.process)
   implementation(libs.androidx.work.runtime)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.room.runtime)

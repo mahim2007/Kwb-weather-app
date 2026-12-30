@@ -54,6 +54,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean userExplicitlySignedOut = false;
     private boolean weatherStartupLoaded = false;
     private boolean autoPromptedLocationThisSession = false;
+    private boolean locationPromptInFlight = false;
     private boolean notifPromptedThisSession = false;
     private boolean isResolvingGateGps = false;
     private boolean isCheckingMovementGps = false;
@@ -65,9 +66,10 @@ public class MainActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String[]> locationGatePermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+                locationPromptInFlight = false;
                 if (Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_FINE_LOCATION))
                         || Boolean.TRUE.equals(result.get(Manifest.permission.ACCESS_COARSE_LOCATION))) {
-                    resolveInitialGpsSilently();
+                    resolveInitialGpsSilently(true);
                 }
                 // Never block with a custom popup if denied — proceed cleanly to notification prompt & tour
                 requestNotificationPermissionIfNeeded();
@@ -293,12 +295,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        com.example.ui.common.AppTelemetryManager.startForegroundPresence(this);
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
         if (redirectToOnboardingIfIncomplete()) {
@@ -316,7 +312,9 @@ public class MainActivity extends AppCompatActivity {
             viewModel.loadActiveLocationWeatherIfStale();
             updateAlertsNavBadge();
             com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
-            scheduleFirstTimeFeatureTourIfNeeded();
+            if (!locationPromptInFlight) {
+                scheduleFirstTimeFeatureTourIfNeeded();
+            }
         }
     }
 
@@ -373,33 +371,52 @@ public class MainActivity extends AppCompatActivity {
         if (binding == null || isFinishing() || isDestroyed()) return;
         PreferencesManager prefs = viewModel.getPrefs();
 
-        boolean promptingLocationNow = !DeviceLocationHelper.hasLocationPermission(this)
-                && allowAutoPrompt && !autoPromptedLocationThisSession;
+        boolean missingLocPerm = !DeviceLocationHelper.hasLocationPermission(this);
+        boolean shouldPromptLocationNow = missingLocPerm
+                && allowAutoPrompt
+                && !autoPromptedLocationThisSession;
 
-        // Always enter the main app smoothly without any custom blocking location popup
-        startWeatherAndPostGateFlow(!promptingLocationNow);
+        if (shouldPromptLocationNow) {
+            autoPromptedLocationThisSession = true;
+            locationPromptInFlight = true;
+        }
 
-        if (!DeviceLocationHelper.hasLocationPermission(this)) {
-            if (promptingLocationNow) {
-                autoPromptedLocationThisSession = true;
+        // Always load weather smoothly without custom popups, while deferring notification permission
+        // and feature tour until the native Android location permission dialog completes.
+        startWeatherAndPostGateFlow(!locationPromptInFlight);
+
+        if (missingLocPerm) {
+            if (shouldPromptLocationNow) {
                 binding.mainRoot.post(() -> {
-                    if (!isFinishing() && !isDestroyed()
-                            && !DeviceLocationHelper.hasLocationPermission(MainActivity.this)) {
+                    if (isFinishing() || isDestroyed()) {
+                        locationPromptInFlight = false;
+                        return;
+                    }
+                    if (!DeviceLocationHelper.hasLocationPermission(MainActivity.this)) {
                         launchNativeLocationPermissionPrompt();
+                    } else {
+                        locationPromptInFlight = false;
+                        resolveInitialGpsSilently(false);
+                        requestNotificationPermissionIfNeeded();
+                        scheduleFirstTimeFeatureTourIfNeeded();
                     }
                 });
             }
             return;
         }
 
-        // Permission already granted: silently resolve initial GPS in background once
-        if (!prefs.hasInitialGpsLocation() && !isResolvingGateGps) {
-            resolveInitialGpsSilently();
+        // Permission already granted: silently resolve initial GPS once, OR automatically
+        // refresh GPS if a previously cached location was a generic/unnamed road string.
+        boolean needsRoadSelfHeal = com.example.util.BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(
+                prefs.getActiveLocationName());
+        if ((!prefs.hasInitialGpsLocation() || needsRoadSelfHeal) && !isResolvingGateGps) {
+            resolveInitialGpsSilently(needsRoadSelfHeal);
         }
     }
 
-    private void resolveInitialGpsSilently() {
-        if (binding == null || isFinishing() || isDestroyed() || isResolvingGateGps) return;
+    private void resolveInitialGpsSilently(boolean forceRefresh) {
+        if (binding == null || isFinishing() || isDestroyed()) return;
+        if (isResolvingGateGps && !forceRefresh) return;
         isResolvingGateGps = true;
 
         PreferencesManager prefs = viewModel.getPrefs();
@@ -436,14 +453,14 @@ public class MainActivity extends AppCompatActivity {
             updateAlertsNavBadge();
             com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
         }
-        if (promptExtrasNow) {
+        if (promptExtrasNow && !locationPromptInFlight) {
             requestNotificationPermissionIfNeeded();
             scheduleFirstTimeFeatureTourIfNeeded();
         }
     }
 
     private void requestNotificationPermissionIfNeeded() {
-        if (isFinishing() || isDestroyed() || binding == null) return;
+        if (isFinishing() || isDestroyed() || binding == null || locationPromptInFlight) return;
         if (!notifPromptedThisSession && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notifPromptedThisSession = true;
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -451,12 +468,6 @@ public class MainActivity extends AppCompatActivity {
                 notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
             }
         }
-    }
-
-    @Override
-    protected void onStop() {
-        com.example.ui.common.AppTelemetryManager.stopForegroundPresence(this);
-        super.onStop();
     }
 
     @Override
@@ -472,6 +483,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void scheduleFirstTimeFeatureTourIfNeeded() {
+        if (locationPromptInFlight) return;
         PreferencesManager prefs = new PreferencesManager(this);
         if (prefs.isFeatureTourDone() || tourScheduled || activeTabId != R.id.nav_home || binding == null) {
             return;

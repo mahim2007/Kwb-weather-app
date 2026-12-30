@@ -27,6 +27,9 @@ public class KaktaruaApplication extends Application {
 
         NotificationHelper.createChannels(this);
 
+        // Track global live device presence across ALL screens via ProcessLifecycleOwner
+        com.example.ui.common.AppTelemetryManager.attachProcessLifecycleObserver(this);
+
         // Initialize self-updating Bangladesh administrative dataset & schedule invisible background sync
         com.example.data.location.BangladeshAdminDataStore.initialize(this);
         com.example.data.location.BangladeshAdminSyncWorker.schedulePeriodicSync(this);

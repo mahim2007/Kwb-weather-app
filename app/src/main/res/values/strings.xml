@@ -329,15 +329,15 @@
     <string name="wb_brand_name">Kaktarua WeatherBird</string>
     <string name="wb_brand_tagline">Friend of Farmers</string>
     <string name="wb_emergency_banner_title">Emergency Alert</string>
-    <string name="wb_emergency_details_cta">Details →</string>
+    <string name="wb_emergency_details_cta">Details</string>
     <string name="wb_current_weather_pill">Current Weather</string>
     <string name="wb_updated_short">Updated: %1$s</string>
     <string name="wb_hourly_section_title">Today\'s Hourly Weather</string>
     <string name="wb_seven_day_section_title">Next 7-Day Forecast</string>
-    <string name="wb_see_more_arrow">See More →</string>
+    <string name="wb_see_more_arrow">See More</string>
     <string name="wb_ai_card_title">Kaktarua AI ✨</string>
     <string name="wb_ai_card_sub">Ask about weather, crops &amp; alerts</string>
-    <string name="wb_ai_card_cta">Ask AI →</string>
+    <string name="wb_ai_card_cta">Ask AI</string>
 
     <!-- International Forecast Tab -->
     <string name="wb_forecast_tab_overview">Today &amp; 7-Day</string>

@@ -467,6 +467,7 @@ public final class DeviceLocationHelper {
             boolean needsOnlinePolygon = isOnline && (
                     (isBd && verifiedDistrict.isEmpty())
                             || area.isEmpty()
+                            || BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(area)
                             || (isBd && area.equalsIgnoreCase(verifiedDistrict))
             );
 
@@ -486,14 +487,25 @@ public final class DeviceLocationHelper {
                         }
                         if (!remote.area.isEmpty()
                                 && !BangladeshDistrictNormalizer.isExplicitDivisionLabel(remote.area)
-                                && (area.isEmpty() || area.equalsIgnoreCase(verifiedDistrict))) {
+                                && !BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(remote.area)
+                                && (area.isEmpty()
+                                || BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(area)
+                                || area.equalsIgnoreCase(verifiedDistrict))) {
                             area = remote.area;
                         }
                     } else {
-                        if (area.isEmpty() && !remote.area.isEmpty()) area = remote.area;
+                        if ((area.isEmpty() || BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(area))
+                                && !remote.area.isEmpty()
+                                && !BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(remote.area)) {
+                            area = remote.area;
+                        }
                         if (nonBdAdmin.isEmpty() && !remote.district.isEmpty()) nonBdAdmin = remote.district;
                     }
                 }
+            }
+
+            if (BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(area)) {
+                area = "";
             }
 
             // --- TIER 3: Normalize & Dynamic Offline Fallback (ONLY when live geocoding gave no District) ---
@@ -533,29 +545,66 @@ public final class DeviceLocationHelper {
 
     @NonNull
     private static String extractCleanAreaFromAddress(@NonNull Address a, boolean isBd) {
-        String[] candidates = {
+        // Strictly prioritize real administrative locality/subLocality (Upazila/Town/Thana) first.
+        String[] primaryCandidates = {
                 a.getLocality(),
-                a.getSubLocality(),
-                a.getFeatureName()
+                a.getSubLocality()
         };
-        for (String raw : candidates) {
-            if (raw == null) continue;
-            String trimmed = raw.trim();
-            if (trimmed.isEmpty()) continue;
-            if (isPlusCodeOrNumericNoise(trimmed)) continue;
-            if (isBd && BangladeshDistrictNormalizer.isExplicitDivisionLabel(trimmed)) continue;
-            String stripped = BangladeshDistrictNormalizer.stripLocationSuffix(trimmed);
-            if (stripped.isEmpty() || isPlusCodeOrNumericNoise(stripped)) continue;
-            if (isBd && BangladeshDistrictNormalizer.isExplicitDivisionLabel(stripped)) continue;
-            return stripped;
+        for (String raw : primaryCandidates) {
+            String clean = sanitizeAreaCandidate(raw, isBd);
+            if (!clean.isEmpty()) return clean;
+        }
+
+        // Only consider featureName if it is NOT a road/thoroughfare label or generic road name.
+        String feature = a.getFeatureName();
+        if (feature != null) {
+            String trimmed = feature.trim();
+            String thoroughfare = a.getThoroughfare() != null ? a.getThoroughfare().trim() : "";
+            String subThoroughfare = a.getSubThoroughfare() != null ? a.getSubThoroughfare().trim() : "";
+            boolean isThoroughfareEcho = (!thoroughfare.isEmpty() && trimmed.equalsIgnoreCase(thoroughfare))
+                    || (!subThoroughfare.isEmpty() && trimmed.equalsIgnoreCase(subThoroughfare));
+            if (!isThoroughfareEcho && !looksLikeRoadName(trimmed)) {
+                String clean = sanitizeAreaCandidate(trimmed, isBd);
+                if (!clean.isEmpty()) return clean;
+            }
         }
         return "";
     }
 
+    @NonNull
+    private static String sanitizeAreaCandidate(@Nullable String raw, boolean isBd) {
+        if (raw == null) return "";
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty()) return "";
+        if (isPlusCodeOrNumericNoise(trimmed)) return "";
+        if (BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(trimmed)) return "";
+        if (isBd && BangladeshDistrictNormalizer.isExplicitDivisionLabel(trimmed)) return "";
+        String stripped = BangladeshDistrictNormalizer.stripLocationSuffix(trimmed);
+        if (stripped.isEmpty()
+                || isPlusCodeOrNumericNoise(stripped)
+                || BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(stripped)) {
+            return "";
+        }
+        if (isBd && BangladeshDistrictNormalizer.isExplicitDivisionLabel(stripped)) return "";
+        return stripped;
+    }
+
+    private static boolean looksLikeRoadName(@NonNull String s) {
+        String lower = s.toLowerCase(Locale.ROOT);
+        return lower.contains(" road") || lower.endsWith(" rd")
+                || lower.contains(" rasta") || lower.contains(" highway")
+                || lower.contains(" street") || lower.contains(" lane")
+                || lower.contains(" avenue") || lower.contains(" bypass")
+                || lower.contains(" expressway") || lower.contains(" sorok")
+                || lower.contains(" sarak")
+                || lower.contains("রাস্তা") || lower.contains("সড়ক")
+                || lower.contains("সড়ক") || lower.contains("মহাসড়ক")
+                || lower.contains("মহাসড়ক");
+    }
+
     private static boolean isPlusCodeOrNumericNoise(@NonNull String s) {
-        // Reject Open Location / Plus Codes like "2M5R+9X", pure postal codes like "5100", or "Unnamed Road"
+        if (BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(s)) return true;
         if (s.contains("+")) return true;
-        if ("Unnamed Road".equalsIgnoreCase(s)) return true;
         boolean allDigitsAndPunct = true;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);

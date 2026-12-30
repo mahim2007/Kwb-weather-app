@@ -59,9 +59,9 @@ public final class CloudflareProxyAiClient {
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final OkHttpClient HTTP_CLIENT = new OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .writeTimeout(25, TimeUnit.SECONDS)
-            .readTimeout(35, TimeUnit.SECONDS)
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
             .build();
 
@@ -301,6 +301,7 @@ public final class CloudflareProxyAiClient {
                 }
 
                 StringBuilder fullText = new StringBuilder();
+                String lastFinishReason = "";
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(body.byteStream(), StandardCharsets.UTF_8))) {
                     String line;
@@ -313,6 +314,10 @@ public final class CloudflareProxyAiClient {
                         if (data.isEmpty() || "[DONE]".equals(data)) {
                             continue;
                         }
+                        String reason = extractFinishReasonFromSseJson(data);
+                        if (reason != null && !reason.isEmpty()) {
+                            lastFinishReason = reason;
+                        }
                         String delta = extractTextFromSseJson(data);
                         if (delta != null && !delta.isEmpty()) {
                             receivedAnyChunk = true;
@@ -321,6 +326,15 @@ public final class CloudflareProxyAiClient {
                             MAIN_HANDLER.post(() -> callback.onChunk(snapshot));
                         }
                     }
+                } catch (Exception streamErr) {
+                    Log.w(TAG, "Stream interrupted mid-reply (" + modelName + "): " + streamErr.getMessage());
+                    String partial = fullText.toString().trim();
+                    if (!partial.isEmpty()) {
+                        String cleanedPartial = sanitizeTruncatedEnding(partial);
+                        MAIN_HANDLER.post(() -> callback.onComplete(cleanedPartial));
+                        return true;
+                    }
+                    throw streamErr;
                 }
 
                 String finalResult = fullText.toString().trim();
@@ -334,7 +348,12 @@ public final class CloudflareProxyAiClient {
                     MAIN_HANDLER.post(() -> callback.onError(emptyMsg));
                     return false;
                 }
-                MAIN_HANDLER.post(() -> callback.onComplete(finalResult));
+                if ("MAX_TOKENS".equalsIgnoreCase(lastFinishReason)) {
+                    Log.w(TAG, "AI reply hit MAX_TOKENS on " + modelName + "; cleaning trailing fragment.");
+                    finalResult = sanitizeTruncatedEnding(finalResult);
+                }
+                final String delivered = finalResult;
+                MAIN_HANDLER.post(() -> callback.onComplete(delivered));
                 return true;
             }
         } catch (Exception e) {
@@ -399,13 +418,52 @@ public final class CloudflareProxyAiClient {
         root.put("contents", contents);
 
         JSONObject genConfig = new JSONObject();
-        genConfig.put("maxOutputTokens", userImage == null ? 1500 : 1800);
+        genConfig.put("maxOutputTokens", userImage == null ? 3072 : 3584);
         genConfig.put("temperature", 0.25);
         String thinkingLevel = MODEL_FAST_FALLBACK.equals(modelName) ? "MINIMAL" : "LOW";
         genConfig.put("thinkingConfig", new JSONObject().put("thinkingLevel", thinkingLevel));
         root.put("generationConfig", genConfig);
 
         return root;
+    }
+
+    @Nullable
+    private static String extractFinishReasonFromSseJson(@NonNull String jsonStr) {
+        try {
+            JSONObject obj = new JSONObject(jsonStr);
+            JSONArray candidates = obj.optJSONArray("candidates");
+            if (candidates == null || candidates.length() == 0) return null;
+            JSONObject first = candidates.optJSONObject(0);
+            if (first == null) return null;
+            String reason = first.optString("finishReason", "");
+            return reason.isEmpty() ? null : reason;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Cleans up dangling unclosed parentheses or broken trailing words if an upstream stream
+     * ended prematurely due to MAX_TOKENS or sudden socket EOF.
+     */
+    @NonNull
+    private static String sanitizeTruncatedEnding(@NonNull String raw) {
+        String s = raw.trim();
+        int lastOpenParen = s.lastIndexOf('(');
+        int lastCloseParen = s.lastIndexOf(')');
+        if (lastOpenParen > lastCloseParen && lastOpenParen > 12) {
+            s = s.substring(0, lastOpenParen).trim();
+        }
+        if (s.endsWith(",") || s.endsWith(":") || s.endsWith("-") || s.endsWith("—")) {
+            s = s.substring(0, s.length() - 1).trim();
+        }
+        if (!s.isEmpty()) {
+            char last = s.charAt(s.length() - 1);
+            if (last != '।' && last != '.' && last != '!' && last != '?' && last != ')') {
+                s = s + "।";
+            }
+        }
+        return s;
     }
 
     @Nullable

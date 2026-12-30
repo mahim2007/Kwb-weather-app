@@ -117,11 +117,11 @@ public final class ReverseGeocodingClient {
             String[] areaCandidates = {
                     addr.optString("municipality", ""),
                     addr.optString("town", ""),
+                    addr.optString("county", ""),
                     addr.optString("city_district", ""),
                     addr.optString("suburb", ""),
-                    addr.optString("county", ""),
-                    addr.optString("village", ""),
                     addr.optString("city", ""),
+                    addr.optString("village", ""),
                     addr.optString("hamlet", ""),
                     addr.optString("neighbourhood", "")
             };
@@ -129,9 +129,10 @@ public final class ReverseGeocodingClient {
             String area = "";
             for (String cand : areaCandidates) {
                 if (cand == null || cand.trim().isEmpty()) continue;
+                if (BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(cand)) continue;
                 if (isBd && BangladeshDistrictNormalizer.isExplicitDivisionLabel(cand)) continue;
                 String stripped = BangladeshDistrictNormalizer.stripLocationSuffix(cand);
-                if (stripped.isEmpty()) continue;
+                if (stripped.isEmpty() || BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(stripped)) continue;
                 // Prefer a distinct sub-area over repeating the district name when available
                 if (!district.isEmpty() && stripped.equalsIgnoreCase(district)) {
                     if (area.isEmpty()) area = stripped;
@@ -141,7 +142,11 @@ public final class ReverseGeocodingClient {
                 break;
             }
             if (area.isEmpty()) {
-                area = !district.isEmpty() ? district : BangladeshDistrictNormalizer.stripLocationSuffix(root.optString("name", ""));
+                String fallbackName = BangladeshDistrictNormalizer.stripLocationSuffix(root.optString("name", ""));
+                if (BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(fallbackName)) {
+                    fallbackName = "";
+                }
+                area = !district.isEmpty() ? district : fallbackName;
             }
 
             return new RemoteGeoResult(
@@ -227,11 +232,17 @@ public final class ReverseGeocodingClient {
             String locality = BangladeshDistrictNormalizer.stripLocationSuffix(root.optString("locality", ""));
             String city = BangladeshDistrictNormalizer.stripLocationSuffix(root.optString("city", ""));
             String area = "";
-            if (!upazila.isEmpty() && !BangladeshDistrictNormalizer.isExplicitDivisionLabel(upazila)) {
+            if (!upazila.isEmpty()
+                    && !BangladeshDistrictNormalizer.isExplicitDivisionLabel(upazila)
+                    && !BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(upazila)) {
                 area = upazila;
-            } else if (!locality.isEmpty() && !BangladeshDistrictNormalizer.isExplicitDivisionLabel(locality)) {
+            } else if (!locality.isEmpty()
+                    && !BangladeshDistrictNormalizer.isExplicitDivisionLabel(locality)
+                    && !BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(locality)) {
                 area = locality;
-            } else if (!city.isEmpty() && !BangladeshDistrictNormalizer.isExplicitDivisionLabel(city)) {
+            } else if (!city.isEmpty()
+                    && !BangladeshDistrictNormalizer.isExplicitDivisionLabel(city)
+                    && !BangladeshDistrictNormalizer.isGenericOrUnnamedRoad(city)) {
                 area = city;
             } else {
                 area = district;
