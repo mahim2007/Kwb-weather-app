@@ -897,6 +897,17 @@
     <string name="live_chat_report_note_hint">অ্যাডমিনের জন্য অতিরিক্ত তথ্য (ঐচ্ছিক)…</string>
     <string name="live_chat_report_submit">রিপোর্ট পাঠান</string>
     <string name="live_chat_report_sent">অ্যাডমিনের কাছে রিপোর্ট পাঠানো হয়েছে। ধন্যবাদ।</string>
+    <string name="live_chat_avatar_desc">সদস্যের প্রোফাইল ছবি</string>
+    <string name="live_chat_seen_by_title">যারা দেখেছেন</string>
+    <string name="live_chat_seen_by_desc">যারা এই মেসেজটি দেখেছেন</string>
+    <string name="live_chat_reactions_title">রিঅ্যাকশন</string>
+    <string name="live_chat_react_love">লাভ</string>
+    <string name="live_chat_react_sad">স্যাড</string>
+    <string name="live_chat_react_care">কেয়ার</string>
+    <string name="live_chat_react_angry">অ্যাংরি</string>
+    <string name="live_chat_react_dislike">ডিসলাইক</string>
+    <string name="live_chat_react_like">লাইক</string>
+    <string name="live_chat_react_prompt">মেসেজে রিঅ্যাকশন দিন</string>
 
     <!-- Per-User Facebook-Style Access Permissions -->
     <string name="user_perm_section_title">ভূমিকা ও ক্ষমতা নিয়ন্ত্রণ</string>

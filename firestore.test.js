@@ -1658,6 +1658,150 @@ test("Self-Updating Bangladesh Admin Dataset (/app_config/bd_admin_data): public
   await assertFails(superAdminDb.collection("app_config").doc("bd_admin_data").delete());
 });
 
+test("Live Community Chat Google profile avatars, self-only 6 reactions, and Messenger-style read receipts (/live_chat_read_receipts)", async () => {
+  const now = new Date(Date.now() - 2000);
+  const nowMillis = Date.now() - 2000;
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice.react@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "bob.react@gmail.com",
+    email_verified: true,
+  }).firestore();
+  const alicePhoto = "https://lh3.googleusercontent.com/a/alice-avatar-photo=s96-c";
+  const bobPhoto = "https://lh3.googleusercontent.com/a/bob-avatar-photo=s96-c";
+
+  // 1. Presence with Google profile photo URL
+  await assertSucceeds(
+    aliceDb.collection("live_chat_presence").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Alice Rahman",
+      photoUrl: alicePhoto,
+      active: true,
+      lastSeenMillis: nowMillis,
+      lastSeenAt: now,
+    })
+  );
+  // Non-HTTPS photoUrl rejected
+  await assertFails(
+    aliceDb.collection("live_chat_presence").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Alice Rahman",
+      photoUrl: "http://insecure.example.com/pic.jpg",
+      active: true,
+      lastSeenMillis: nowMillis,
+      lastSeenAt: now,
+    })
+  );
+
+  // 2. Message created with senderPhotoUrl (no initial reactions field — tests legacy compatibility too)
+  await assertSucceeds(
+    aliceDb.collection("live_chat_messages").doc("msg_react_1").set({
+      userId: ALICE_UID,
+      senderName: "Alice Rahman",
+      senderRole: "USER",
+      senderPhotoUrl: alicePhoto,
+      locationName: "Rangpur",
+      text: "আকাশ মেঘলা, হালকা বাতাস বইছে!",
+      createdAt: now,
+    })
+  );
+
+  // 3. Self-only reactions: test all 6 supported reactions (LOVE, SAD, CARE, ANGRY, DISLIKE, LIKE)
+  const validReactions = ["LOVE", "SAD", "CARE", "ANGRY", "DISLIKE", "LIKE"];
+  for (const r of validReactions) {
+    await assertSucceeds(
+      bobDb.collection("live_chat_messages").doc("msg_react_1").update({
+        [`reactions.${BOB_UID}`]: r,
+      })
+    );
+  }
+  // Alice adds her own reaction alongside Bob's
+  await assertSucceeds(
+    aliceDb.collection("live_chat_messages").doc("msg_react_1").update({
+      [`reactions.${ALICE_UID}`]: "LOVE",
+    })
+  );
+  // Invalid reaction type rejected
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_react_1").update({
+      [`reactions.${ALICE_UID}`]: "HAHA",
+    })
+  );
+  // Alice CANNOT overwrite or remove Bob's reaction
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_react_1").update({
+      [`reactions.${BOB_UID}`]: "ANGRY",
+    })
+  );
+  // Alice CANNOT tamper with message text during a reaction update
+  await assertFails(
+    aliceDb.collection("live_chat_messages").doc("msg_react_1").update({
+      text: "Tampered message",
+      [`reactions.${ALICE_UID}`]: "CARE",
+    })
+  );
+  // Unauthenticated cannot react
+  await assertFails(
+    unauthDb.collection("live_chat_messages").doc("msg_react_1").update({
+      [`reactions.${ALICE_UID}`]: "LIKE",
+    })
+  );
+  // Alice removes her own reaction cleanly (leaving Bob's LIKE intact)
+  await assertSucceeds(
+    aliceDb.collection("live_chat_messages").doc("msg_react_1").update({
+      reactions: { [BOB_UID]: "LIKE" },
+    })
+  );
+  // Bob removes his last remaining reaction cleanly too (empty map)
+  await assertSucceeds(
+    bobDb.collection("live_chat_messages").doc("msg_react_1").update({
+      reactions: {},
+    })
+  );
+
+  // 4. Messenger-style Read Receipts (/live_chat_read_receipts/{userId})
+  await assertFails(unauthDb.collection("live_chat_read_receipts").get());
+  await assertSucceeds(
+    bobDb.collection("live_chat_read_receipts").doc(BOB_UID).set({
+      userId: BOB_UID,
+      displayName: "Bob Hasan",
+      photoUrl: bobPhoto,
+      lastSeenMessageId: "msg_react_1",
+      lastSeenMessageMillis: nowMillis,
+      seenAt: now,
+    })
+  );
+  // Signed-in Alice can observe read receipts
+  await assertSucceeds(aliceDb.collection("live_chat_read_receipts").limit(100).get());
+  // Cross-user read receipt write or delete denied
+  await assertFails(
+    aliceDb.collection("live_chat_read_receipts").doc(BOB_UID).set({
+      userId: BOB_UID,
+      displayName: "Spoofed",
+      lastSeenMessageId: "msg_react_1",
+      lastSeenMessageMillis: nowMillis,
+      seenAt: now,
+    })
+  );
+  await assertFails(aliceDb.collection("live_chat_read_receipts").doc(BOB_UID).delete());
+  // Owner can update and delete their own receipt
+  await assertSucceeds(
+    bobDb.collection("live_chat_read_receipts").doc(BOB_UID).set({
+      userId: BOB_UID,
+      displayName: "Bob Hasan",
+      photoUrl: bobPhoto,
+      lastSeenMessageId: "msg_react_2",
+      lastSeenMessageMillis: nowMillis + 500,
+      seenAt: new Date(Date.now() - 400),
+    })
+  );
+  await assertSucceeds(bobDb.collection("live_chat_read_receipts").doc(BOB_UID).delete());
+});
+
+
 
 
 

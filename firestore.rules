@@ -842,6 +842,24 @@ service cloud.firestore {
     }
 
     // --- 10. REAL-TIME COMMUNITY LIVE WEATHER CHAT ---
+    function isValidPhotoUrl(val) {
+      return val == null || (val is string && val.size() <= 600 && (val == '' || val.matches('^https://.+')));
+    }
+
+    function isValidLiveChatReactionType(val) {
+      return val is string && val in ['LOVE', 'SAD', 'CARE', 'ANGRY', 'DISLIKE', 'LIKE'];
+    }
+
+    function isValidSelfReactionUpdate() {
+      let prevMap = ('reactions' in existing() && existing().reactions is map) ? existing().reactions : {};
+      let nextMap = incoming().reactions;
+      return incoming().diff(existing()).affectedKeys().hasOnly(['reactions']) &&
+             nextMap is map &&
+             nextMap.size() <= 500 &&
+             nextMap.diff(prevMap).affectedKeys().hasOnly([request.auth.uid]) &&
+             (!(request.auth.uid in nextMap) || isValidLiveChatReactionType(nextMap[request.auth.uid]));
+    }
+
     function isAllowedChatSenderRole(role) {
       return (role == 'SUPER_ADMIN' && isSuperAdmin()) ||
              (role == 'ADMIN' && isAdmin()) ||
@@ -854,8 +872,10 @@ service cloud.firestore {
       return data.userId is string && data.userId == request.auth.uid &&
              data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
              data.senderRole is string && isAllowedChatSenderRole(data.senderRole) &&
+             (!('senderPhotoUrl' in data) || isValidPhotoUrl(data.senderPhotoUrl)) &&
              (!('locationName' in data) || data.locationName == null || (data.locationName is string && data.locationName.size() <= 80)) &&
              (!('imageData' in data) || data.imageData == null || (data.imageData is string && data.imageData.size() >= 20 && data.imageData.size() <= 260000)) &&
+             (!('reactions' in data) || (data.reactions is map && data.reactions.size() == 0)) &&
              data.text is string && data.text.size() <= 400 &&
              (data.text.size() >= 1 || ('imageData' in data && data.imageData is string && data.imageData.size() >= 20)) &&
              isValidTimestamp(data.createdAt);
@@ -867,10 +887,12 @@ service cloud.firestore {
       allow create: if isSignedIn() &&
                        isValidId(messageId) &&
                        incoming().keys().hasAll(['userId', 'senderName', 'senderRole', 'text', 'createdAt']) &&
-                       incoming().keys().hasOnly(['userId', 'senderName', 'senderRole', 'locationName', 'text', 'imageData', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'senderName', 'senderRole', 'senderPhotoUrl', 'locationName', 'text', 'imageData', 'reactions', 'createdAt']) &&
                        isValidLiveChatMessage(incoming());
 
-      allow update: if false;
+      allow update: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       isValidSelfReactionUpdate();
 
       allow delete: if isSignedIn() && isValidId(messageId) &&
                        (existing().userId == request.auth.uid || isAdmin() || hasDynamicPerm('moderateCommunity'));
@@ -880,6 +902,7 @@ service cloud.firestore {
     function isValidLiveChatPresence(data) {
       return data.userId is string && data.userId == request.auth.uid &&
              data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('photoUrl' in data) || isValidPhotoUrl(data.photoUrl)) &&
              data.active is bool &&
              data.lastSeenMillis is int && data.lastSeenMillis > 0 &&
              isValidTimestamp(data.lastSeenAt);
@@ -891,7 +914,7 @@ service cloud.firestore {
       allow create, update: if isOwner(userId) &&
                                isValidId(userId) &&
                                incoming().keys().hasAll(['userId', 'displayName', 'active', 'lastSeenMillis', 'lastSeenAt']) &&
-                               incoming().keys().hasOnly(['userId', 'displayName', 'active', 'lastSeenMillis', 'lastSeenAt']) &&
+                               incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'active', 'lastSeenMillis', 'lastSeenAt']) &&
                                isValidLiveChatPresence(incoming());
 
       allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -936,6 +959,28 @@ service cloud.firestore {
                        isValidTimestamp(incoming().updatedAt);
 
       allow delete: if isValidId(reportId) && isSuperAdmin();
+    }
+
+    // --- 13. LIVE CHAT READ RECEIPTS (MESSENGER-STYLE SEEN BY) ---
+    function isValidLiveChatReadReceipt(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('photoUrl' in data) || isValidPhotoUrl(data.photoUrl)) &&
+             data.lastSeenMessageId is string && data.lastSeenMessageId.size() >= 1 && data.lastSeenMessageId.size() <= 128 &&
+             data.lastSeenMessageMillis is int && data.lastSeenMessageMillis >= 0 &&
+             isValidTimestamp(data.seenAt);
+    }
+
+    match /live_chat_read_receipts/{userId} {
+      allow get, list: if isSignedIn();
+
+      allow create, update: if isOwner(userId) &&
+                               isValidId(userId) &&
+                               incoming().keys().hasAll(['userId', 'displayName', 'lastSeenMessageId', 'lastSeenMessageMillis', 'seenAt']) &&
+                               incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'lastSeenMessageId', 'lastSeenMessageMillis', 'seenAt']) &&
+                               isValidLiveChatReadReceipt(incoming());
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
     }
   }
 }

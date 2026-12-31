@@ -9,6 +9,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -18,12 +19,14 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Base64;
 import android.util.LruCache;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -35,6 +38,7 @@ import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -44,6 +48,11 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.engine.GlideException;
+import com.bumptech.glide.request.RequestListener;
+import com.bumptech.glide.request.target.Target;
 import com.example.R;
 import com.example.data.firebase.FirestoreRepository;
 import com.example.data.firebase.GoogleAuthHelper;
@@ -62,6 +71,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -108,22 +118,42 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
             Color.parseColor("#9A3412")
     };
 
+    private static final String[] REACTION_KEYS = {
+            "LOVE", "SAD", "CARE", "ANGRY", "DISLIKE", "LIKE"
+    };
+    private static final String[] REACTION_EMOJIS = {
+            "❤️", "😢", "🤗", "😡", "👎", "👍"
+    };
+    private static final int[] REACTION_LABEL_RES = {
+            R.string.live_chat_react_love,
+            R.string.live_chat_react_sad,
+            R.string.live_chat_react_care,
+            R.string.live_chat_react_angry,
+            R.string.live_chat_react_dislike,
+            R.string.live_chat_react_like
+    };
+
     private ActivityLiveWeatherChatBinding binding;
     private PreferencesManager prefs;
     private FirestoreRepository firestore;
     private LiveChatAdapter adapter;
     private ListenerRegistration chatRegistration;
     private ListenerRegistration presenceRegistration;
+    private ListenerRegistration readReceiptsRegistration;
     private ObjectAnimator liveDotPulse;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService imageExecutor = Executors.newSingleThreadExecutor();
     private final List<CloudModels.LiveChatMessage> rawMessages = new ArrayList<>();
     private final List<CloudModels.LiveChatPresence> rawPresence = new ArrayList<>();
+    private final List<CloudModels.LiveChatReadReceipt> rawReadReceipts = new ArrayList<>();
+    private final Map<String, String> userPhotoMap = new HashMap<>();
+    private final Map<String, String> userNameMap = new HashMap<>();
     private final List<String> currentOnlineNames = new ArrayList<>();
 
     private String currentUserRole = "USER";
     private String currentUserId = "";
+    private String lastMarkedSeenMsgId = "";
     private boolean isBn = true;
     private boolean isScreenActive = false;
     private boolean sending = false;
@@ -184,7 +214,13 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         lm.setStackFromEnd(true);
         binding.rvLiveChat.setLayoutManager(lm);
         binding.rvLiveChat.setItemAnimator(null); // Crisp, zero-jitter live updates
-        adapter = new LiveChatAdapter(isBn, this::onMessageLongPressed, this::showFullPhotoDialog);
+        adapter = new LiveChatAdapter(
+                isBn,
+                this::onMessageLongPressed,
+                this::showFullPhotoDialog,
+                this::onReactionPillClicked,
+                this::showSeenByDialog
+        );
         binding.rvLiveChat.setAdapter(adapter);
         binding.rvLiveChat.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -203,6 +239,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         super.onResume();
         isScreenActive = true;
         startPresenceTracking();
+        markLatestMessageAsSeenIfNeeded();
     }
 
     @Override
@@ -222,6 +259,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         }
         detachChatListener();
         detachPresenceListener();
+        detachReadReceiptsListener();
         imageExecutor.shutdownNow();
         super.onDestroy();
     }
@@ -441,6 +479,17 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         boolean signedIn = user != null && user.getUid() != null && !user.getUid().trim().isEmpty();
         currentUserId = signedIn ? user.getUid() : "";
+        if (signedIn) {
+            if (user.getPhotoUrl() != null) {
+                String myPhoto = user.getPhotoUrl().toString().trim();
+                if (myPhoto.startsWith("https://")) {
+                    userPhotoMap.put(currentUserId, myPhoto);
+                }
+            }
+            if (user.getDisplayName() != null && !user.getDisplayName().trim().isEmpty()) {
+                userNameMap.put(currentUserId, user.getDisplayName().trim());
+            }
+        }
         adapter.setCurrentUserId(currentUserId);
 
         binding.layoutSigninBanner.setVisibility(signedIn ? View.GONE : View.VISIBLE);
@@ -452,6 +501,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
             binding.progressLoading.setVisibility(View.GONE);
             binding.layoutEmptyState.setVisibility(View.VISIBLE);
             rawPresence.clear();
+            rawReadReceipts.clear();
             updateHeaderParticipants();
             return;
         }
@@ -471,6 +521,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         });
 
         attachChatListener();
+        attachReadReceiptsListener();
         if (isScreenActive) {
             startPresenceTracking();
         }
@@ -494,8 +545,27 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                         public void onSuccess(List<CloudModels.LiveChatPresence> list) {
                             if (isFinishing() || isDestroyed()) return;
                             rawPresence.clear();
-                            if (list != null) rawPresence.addAll(list);
+                            boolean photoChanged = false;
+                            if (list != null) {
+                                rawPresence.addAll(list);
+                                for (CloudModels.LiveChatPresence p : list) {
+                                    if (p == null) continue;
+                                    String uid = !safeStr(p.userId).trim().isEmpty() ? p.userId.trim() : safeStr(p.id).trim();
+                                    if (!uid.isEmpty()) {
+                                        if (p.displayName != null && !p.displayName.trim().isEmpty()) {
+                                            userNameMap.put(uid, p.displayName.trim());
+                                        }
+                                        if (p.photoUrl != null && p.photoUrl.trim().startsWith("https://")) {
+                                            String prev = userPhotoMap.put(uid, p.photoUrl.trim());
+                                            if (!p.photoUrl.trim().equals(prev)) photoChanged = true;
+                                        }
+                                    }
+                                }
+                            }
                             updateHeaderParticipants();
+                            if (photoChanged && !rawMessages.isEmpty()) {
+                                refreshChatListDisplay();
+                            }
                         }
 
                         @Override
@@ -524,6 +594,65 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         }
     }
 
+    private void attachReadReceiptsListener() {
+        detachReadReceiptsListener();
+        readReceiptsRegistration = firestore.observeLiveChatReadReceipts(
+                new FirestoreRepository.Callback<List<CloudModels.LiveChatReadReceipt>>() {
+                    @Override
+                    public void onSuccess(List<CloudModels.LiveChatReadReceipt> list) {
+                        if (isFinishing() || isDestroyed()) return;
+                        rawReadReceipts.clear();
+                        if (list != null) {
+                            rawReadReceipts.addAll(list);
+                            for (CloudModels.LiveChatReadReceipt r : list) {
+                                if (r == null) continue;
+                                String uid = !safeStr(r.userId).trim().isEmpty() ? r.userId.trim() : safeStr(r.id).trim();
+                                if (!uid.isEmpty()) {
+                                    if (r.displayName != null && !r.displayName.trim().isEmpty()) {
+                                        userNameMap.put(uid, r.displayName.trim());
+                                    }
+                                    if (r.photoUrl != null && r.photoUrl.trim().startsWith("https://")) {
+                                        userPhotoMap.put(uid, r.photoUrl.trim());
+                                    }
+                                }
+                            }
+                        }
+                        if (!rawMessages.isEmpty()) {
+                            refreshChatListDisplay();
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        // Non-blocking: read receipts are supplementary
+                    }
+                });
+    }
+
+    private void detachReadReceiptsListener() {
+        if (readReceiptsRegistration != null) {
+            readReceiptsRegistration.remove();
+            readReceiptsRegistration = null;
+        }
+    }
+
+    private void markLatestMessageAsSeenIfNeeded() {
+        if (!isScreenActive || firestore == null || !firestore.isSignedIn() || rawMessages.isEmpty()) return;
+        CloudModels.LiveChatMessage latest = null;
+        for (int i = rawMessages.size() - 1; i >= 0; i--) {
+            CloudModels.LiveChatMessage m = rawMessages.get(i);
+            if (m != null && m.id != null && !m.id.trim().isEmpty()) {
+                latest = m;
+                break;
+            }
+        }
+        if (latest == null) return;
+        if (latest.id.equals(lastMarkedSeenMsgId)) return;
+        lastMarkedSeenMsgId = latest.id;
+        long msgMillis = latest.createdAt != null ? latest.createdAt.toDate().getTime() : System.currentTimeMillis();
+        firestore.updateLiveChatReadReceipt(latest.id, msgMillis);
+    }
+
     private void attachChatListener() {
         detachChatListener();
         binding.progressLoading.setVisibility(rawMessages.isEmpty() ? View.VISIBLE : View.GONE);
@@ -539,12 +668,25 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                         rawMessages.clear();
                         if (list != null) {
                             rawMessages.addAll(list);
+                            for (CloudModels.LiveChatMessage m : list) {
+                                if (m == null) continue;
+                                String uid = safeStr(m.userId).trim();
+                                if (!uid.isEmpty()) {
+                                    if (m.senderName != null && !m.senderName.trim().isEmpty()) {
+                                        userNameMap.put(uid, m.senderName.trim());
+                                    }
+                                    if (m.senderPhotoUrl != null && m.senderPhotoUrl.trim().startsWith("https://")) {
+                                        userPhotoMap.put(uid, m.senderPhotoUrl.trim());
+                                    }
+                                }
+                            }
                         }
 
                         List<ChatRow> displayRows = buildDisplayRows(rawMessages);
                         adapter.submitRows(displayRows);
                         binding.layoutEmptyState.setVisibility(rawMessages.isEmpty() ? View.VISIBLE : View.GONE);
                         updateHeaderParticipants();
+                        markLatestMessageAsSeenIfNeeded();
 
                         if (!displayRows.isEmpty() && (shouldAutoScroll || rawMessages.size() > prevCount)) {
                             scrollToLatest(false);
@@ -564,6 +706,11 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                 });
     }
 
+    private void refreshChatListDisplay() {
+        if (binding == null || adapter == null) return;
+        adapter.submitRows(buildDisplayRows(rawMessages));
+    }
+
     private void detachChatListener() {
         if (chatRegistration != null) {
             chatRegistration.remove();
@@ -571,9 +718,61 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         }
     }
 
+    private Map<String, List<CloudModels.LiveChatReadReceipt>> buildSeenByMessageMap(
+            @NonNull List<CloudModels.LiveChatMessage> source) {
+        Map<String, List<CloudModels.LiveChatReadReceipt>> seenMap = new HashMap<>();
+        if (source.isEmpty() || rawReadReceipts.isEmpty()) return seenMap;
+
+        Map<String, Integer> idToIndex = new HashMap<>();
+        long[] msgTimes = new long[source.size()];
+        for (int i = 0; i < source.size(); i++) {
+            CloudModels.LiveChatMessage m = source.get(i);
+            if (m != null) {
+                if (m.id != null && !m.id.isEmpty()) {
+                    idToIndex.put(m.id, i);
+                }
+                msgTimes[i] = m.createdAt != null ? m.createdAt.toDate().getTime() : 0L;
+            }
+        }
+
+        for (CloudModels.LiveChatReadReceipt r : rawReadReceipts) {
+            if (r == null) continue;
+            String readerUid = !safeStr(r.userId).trim().isEmpty() ? r.userId.trim() : safeStr(r.id).trim();
+            if (readerUid.isEmpty() || readerUid.equals(currentUserId)) continue;
+
+            int targetIdx = -1;
+            if (r.lastSeenMessageId != null && idToIndex.containsKey(r.lastSeenMessageId)) {
+                Integer exact = idToIndex.get(r.lastSeenMessageId);
+                if (exact != null) targetIdx = exact;
+            } else if (r.lastSeenMessageMillis > 0L) {
+                for (int i = source.size() - 1; i >= 0; i--) {
+                    if (msgTimes[i] > 0L && msgTimes[i] <= r.lastSeenMessageMillis) {
+                        targetIdx = i;
+                        break;
+                    }
+                }
+            }
+            if (targetIdx < 0 || targetIdx >= source.size()) continue;
+            CloudModels.LiveChatMessage targetMsg = source.get(targetIdx);
+            if (targetMsg == null || targetMsg.id == null || targetMsg.id.isEmpty()) continue;
+            // Don't show the message's own sender as a "seen" avatar underneath their own message
+            if (readerUid.equals(safeStr(targetMsg.userId).trim())) continue;
+
+            List<CloudModels.LiveChatReadReceipt> bucket = seenMap.get(targetMsg.id);
+            if (bucket == null) {
+                bucket = new ArrayList<>();
+                seenMap.put(targetMsg.id, bucket);
+            }
+            bucket.add(r);
+        }
+        return seenMap;
+    }
+
     private List<ChatRow> buildDisplayRows(@NonNull List<CloudModels.LiveChatMessage> source) {
         List<ChatRow> rows = new ArrayList<>();
         if (source.isEmpty()) return rows;
+
+        Map<String, List<CloudModels.LiveChatReadReceipt>> seenByMap = buildSeenByMessageMap(source);
 
         SimpleDateFormat dayKeyFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
         SimpleDateFormat dateChipFmt = new SimpleDateFormat("d MMM", Locale.US);
@@ -616,7 +815,14 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                 grouped = sameSender && sameRole && withinWindow;
             }
 
-            rows.add(ChatRow.message(msg, grouped));
+            String resolvedPhoto = safeStr(msg.senderPhotoUrl).trim();
+            if (resolvedPhoto.isEmpty() && !safeStr(msg.userId).trim().isEmpty()) {
+                resolvedPhoto = safeStr(userPhotoMap.get(msg.userId.trim())).trim();
+            }
+            List<CloudModels.LiveChatReadReceipt> seenList =
+                    (msg.id != null && seenByMap.containsKey(msg.id)) ? seenByMap.get(msg.id) : null;
+
+            rows.add(ChatRow.message(msg, grouped, resolvedPhoto, seenList));
             prevMsg = msg;
         }
         return rows;
@@ -712,11 +918,13 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         int headerBg = ContextCompat.getColor(this, R.color.chat_header_bg);
         int ringStrokePx = Math.round(1.5f * getResources().getDisplayMetrics().density);
 
+        FrameLayout[] frames = {binding.frameStackAvatar1, binding.frameStackAvatar2, binding.frameStackAvatar3};
         TextView[] slots = {binding.tvStackAvatar1, binding.tvStackAvatar2, binding.tvStackAvatar3};
+        ImageView[] imgs = {binding.imgStackAvatar1, binding.imgStackAvatar2, binding.imgStackAvatar3};
         if (onlineUsers.isEmpty()) {
             binding.layoutAvatarStack.setVisibility(View.GONE);
-            for (TextView slot : slots) {
-                slot.setVisibility(View.GONE);
+            for (FrameLayout f : frames) {
+                f.setVisibility(View.GONE);
             }
             return;
         }
@@ -724,16 +932,19 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         binding.layoutAvatarStack.setVisibility(View.VISIBLE);
         int slotIdx = 0;
         for (Map.Entry<String, String> entry : onlineUsers.entrySet()) {
-            if (slotIdx >= slots.length) break;
-            int colorIdx = Math.abs(entry.getKey().hashCode()) % AVATAR_BG_COLORS.length;
+            if (slotIdx >= frames.length) break;
+            String uid = entry.getKey();
+            int colorIdx = Math.abs(uid.hashCode()) % AVATAR_BG_COLORS.length;
+            frames[slotIdx].setBackground(createRingAvatarDrawable(AVATAR_BG_COLORS[colorIdx], headerBg, ringStrokePx));
             slots[slotIdx].setText(extractInitials(entry.getValue()));
             slots[slotIdx].setTextColor(AVATAR_TEXT_COLORS[colorIdx]);
-            slots[slotIdx].setBackground(createRingAvatarDrawable(AVATAR_BG_COLORS[colorIdx], headerBg, ringStrokePx));
-            slots[slotIdx].setVisibility(View.VISIBLE);
+            slots[slotIdx].setBackground(null);
+            frames[slotIdx].setVisibility(View.VISIBLE);
+            loadCircularAvatar(this, imgs[slotIdx], slots[slotIdx], userPhotoMap.get(uid));
             slotIdx++;
         }
-        for (int i = slotIdx; i < slots.length; i++) {
-            slots[i].setVisibility(View.GONE);
+        for (int i = slotIdx; i < frames.length; i++) {
+            frames[i].setVisibility(View.GONE);
         }
     }
 
@@ -798,42 +1009,294 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         });
     }
 
+    private void onReactionPillClicked(@NonNull CloudModels.LiveChatMessage msg, @NonNull String reactionKey) {
+        if (!firestore.isSignedIn() || msg.id == null || msg.id.trim().isEmpty()) {
+            Toast.makeText(this, R.string.live_chat_signin_required, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String myReaction = (msg.reactions != null && !currentUserId.isEmpty())
+                ? msg.reactions.get(currentUserId) : null;
+        firestore.toggleLiveChatReaction(msg.id, reactionKey, myReaction, new FirestoreRepository.Callback<Void>() {
+            @Override
+            public void onSuccess(Void data) {
+                // Live snapshot updates pills automatically
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(LiveWeatherChatActivity.this, message, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void showSeenByDialog(@NonNull List<CloudModels.LiveChatReadReceipt> readers) {
+        if (readers.isEmpty()) return;
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < readers.size(); i++) {
+            CloudModels.LiveChatReadReceipt r = readers.get(i);
+            String name = (r.displayName != null && !r.displayName.trim().isEmpty())
+                    ? r.displayName.trim() : "Kaktarua Member";
+            if (i > 0) sb.append('\n');
+            sb.append("✓  ").append(name);
+        }
+        String countStr = isBn ? toBanglaDigits(String.valueOf(readers.size())) : String.valueOf(readers.size());
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.live_chat_seen_by_title) + " (" + countStr + ")")
+                .setMessage(sb.toString())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private void showReactionsDetailDialog(@NonNull CloudModels.LiveChatMessage msg) {
+        if (msg.reactions == null || msg.reactions.isEmpty()) return;
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        for (int i = 0; i < REACTION_KEYS.length; i++) {
+            String key = REACTION_KEYS[i];
+            String emoji = REACTION_EMOJIS[i];
+            String label = getString(REACTION_LABEL_RES[i]);
+            for (Map.Entry<String, String> entry : msg.reactions.entrySet()) {
+                if (key.equals(entry.getValue())) {
+                    String name = userNameMap.get(entry.getKey());
+                    if (name == null || name.trim().isEmpty()) {
+                        name = entry.getKey().equals(currentUserId) ? (isBn ? "আপনি" : "You") : "Kaktarua Member";
+                    }
+                    if (count > 0) sb.append('\n');
+                    sb.append(emoji).append("  ").append(name).append(" (").append(label).append(")");
+                    count++;
+                }
+            }
+        }
+        if (count == 0) return;
+        String countStr = isBn ? toBanglaDigits(String.valueOf(count)) : String.valueOf(count);
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.live_chat_reactions_title) + " (" + countStr + ")")
+                .setMessage(sb.toString())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
     private void onMessageLongPressed(@NonNull CloudModels.LiveChatMessage msg) {
         boolean isMine = !currentUserId.isEmpty() && currentUserId.equals(msg.userId);
         boolean isAdmin = "SUPER_ADMIN".equals(currentUserRole) || "ADMIN".equals(currentUserRole);
         boolean hasText = msg.text != null && !msg.text.trim().isEmpty();
+        boolean hasReactions = msg.reactions != null && !msg.reactions.isEmpty();
+        boolean canReact = firestore.isSignedIn() && msg.id != null && !msg.id.isEmpty();
         boolean canDelete = (isMine || isAdmin) && msg.id != null && !msg.id.isEmpty();
         boolean canReport = firestore.isSignedIn() && msg.id != null && !msg.id.isEmpty();
 
-        List<String> actions = new ArrayList<>();
-        List<String> actionKeys = new ArrayList<>();
+        if (!canReact && !hasText && !canReport && !canDelete) return;
+
+        float d = getResources().getDisplayMetrics().density;
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(Math.round(16 * d), Math.round(16 * d), Math.round(16 * d), Math.round(10 * d));
+
+        final AlertDialog[] dialogHolder = new AlertDialog[1];
+
+        if (canReact) {
+            TextView tvPrompt = new TextView(this);
+            tvPrompt.setText(R.string.live_chat_react_prompt);
+            tvPrompt.setTextSize(12.5f);
+            tvPrompt.setTextColor(ContextCompat.getColor(this, R.color.md_on_surface_variant));
+            tvPrompt.setPadding(Math.round(4 * d), 0, Math.round(4 * d), Math.round(8 * d));
+            root.addView(tvPrompt);
+
+            HorizontalScrollView hsv = new HorizontalScrollView(this);
+            hsv.setHorizontalScrollBarEnabled(false);
+            LinearLayout emojiRow = new LinearLayout(this);
+            emojiRow.setOrientation(LinearLayout.HORIZONTAL);
+            emojiRow.setGravity(Gravity.CENTER_VERTICAL);
+
+            GradientDrawable barBg = new GradientDrawable();
+            barBg.setColor(ContextCompat.getColor(this, R.color.chat_canvas_bg));
+            barBg.setCornerRadius(24 * d);
+            barBg.setStroke(Math.round(1 * d), Color.parseColor("#E2E8F0"));
+            emojiRow.setBackground(barBg);
+            emojiRow.setPadding(Math.round(6 * d), Math.round(6 * d), Math.round(6 * d), Math.round(6 * d));
+
+            String myCurrentReaction = (msg.reactions != null && !currentUserId.isEmpty())
+                    ? msg.reactions.get(currentUserId) : null;
+
+            for (int i = 0; i < REACTION_KEYS.length; i++) {
+                final String reactionKey = REACTION_KEYS[i];
+                final String emoji = REACTION_EMOJIS[i];
+                final String label = getString(REACTION_LABEL_RES[i]);
+                boolean selected = reactionKey.equals(myCurrentReaction);
+
+                LinearLayout cell = new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setGravity(Gravity.CENTER);
+                cell.setMinimumWidth(Math.round(48 * d));
+                cell.setMinimumHeight(Math.round(52 * d));
+                cell.setPadding(Math.round(7 * d), Math.round(5 * d), Math.round(7 * d), Math.round(5 * d));
+                cell.setContentDescription(label);
+                cell.setClickable(true);
+                cell.setFocusable(true);
+
+                if (selected) {
+                    GradientDrawable selBg = new GradientDrawable();
+                    selBg.setColor(Color.parseColor("#DCFCE7"));
+                    selBg.setStroke(Math.round(1.5f * d), ContextCompat.getColor(this, R.color.agri_green));
+                    selBg.setCornerRadius(16 * d);
+                    cell.setBackground(selBg);
+                }
+
+                TextView tvEmoji = new TextView(this);
+                tvEmoji.setText(emoji);
+                tvEmoji.setTextSize(22f);
+                tvEmoji.setGravity(Gravity.CENTER);
+                cell.addView(tvEmoji);
+
+                TextView tvLabel = new TextView(this);
+                tvLabel.setText(label);
+                tvLabel.setTextSize(10f);
+                tvLabel.setTextColor(selected
+                        ? ContextCompat.getColor(this, R.color.agri_green)
+                        : ContextCompat.getColor(this, R.color.md_on_surface_variant));
+                tvLabel.setGravity(Gravity.CENTER);
+                cell.addView(tvLabel);
+
+                cell.setOnClickListener(v -> {
+                    if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+                    onReactionPillClicked(msg, reactionKey);
+                });
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMarginEnd(Math.round(3 * d));
+                emojiRow.addView(cell, lp);
+            }
+
+            hsv.addView(emojiRow);
+            root.addView(hsv);
+        }
+
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.parseColor("#E2E8F0"));
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(1 * d)));
+        divLp.topMargin = Math.round(12 * d);
+        divLp.bottomMargin = Math.round(4 * d);
+        root.addView(divider, divLp);
+
+        if (hasReactions) {
+            int rCount = msg.reactions.size();
+            String cntStr = isBn ? toBanglaDigits(String.valueOf(rCount)) : String.valueOf(rCount);
+            root.addView(createDialogActionRow(
+                    getString(R.string.live_chat_reactions_title) + " (" + cntStr + ")",
+                    ContextCompat.getColor(this, R.color.md_on_surface),
+                    () -> {
+                        if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+                        showReactionsDetailDialog(msg);
+                    }
+            ));
+        }
         if (hasText) {
-            actions.add(getString(R.string.live_chat_copy_btn));
-            actionKeys.add("COPY");
+            root.addView(createDialogActionRow(
+                    getString(R.string.live_chat_copy_btn),
+                    ContextCompat.getColor(this, R.color.md_on_surface),
+                    () -> {
+                        if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+                        copyMessageText(msg.text);
+                    }
+            ));
         }
         if (canReport) {
-            actions.add(getString(R.string.live_chat_report_btn));
-            actionKeys.add("REPORT");
+            root.addView(createDialogActionRow(
+                    getString(R.string.live_chat_report_btn),
+                    ContextCompat.getColor(this, R.color.md_on_surface),
+                    () -> {
+                        if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+                        showReportToAdminDialog(msg);
+                    }
+            ));
         }
         if (canDelete) {
-            actions.add(getString(R.string.live_chat_delete_btn));
-            actionKeys.add("DELETE");
-        }
-        if (actions.isEmpty()) return;
-
-        new MaterialAlertDialogBuilder(this)
-                .setItems(actions.toArray(new String[0]), (dialog, which) -> {
-                    if (which < 0 || which >= actionKeys.size()) return;
-                    String key = actionKeys.get(which);
-                    if ("COPY".equals(key)) {
-                        copyMessageText(msg.text);
-                    } else if ("REPORT".equals(key)) {
-                        showReportToAdminDialog(msg);
-                    } else if ("DELETE".equals(key)) {
+            root.addView(createDialogActionRow(
+                    getString(R.string.live_chat_delete_btn),
+                    Color.parseColor("#DC2626"),
+                    () -> {
+                        if (dialogHolder[0] != null) dialogHolder[0].dismiss();
                         confirmDeleteMessage(msg);
                     }
-                })
-                .show();
+            ));
+        }
+
+        AlertDialog dlg = new MaterialAlertDialogBuilder(this)
+                .setView(root)
+                .create();
+        dialogHolder[0] = dlg;
+        dlg.show();
+    }
+
+    private TextView createDialogActionRow(@NonNull String title, int textColor, @NonNull Runnable onClick) {
+        float d = getResources().getDisplayMetrics().density;
+        TextView tv = new TextView(this);
+        tv.setText(title);
+        tv.setTextSize(15f);
+        tv.setTextColor(textColor);
+        tv.setGravity(Gravity.CENTER_VERTICAL);
+        tv.setMinimumHeight(Math.round(48 * d));
+        tv.setPadding(Math.round(8 * d), Math.round(10 * d), Math.round(8 * d), Math.round(10 * d));
+        tv.setClickable(true);
+        tv.setFocusable(true);
+        android.util.TypedValue outValue = new android.util.TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true)) {
+            tv.setBackgroundResource(outValue.resourceId);
+        }
+        tv.setOnClickListener(v -> onClick.run());
+        return tv;
+    }
+
+    private static void loadCircularAvatar(@NonNull Context ctx, @NonNull ImageView imgView,
+                                           @NonNull TextView fallbackInitials, @Nullable String photoUrl) {
+        if (ctx instanceof android.app.Activity) {
+            android.app.Activity act = (android.app.Activity) ctx;
+            if (act.isFinishing() || act.isDestroyed()) return;
+        }
+        String cleanUrl = photoUrl != null ? photoUrl.trim() : "";
+        if (cleanUrl.startsWith("https://")) {
+            fallbackInitials.setVisibility(View.VISIBLE);
+            imgView.setVisibility(View.VISIBLE);
+            try {
+                Glide.with(ctx)
+                        .load(cleanUrl)
+                        .circleCrop()
+                        .listener(new RequestListener<Drawable>() {
+                            @Override
+                            public boolean onLoadFailed(@Nullable GlideException e, Object model,
+                                                        @NonNull Target<Drawable> target, boolean isFirstResource) {
+                                imgView.setVisibility(View.GONE);
+                                fallbackInitials.setVisibility(View.VISIBLE);
+                                return false;
+                            }
+
+                            @Override
+                            public boolean onResourceReady(@NonNull Drawable resource, @NonNull Object model,
+                                                           Target<Drawable> target, @NonNull DataSource dataSource,
+                                                           boolean isFirstResource) {
+                                fallbackInitials.setVisibility(View.INVISIBLE);
+                                imgView.setVisibility(View.VISIBLE);
+                                return false;
+                            }
+                        })
+                        .into(imgView);
+            } catch (Exception ignored) {
+                imgView.setVisibility(View.GONE);
+                fallbackInitials.setVisibility(View.VISIBLE);
+            }
+        } else {
+            try {
+                Glide.with(ctx).clear(imgView);
+            } catch (Exception ignored) {
+            }
+            imgView.setImageDrawable(null);
+            imgView.setVisibility(View.GONE);
+            fallbackInitials.setVisibility(View.VISIBLE);
+        }
     }
 
     private void showReportToAdminDialog(@NonNull CloudModels.LiveChatMessage msg) {
@@ -1021,25 +1484,42 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         final String dateLabel;
         final CloudModels.LiveChatMessage message;
         final boolean groupedWithPrev;
+        final String resolvedPhotoUrl;
+        final Map<String, String> reactionsSnapshot;
+        final List<CloudModels.LiveChatReadReceipt> seenBy;
+        final String seenBySignature;
 
         private ChatRow(int type, String stableId, String dateLabel,
-                        CloudModels.LiveChatMessage message, boolean groupedWithPrev) {
+                        CloudModels.LiveChatMessage message, boolean groupedWithPrev,
+                        String resolvedPhotoUrl,
+                        @Nullable List<CloudModels.LiveChatReadReceipt> seenBy) {
             this.type = type;
             this.stableId = stableId;
             this.dateLabel = dateLabel;
             this.message = message;
             this.groupedWithPrev = groupedWithPrev;
+            this.resolvedPhotoUrl = resolvedPhotoUrl != null ? resolvedPhotoUrl : "";
+            this.reactionsSnapshot = (message != null && message.reactions != null)
+                    ? new HashMap<>(message.reactions) : new HashMap<>();
+            this.seenBy = seenBy != null ? new ArrayList<>(seenBy) : new ArrayList<>();
+            StringBuilder sig = new StringBuilder();
+            for (CloudModels.LiveChatReadReceipt r : this.seenBy) {
+                sig.append(safeStr(r.userId)).append('|').append(safeStr(r.photoUrl)).append(';');
+            }
+            this.seenBySignature = sig.toString();
         }
 
         static ChatRow dateHeader(String dayKey, String label) {
-            return new ChatRow(TYPE_DATE_HEADER, "date_" + dayKey, label, null, false);
+            return new ChatRow(TYPE_DATE_HEADER, "date_" + dayKey, label, null, false, "", null);
         }
 
-        static ChatRow message(CloudModels.LiveChatMessage msg, boolean groupedWithPrev) {
+        static ChatRow message(CloudModels.LiveChatMessage msg, boolean groupedWithPrev,
+                               String resolvedPhotoUrl,
+                               @Nullable List<CloudModels.LiveChatReadReceipt> seenBy) {
             String key = (msg.id != null && !msg.id.isEmpty())
                     ? msg.id
                     : (safeStr(msg.userId) + "_" + (msg.createdAt != null ? msg.createdAt.toDate().getTime() : 0L));
-            return new ChatRow(TYPE_MESSAGE, "msg_" + key, null, msg, groupedWithPrev);
+            return new ChatRow(TYPE_MESSAGE, "msg_" + key, null, msg, groupedWithPrev, resolvedPhotoUrl, seenBy);
         }
     }
 
@@ -1051,20 +1531,36 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         void onPhotoClick(@NonNull Bitmap bitmap, @Nullable String caption);
     }
 
+    private interface ReactionClickListener {
+        void onReactionClick(@NonNull CloudModels.LiveChatMessage msg, @NonNull String reactionKey);
+    }
+
+    private interface SeenByClickListener {
+        void onSeenByClick(@NonNull List<CloudModels.LiveChatReadReceipt> readers);
+    }
+
     private static final class LiveChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private final List<ChatRow> rows = new ArrayList<>();
         private final boolean isBn;
         private final LongPressListener longPressListener;
         private final PhotoClickListener photoClickListener;
+        private final ReactionClickListener reactionClickListener;
+        private final SeenByClickListener seenByClickListener;
         private final SimpleDateFormat timeFmt = new SimpleDateFormat("h:mm a", Locale.US);
         private final LruCache<String, Bitmap> bitmapCache = new LruCache<>(24);
         private String currentUserId = "";
         private boolean canModerate = false;
 
-        LiveChatAdapter(boolean isBn, LongPressListener longPressListener, PhotoClickListener photoClickListener) {
+        LiveChatAdapter(boolean isBn,
+                        LongPressListener longPressListener,
+                        PhotoClickListener photoClickListener,
+                        ReactionClickListener reactionClickListener,
+                        SeenByClickListener seenByClickListener) {
             this.isBn = isBn;
             this.longPressListener = longPressListener;
             this.photoClickListener = photoClickListener;
+            this.reactionClickListener = reactionClickListener;
+            this.seenByClickListener = seenByClickListener;
         }
 
         void setCurrentUserId(String uid) {
@@ -1109,7 +1605,10 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                             && Objects.equals(a.message.imageData, b.message.imageData)
                             && Objects.equals(a.message.senderName, b.message.senderName)
                             && Objects.equals(a.message.senderRole, b.message.senderRole)
-                            && Objects.equals(a.message.locationName, b.message.locationName);
+                            && Objects.equals(a.message.locationName, b.message.locationName)
+                            && Objects.equals(a.resolvedPhotoUrl, b.resolvedPhotoUrl)
+                            && Objects.equals(a.reactionsSnapshot, b.reactionsSnapshot)
+                            && Objects.equals(a.seenBySignature, b.seenBySignature);
                 }
             });
             rows.clear();
@@ -1188,6 +1687,132 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
             }
         }
 
+        private void bindReactions(@NonNull LinearLayout container,
+                                   @NonNull CloudModels.LiveChatMessage m,
+                                   @NonNull Map<String, String> reactionsMap,
+                                   float density) {
+            container.removeAllViews();
+            if (reactionsMap.isEmpty()) {
+                container.setVisibility(View.GONE);
+                return;
+            }
+            Context ctx = container.getContext();
+            String myReaction = !currentUserId.isEmpty() ? reactionsMap.get(currentUserId) : null;
+            int added = 0;
+
+            for (int i = 0; i < REACTION_KEYS.length; i++) {
+                final String key = REACTION_KEYS[i];
+                int count = 0;
+                for (String val : reactionsMap.values()) {
+                    if (key.equals(val)) count++;
+                }
+                if (count <= 0) continue;
+
+                boolean mine = key.equals(myReaction);
+                String countText = count > 1
+                        ? (" " + (isBn ? toBanglaDigits(String.valueOf(count)) : count))
+                        : "";
+                TextView pill = new TextView(ctx);
+                pill.setText(REACTION_EMOJIS[i] + countText);
+                pill.setTextSize(11.5f);
+                pill.setIncludeFontPadding(false);
+                pill.setGravity(Gravity.CENTER);
+                pill.setPadding(
+                        Math.round(7 * density), Math.round(3 * density),
+                        Math.round(7 * density), Math.round(3 * density));
+                pill.setTextColor(mine
+                        ? ContextCompat.getColor(ctx, R.color.agri_green)
+                        : ContextCompat.getColor(ctx, R.color.md_on_surface));
+                pill.setContentDescription(ctx.getString(REACTION_LABEL_RES[i]));
+
+                GradientDrawable bg = new GradientDrawable();
+                bg.setCornerRadius(14 * density);
+                if (mine) {
+                    bg.setColor(Color.parseColor("#DCFCE7"));
+                    bg.setStroke(Math.round(1.2f * density), ContextCompat.getColor(ctx, R.color.agri_green));
+                } else {
+                    bg.setColor(Color.WHITE);
+                    bg.setStroke(Math.round(1f * density), Color.parseColor("#E2E8F0"));
+                }
+                pill.setBackground(bg);
+                pill.setOnClickListener(v -> reactionClickListener.onReactionClick(m, key));
+                pill.setOnLongClickListener(v -> {
+                    longPressListener.onLongPress(m);
+                    return true;
+                });
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (added > 0) lp.setMarginStart(Math.round(4 * density));
+                container.addView(pill, lp);
+                added++;
+            }
+            container.setVisibility(added > 0 ? View.VISIBLE : View.GONE);
+        }
+
+        private void bindSeenBy(@NonNull LinearLayout container,
+                                @NonNull List<CloudModels.LiveChatReadReceipt> readers,
+                                float density) {
+            container.removeAllViews();
+            if (readers.isEmpty()) {
+                container.setVisibility(View.GONE);
+                container.setOnClickListener(null);
+                return;
+            }
+            Context ctx = container.getContext();
+            int maxShown = 5;
+            int avatarSizePx = Math.round(17 * density);
+            int ringPx = Math.max(1, Math.round(1.2f * density));
+            int canvasBg = ContextCompat.getColor(ctx, R.color.chat_canvas_bg);
+
+            int showCount = Math.min(maxShown, readers.size());
+            for (int i = 0; i < showCount; i++) {
+                CloudModels.LiveChatReadReceipt r = readers.get(i);
+                String uid = !safeStr(r.userId).trim().isEmpty() ? r.userId.trim() : safeStr(r.id).trim();
+                String name = !safeStr(r.displayName).trim().isEmpty() ? r.displayName.trim() : "Member";
+                int colorIdx = Math.abs(uid.hashCode()) % AVATAR_BG_COLORS.length;
+
+                FrameLayout slot = new FrameLayout(ctx);
+                slot.setBackground(createRingAvatarDrawable(AVATAR_BG_COLORS[colorIdx], canvasBg, ringPx));
+
+                TextView tvInit = new TextView(ctx);
+                tvInit.setText(extractInitials(name));
+                tvInit.setTextSize(7f);
+                tvInit.setTextColor(AVATAR_TEXT_COLORS[colorIdx]);
+                tvInit.setGravity(Gravity.CENTER);
+                tvInit.setIncludeFontPadding(false);
+                slot.addView(tvInit, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+                ImageView img = new ImageView(ctx);
+                img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                img.setPadding(ringPx, ringPx, ringPx, ringPx);
+                slot.addView(img, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+                loadCircularAvatar(ctx, img, tvInit, r.photoUrl);
+
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(avatarSizePx, avatarSizePx);
+                if (i > 0) lp.setMarginStart(Math.round(-3 * density));
+                container.addView(slot, lp);
+            }
+
+            if (readers.size() > maxShown) {
+                int extra = readers.size() - maxShown;
+                String extraLabel = "+" + (isBn ? toBanglaDigits(String.valueOf(extra)) : extra);
+                TextView tvExtra = new TextView(ctx);
+                tvExtra.setText(extraLabel);
+                tvExtra.setTextSize(9.5f);
+                tvExtra.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface_variant));
+                tvExtra.setIncludeFontPadding(false);
+                tvExtra.setPadding(Math.round(4 * density), 0, Math.round(2 * density), 0);
+                container.addView(tvExtra);
+            }
+
+            container.setVisibility(View.VISIBLE);
+            container.setOnClickListener(v -> seenByClickListener.onSeenByClick(readers));
+        }
+
         private void bindMessage(@NonNull MessageVH h, @NonNull ChatRow row) {
             CloudModels.LiveChatMessage m = row.message;
             if (m == null) return;
@@ -1232,6 +1857,8 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                     }
                     h.boxMineBubble.setBackgroundResource(R.drawable.bg_live_chat_bubble_mine);
                 }
+                bindReactions(h.layoutMineReactions, m, row.reactionsSnapshot, density);
+                h.layoutOtherReactions.setVisibility(View.GONE);
             } else {
                 h.layoutMine.setVisibility(View.GONE);
                 h.layoutOther.setVisibility(View.VISIBLE);
@@ -1243,6 +1870,8 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
 
                 if (row.groupedWithPrev) {
                     h.tvOtherAvatar.setVisibility(View.INVISIBLE);
+                    Glide.with(ctx).clear(h.imgOtherAvatar);
+                    h.imgOtherAvatar.setVisibility(View.GONE);
                     h.layoutOtherHeader.setVisibility(View.GONE);
                 } else {
                     h.tvOtherAvatar.setVisibility(View.VISIBLE);
@@ -1273,6 +1902,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                         h.tvOtherAvatar.setBackgroundTintList(ColorStateList.valueOf(AVATAR_BG_COLORS[idx]));
                         h.tvOtherAvatar.setTextColor(AVATAR_TEXT_COLORS[idx]);
                     }
+                    loadCircularAvatar(ctx, h.imgOtherAvatar, h.tvOtherAvatar, row.resolvedPhotoUrl);
 
                     if (isOfficial) {
                         applyOfficialRoleBadge(h.tvOtherRoleBadge, role);
@@ -1294,7 +1924,11 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                             : R.drawable.bg_live_chat_bubble_other);
                     h.tvOtherText.setTextColor(ContextCompat.getColor(ctx, R.color.md_on_surface));
                 }
+                bindReactions(h.layoutOtherReactions, m, row.reactionsSnapshot, density);
+                h.layoutMineReactions.setVisibility(View.GONE);
             }
+
+            bindSeenBy(h.layoutSeenBy, row.seenBy, density);
 
             View.OnLongClickListener longClick = v -> {
                 longPressListener.onLongPress(m);
@@ -1338,9 +1972,10 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
         static final class MessageVH extends RecyclerView.ViewHolder {
             final View itemRoot, layoutOther, layoutMine, layoutOtherHeader, layoutMineHeader;
             final View boxOtherBubble, boxMineBubble, cardOtherPhoto, cardMinePhoto;
-            final ImageView imgOtherPhoto, imgMinePhoto;
+            final ImageView imgOtherAvatar, imgOtherPhoto, imgMinePhoto;
             final TextView tvOtherAvatar, tvOtherName, tvOtherRoleBadge, tvOtherTime, tvOtherLocation, tvOtherText;
             final TextView tvMineRoleBadge, tvMineTime, tvMineText;
+            final LinearLayout layoutOtherReactions, layoutMineReactions, layoutSeenBy;
 
             MessageVH(@NonNull View itemView) {
                 super(itemView);
@@ -1353,6 +1988,7 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                 boxMineBubble = itemView.findViewById(R.id.box_mine_bubble);
                 cardOtherPhoto = itemView.findViewById(R.id.card_other_photo);
                 cardMinePhoto = itemView.findViewById(R.id.card_mine_photo);
+                imgOtherAvatar = itemView.findViewById(R.id.img_other_avatar);
                 imgOtherPhoto = itemView.findViewById(R.id.img_other_photo);
                 imgMinePhoto = itemView.findViewById(R.id.img_mine_photo);
                 tvOtherAvatar = itemView.findViewById(R.id.tv_other_avatar);
@@ -1364,6 +2000,9 @@ public class LiveWeatherChatActivity extends AppCompatActivity {
                 tvMineRoleBadge = itemView.findViewById(R.id.tv_mine_role_badge);
                 tvMineTime = itemView.findViewById(R.id.tv_mine_time);
                 tvMineText = itemView.findViewById(R.id.tv_mine_text);
+                layoutOtherReactions = itemView.findViewById(R.id.layout_other_reactions);
+                layoutMineReactions = itemView.findViewById(R.id.layout_mine_reactions);
+                layoutSeenBy = itemView.findViewById(R.id.layout_seen_by);
             }
         }
     }

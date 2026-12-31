@@ -4,6 +4,8 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -39,11 +41,25 @@ import java.util.Locale;
  */
 public class AdminLiveStatsActivity extends AppCompatActivity {
 
+    private static final long LIVE_SWEEP_INTERVAL_MS = 20_000L;
+
     private ActivityAdminLiveStatsBinding binding;
     private FirestoreRepository firestore;
     private ListenerRegistration statsRegistration;
     private ObjectAnimator livePulseAnimator;
     private boolean isBn = true;
+    private final Handler sweepHandler = new Handler(Looper.getMainLooper());
+    private final Runnable liveSweepRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            AppTelemetryManager.LiveStatsSnapshot recomputed = AppTelemetryManager.recomputeCachedStats();
+            if (recomputed != null) {
+                renderStats(recomputed);
+            }
+            sweepHandler.postDelayed(this, LIVE_SWEEP_INTERVAL_MS);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -218,7 +234,21 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        sweepHandler.removeCallbacks(liveSweepRunnable);
+        sweepHandler.postDelayed(liveSweepRunnable, LIVE_SWEEP_INTERVAL_MS);
+    }
+
+    @Override
+    protected void onPause() {
+        sweepHandler.removeCallbacks(liveSweepRunnable);
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
+        sweepHandler.removeCallbacks(liveSweepRunnable);
         if (statsRegistration != null) {
             statsRegistration.remove();
             statsRegistration = null;

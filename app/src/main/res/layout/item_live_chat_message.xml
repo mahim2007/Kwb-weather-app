@@ -33,6 +33,14 @@
                 android:text="KR"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/img_other_avatar"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:contentDescription="@string/live_chat_avatar_desc"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
         </FrameLayout>
 
         <LinearLayout
@@ -138,6 +146,16 @@
                     android:textColor="@color/md_on_surface"
                     android:textSize="14.5sp" />
             </LinearLayout>
+
+            <!-- Compact Emoji Reaction Pills (Other Message) -->
+            <LinearLayout
+                android:id="@+id/layout_other_reactions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 
@@ -218,5 +236,29 @@
                 android:textColor="@android:color/white"
                 android:textSize="14.5sp" />
         </LinearLayout>
+
+        <!-- Compact Emoji Reaction Pills (Own Message) -->
+        <LinearLayout
+            android:id="@+id/layout_mine_reactions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone" />
     </LinearLayout>
+
+    <!-- Messenger-Style Seen-By Circular Avatars Row -->
+    <LinearLayout
+        android:id="@+id/layout_seen_by"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:clickable="true"
+        android:contentDescription="@string/live_chat_seen_by_desc"
+        android:focusable="true"
+        android:gravity="end|center_vertical"
+        android:orientation="horizontal"
+        android:paddingEnd="2dp"
+        android:visibility="gone" />
 </LinearLayout>

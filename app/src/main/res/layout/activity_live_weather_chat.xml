@@ -107,37 +107,82 @@
                     android:orientation="horizontal"
                     android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/tv_stack_avatar_1"
+                    <FrameLayout
+                        android:id="@+id/frame_stack_avatar_1"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:textSize="8.5sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
+                        android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/tv_stack_avatar_2"
+                        <TextView
+                            android:id="@+id/tv_stack_avatar_1"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:textSize="8.5sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:id="@+id/img_stack_avatar_1"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/live_chat_avatar_desc"
+                            android:padding="1dp"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:id="@+id/frame_stack_avatar_2"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginStart="-6dp"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:textSize="8.5sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
+                        android:visibility="gone">
 
-                    <TextView
-                        android:id="@+id/tv_stack_avatar_3"
+                        <TextView
+                            android:id="@+id/tv_stack_avatar_2"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:textSize="8.5sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:id="@+id/img_stack_avatar_2"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/live_chat_avatar_desc"
+                            android:padding="1dp"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone" />
+                    </FrameLayout>
+
+                    <FrameLayout
+                        android:id="@+id/frame_stack_avatar_3"
                         android:layout_width="22dp"
                         android:layout_height="22dp"
                         android:layout_marginStart="-6dp"
-                        android:gravity="center"
-                        android:includeFontPadding="false"
-                        android:textSize="8.5sp"
-                        android:textStyle="bold"
-                        android:visibility="gone" />
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tv_stack_avatar_3"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:textSize="8.5sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:id="@+id/img_stack_avatar_3"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/live_chat_avatar_desc"
+                            android:padding="1dp"
+                            android:scaleType="centerCrop"
+                            android:visibility="gone" />
+                    </FrameLayout>
                 </LinearLayout>
 
                 <TextView

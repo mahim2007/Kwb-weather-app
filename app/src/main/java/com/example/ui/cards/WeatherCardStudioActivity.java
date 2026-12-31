@@ -79,7 +79,7 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
         prefs = new PreferencesManager(this);
         repository = WeatherRepository.getInstance(this);
         allDistricts = BangladeshDirectory.getAllDistricts();
-        allDivisions = BangladeshDirectory.getDivisions();
+        allDivisions = orderDivisionsForCards(BangladeshDirectory.getDivisions());
 
         binding.toolbarCards.setNavigationOnClickListener(v -> finish());
 
@@ -91,6 +91,34 @@ public class WeatherCardStudioActivity extends AppCompatActivity {
 
         // Load National Highest & Lowest cards immediately on open
         loadNationalExtremes();
+    }
+
+    /**
+     * Orders Division Weather Cards with Rangpur first (default), followed by Rajshahi, Dhaka,
+     * and the remaining divisions for both 12-hour High-Low and Live Temperature modes.
+     */
+    private static List<BangladeshDirectory.DivisionInfo> orderDivisionsForCards(
+            List<BangladeshDirectory.DivisionInfo> source) {
+        if (source == null || source.isEmpty()) return new ArrayList<>();
+        String[] preferredOrder = {
+                "Rangpur", "Rajshahi", "Dhaka",
+                "Chattogram", "Khulna", "Barishal", "Sylhet", "Mymensingh"
+        };
+        List<BangladeshDirectory.DivisionInfo> ordered = new ArrayList<>(source.size());
+        for (String target : preferredOrder) {
+            for (BangladeshDirectory.DivisionInfo div : source) {
+                if (div != null && target.equalsIgnoreCase(div.nameEn) && !ordered.contains(div)) {
+                    ordered.add(div);
+                    break;
+                }
+            }
+        }
+        for (BangladeshDirectory.DivisionInfo div : source) {
+            if (div != null && !ordered.contains(div)) {
+                ordered.add(div);
+            }
+        }
+        return ordered;
     }
 
     private void setupModeFilter() {

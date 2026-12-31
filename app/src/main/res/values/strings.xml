@@ -897,6 +897,17 @@
     <string name="live_chat_report_note_hint">Optional note for admin…</string>
     <string name="live_chat_report_submit">Send Report</string>
     <string name="live_chat_report_sent">Report sent to Admin. Thank you for keeping the community safe.</string>
+    <string name="live_chat_avatar_desc">Member profile picture</string>
+    <string name="live_chat_seen_by_title">Seen by</string>
+    <string name="live_chat_seen_by_desc">Users who saw this message</string>
+    <string name="live_chat_reactions_title">Reactions</string>
+    <string name="live_chat_react_love">Love</string>
+    <string name="live_chat_react_sad">Sad</string>
+    <string name="live_chat_react_care">Care</string>
+    <string name="live_chat_react_angry">Angry</string>
+    <string name="live_chat_react_dislike">Dislike</string>
+    <string name="live_chat_react_like">Like</string>
+    <string name="live_chat_react_prompt">React to this message</string>
 
     <!-- Per-User Facebook-Style Access Permissions -->
     <string name="user_perm_section_title">Access &amp; Permission Controls</string>

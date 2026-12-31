@@ -249,9 +249,11 @@ public final class CloudModels {
         public String userId = "";
         public String senderName = "";
         public String senderRole = "USER"; // USER, WEATHER_OBSERVER, METEOROLOGIST, ADMIN, SUPER_ADMIN
+        public String senderPhotoUrl = "";
         public String locationName = "";
         public String text = "";
         public String imageData = "";
+        public java.util.Map<String, String> reactions = new java.util.HashMap<>();
         public transient Timestamp createdAt;
 
         public LiveChatMessage() {}
@@ -264,11 +266,27 @@ public final class CloudModels {
         public String id = "";
         public String userId = "";
         public String displayName = "";
+        public String photoUrl = "";
         public boolean active = true;
         public long lastSeenMillis = 0L;
         public transient Timestamp lastSeenAt;
 
         public LiveChatPresence() {}
+    }
+
+    @Keep
+    @IgnoreExtraProperties
+    public static class LiveChatReadReceipt implements Serializable {
+        @DocumentId
+        public String id = "";
+        public String userId = "";
+        public String displayName = "";
+        public String photoUrl = "";
+        public String lastSeenMessageId = "";
+        public long lastSeenMessageMillis = 0L;
+        public transient Timestamp seenAt;
+
+        public LiveChatReadReceipt() {}
     }
 
     @Keep

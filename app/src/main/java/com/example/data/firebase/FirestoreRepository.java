@@ -1122,6 +1122,7 @@ public class FirestoreRepository {
                 || "METEOROLOGIST".equals(senderRole)
                 || "WEATHER_OBSERVER".equals(senderRole)) ? senderRole : "USER";
         String displayName = resolveCurrentUserDisplayName(u);
+        String photoUrl = resolveCurrentUserPhotoUrl(u);
 
         DocumentReference ref = db.collection("live_chat_messages").document();
         String path = ref.getPath();
@@ -1130,6 +1131,9 @@ public class FirestoreRepository {
         map.put("userId", uid);
         map.put("senderName", displayName);
         map.put("senderRole", safeRole);
+        if (!photoUrl.isEmpty()) {
+            map.put("senderPhotoUrl", photoUrl);
+        }
         if (locationName != null && !locationName.trim().isEmpty()) {
             map.put("locationName", trimMax(locationName, 80));
         }
@@ -1144,6 +1148,43 @@ public class FirestoreRepository {
                 .addOnFailureListener(e -> {
                     FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.CREATE, path);
                     callback.onError("Could not send message. Please try again.");
+                });
+    }
+
+    private String resolveCurrentUserPhotoUrl(FirebaseUser u) {
+        if (u == null || u.getPhotoUrl() == null) return "";
+        String url = u.getPhotoUrl().toString().trim();
+        if (url.startsWith("https://") && url.length() <= 600) {
+            return url;
+        }
+        return "";
+    }
+
+    public void toggleLiveChatReaction(String messageId, String reactionKey, String currentUserReaction, Callback<Void> callback) {
+        if (!isSignedIn()) {
+            if (callback != null) callback.onError("Sign in required.");
+            return;
+        }
+        if (messageId == null || messageId.trim().isEmpty()) {
+            if (callback != null) callback.onError("Invalid message ID.");
+            return;
+        }
+        if (!"LOVE".equals(reactionKey) && !"SAD".equals(reactionKey) && !"CARE".equals(reactionKey)
+                && !"ANGRY".equals(reactionKey) && !"DISLIKE".equals(reactionKey) && !"LIKE".equals(reactionKey)) {
+            if (callback != null) callback.onError("Invalid reaction.");
+            return;
+        }
+        String uid = requireUserId();
+        String path = "live_chat_messages/" + messageId;
+        Object nextValue = reactionKey.equals(currentUserReaction) ? FieldValue.delete() : reactionKey;
+        db.collection("live_chat_messages").document(messageId)
+                .update("reactions." + uid, nextValue)
+                .addOnSuccessListener(v -> {
+                    if (callback != null) callback.onSuccess(null);
+                })
+                .addOnFailureListener(e -> {
+                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.UPDATE, path);
+                    if (callback != null) callback.onError("Unable to update reaction.");
                 });
     }
 
@@ -1166,9 +1207,13 @@ public class FirestoreRepository {
         FirebaseUser u = auth.getCurrentUser();
         String uid = requireUserId();
         String path = "live_chat_presence/" + uid;
+        String photoUrl = resolveCurrentUserPhotoUrl(u);
         Map<String, Object> map = new HashMap<>();
         map.put("userId", uid);
         map.put("displayName", resolveCurrentUserDisplayName(u));
+        if (!photoUrl.isEmpty()) {
+            map.put("photoUrl", photoUrl);
+        }
         map.put("active", true);
         map.put("lastSeenMillis", System.currentTimeMillis());
         map.put("lastSeenAt", FieldValue.serverTimestamp());
@@ -1212,6 +1257,61 @@ public class FirestoreRepository {
                             if (p != null) {
                                 p.lastSeenAt = d.getTimestamp("lastSeenAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
                                 list.add(p);
+                            }
+                        }
+                    }
+                    callback.onSuccess(list);
+                });
+    }
+
+    // --- LIVE CHAT READ RECEIPTS (/live_chat_read_receipts/{userId}) ---
+
+    public void updateLiveChatReadReceipt(String lastSeenMessageId, long lastSeenMessageMillis) {
+        if (!isSignedIn()) return;
+        if (lastSeenMessageId == null || lastSeenMessageId.trim().isEmpty()) return;
+        FirebaseUser u = auth.getCurrentUser();
+        String uid = requireUserId();
+        String path = "live_chat_read_receipts/" + uid;
+        String photoUrl = resolveCurrentUserPhotoUrl(u);
+
+        Map<String, Object> map = new HashMap<>();
+        map.put("userId", uid);
+        map.put("displayName", resolveCurrentUserDisplayName(u));
+        if (!photoUrl.isEmpty()) {
+            map.put("photoUrl", photoUrl);
+        }
+        map.put("lastSeenMessageId", trimMax(lastSeenMessageId, 128));
+        map.put("lastSeenMessageMillis", Math.max(0L, lastSeenMessageMillis));
+        map.put("seenAt", FieldValue.serverTimestamp());
+
+        db.collection("live_chat_read_receipts").document(uid)
+                .set(map)
+                .addOnFailureListener(e ->
+                        FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.WRITE, path));
+    }
+
+    public ListenerRegistration observeLiveChatReadReceipts(Callback<List<CloudModels.LiveChatReadReceipt>> callback) {
+        if (!isSignedIn()) {
+            callback.onSuccess(new ArrayList<>());
+            return null;
+        }
+        String path = "live_chat_read_receipts";
+        return db.collection(path)
+                .limit(150)
+                .addSnapshotListener((snaps, err) -> {
+                    if (err != null) {
+                        FirestoreErrorHandler.handleFirestoreError(err, FirestoreErrorHandler.OperationType.LIST, path);
+                        callback.onError("Unable to observe read receipts.");
+                        return;
+                    }
+                    List<CloudModels.LiveChatReadReceipt> list = new ArrayList<>();
+                    if (snaps != null) {
+                        for (DocumentSnapshot d : snaps.getDocuments()) {
+                            CloudModels.LiveChatReadReceipt r = d.toObject(CloudModels.LiveChatReadReceipt.class,
+                                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                            if (r != null) {
+                                r.seenAt = d.getTimestamp("seenAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
+                                list.add(r);
                             }
                         }
                     }

@@ -40,14 +40,23 @@ import java.util.Map;
 public final class AppTelemetryManager {
 
     private static final String COLLECTION_DEVICES = "app_devices";
-    private static final long HEARTBEAT_INTERVAL_MS = 90_000L; // 90s while foregrounded
-    private static final long LIVE_WINDOW_MS = 3 * 60_000L;     // 3 min online liveness cutoff
+    private static final long HEARTBEAT_INTERVAL_MS = 60_000L; // 60s while foregrounded
+    private static final long LIVE_WINDOW_MS = 3 * 60_000L;     // 3 min online liveness cutoff (compatible with 90s older APKs)
     private static final long DAY_MS = 24L * 60L * 60L * 1000L;
 
-    private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private static Handler mainHandler;
     private static Runnable periodicHeartbeat;
     private static boolean foregroundActive = false;
     private static boolean processLifecycleAttached = false;
+    private static volatile List<DocumentSnapshot> lastObservedDocs = Collections.emptyList();
+    private static volatile long lastDocsSnapshotElapsedMs = 0L;
+
+    private static Handler getMainHandler() {
+        if (mainHandler == null) {
+            mainHandler = new Handler(Looper.getMainLooper());
+        }
+        return mainHandler;
+    }
 
     public static class VersionStat {
         public final String version;
@@ -114,23 +123,23 @@ public final class AppTelemetryManager {
         sendHeartbeat(appCtx, true);
 
         if (periodicHeartbeat != null) {
-            mainHandler.removeCallbacks(periodicHeartbeat);
+            getMainHandler().removeCallbacks(periodicHeartbeat);
         }
         periodicHeartbeat = new Runnable() {
             @Override
             public void run() {
                 if (!foregroundActive) return;
                 sendHeartbeat(appCtx, true);
-                mainHandler.postDelayed(this, HEARTBEAT_INTERVAL_MS);
+                getMainHandler().postDelayed(this, HEARTBEAT_INTERVAL_MS);
             }
         };
-        mainHandler.postDelayed(periodicHeartbeat, HEARTBEAT_INTERVAL_MS);
+        getMainHandler().postDelayed(periodicHeartbeat, HEARTBEAT_INTERVAL_MS);
     }
 
     public static void stopForegroundPresence(@NonNull Context context) {
         foregroundActive = false;
         if (periodicHeartbeat != null) {
-            mainHandler.removeCallbacks(periodicHeartbeat);
+            getMainHandler().removeCallbacks(periodicHeartbeat);
             periodicHeartbeat = null;
         }
         sendHeartbeat(context.getApplicationContext(), false);
@@ -219,7 +228,9 @@ public final class AppTelemetryManager {
                 .get(com.google.firebase.firestore.Source.SERVER)
                 .addOnSuccessListener(snapshots -> {
                     if (snapshots != null) {
-                        listener.onStatsUpdated(computeStats(snapshots.getDocuments()));
+                        List<DocumentSnapshot> docs = snapshots.getDocuments();
+                        cacheObservedDocs(docs);
+                        listener.onStatsUpdated(computeStats(docs, 0L));
                     }
                 })
                 .addOnFailureListener(serverErr -> db.collection(COLLECTION_DEVICES)
@@ -227,7 +238,9 @@ public final class AppTelemetryManager {
                         .get()
                         .addOnSuccessListener(snapshots -> {
                             if (snapshots != null) {
-                                listener.onStatsUpdated(computeStats(snapshots.getDocuments()));
+                                List<DocumentSnapshot> docs = snapshots.getDocuments();
+                                cacheObservedDocs(docs);
+                                listener.onStatsUpdated(computeStats(docs, 0L));
                             }
                         })
                         .addOnFailureListener(err -> {
@@ -257,15 +270,58 @@ public final class AppTelemetryManager {
                         return;
                     }
                     if (snapshots == null) return;
-                    listener.onStatsUpdated(computeStats(snapshots.getDocuments()));
+                    List<DocumentSnapshot> docs = snapshots.getDocuments();
+                    cacheObservedDocs(docs);
+                    listener.onStatsUpdated(computeStats(docs, 0L));
                 });
+    }
+
+    private static void cacheObservedDocs(@NonNull List<DocumentSnapshot> docs) {
+        lastObservedDocs = new ArrayList<>(docs);
+        lastDocsSnapshotElapsedMs = android.os.SystemClock.elapsedRealtime();
+    }
+
+    /**
+     * Re-evaluates cached device snapshots as monotonic wall time advances so force-closed
+     * or disconnected devices automatically drop off the live counter without extra reads.
+     */
+    @Nullable
+    public static LiveStatsSnapshot recomputeCachedStats() {
+        List<DocumentSnapshot> docs = lastObservedDocs;
+        if (docs == null || docs.isEmpty()) return null;
+        long elapsed = Math.max(0L, android.os.SystemClock.elapsedRealtime() - lastDocsSnapshotElapsedMs);
+        return computeStats(docs, elapsed);
     }
 
     @NonNull
     public static LiveStatsSnapshot computeStats(@NonNull List<DocumentSnapshot> docs) {
+        return computeStats(docs, 0L);
+    }
+
+    @NonNull
+    public static LiveStatsSnapshot computeStats(@NonNull List<DocumentSnapshot> docs, long elapsedSinceSnapshotMs) {
         LiveStatsSnapshot stats = new LiveStatsSnapshot();
         long now = System.currentTimeMillis();
         stats.computedAtMillis = now;
+
+        // Anchor liveness evaluation to Firestore's own confirmed server timestamps so that
+        // phone clock skew (device clock lagging behind or ahead of server time) can never
+        // clamp (now - lastSeenAt) to 0 and keep closed devices stuck online indefinitely.
+        long maxConfirmedServerMs = 0L;
+        for (DocumentSnapshot doc : docs) {
+            if (doc == null || !doc.exists()) continue;
+            if (doc.getMetadata().hasPendingWrites()) continue;
+            Timestamp confirmedTs = doc.getTimestamp("lastSeenAt");
+            if (confirmedTs != null) {
+                long tsMs = confirmedTs.toDate().getTime();
+                if (tsMs > maxConfirmedServerMs) {
+                    maxConfirmedServerMs = tsMs;
+                }
+            }
+        }
+        long serverReferenceNow = maxConfirmedServerMs > 0L
+                ? (maxConfirmedServerMs + Math.max(0L, elapsedSinceSnapshotMs))
+                : now;
 
         Calendar cal = Calendar.getInstance();
         cal.set(Calendar.HOUR_OF_DAY, 0);
@@ -282,6 +338,7 @@ public final class AppTelemetryManager {
 
             Boolean onlineObj = doc.getBoolean("online");
             boolean isOnlineFlag = Boolean.TRUE.equals(onlineObj);
+            boolean hasPending = doc.getMetadata().hasPendingWrites();
 
             Boolean signedInObj = doc.getBoolean("signedIn");
             if (Boolean.TRUE.equals(signedInObj)) {
@@ -290,13 +347,18 @@ public final class AppTelemetryManager {
                 stats.guestDevices++;
             }
 
-            long lastSeenMillis = resolveLastSeenMillis(doc);
-            long ageMs = Math.max(0L, now - lastSeenMillis);
+            Timestamp confirmedServerTs = hasPending ? null : doc.getTimestamp("lastSeenAt");
+            long confirmedServerLastSeenMs = confirmedServerTs != null ? confirmedServerTs.toDate().getTime() : 0L;
 
-            if (isOnlineFlag && ageMs <= LIVE_WINDOW_MS) {
+            if (isDeviceLiveNow(isOnlineFlag, hasPending, confirmedServerLastSeenMs, serverReferenceNow, LIVE_WINDOW_MS)) {
                 stats.liveNow++;
             }
-            if (lastSeenMillis >= startOfToday) {
+
+            long lastSeenMillis = resolveLastSeenMillis(doc);
+            long ageRef = (confirmedServerLastSeenMs > 0L && maxConfirmedServerMs > 0L) ? serverReferenceNow : now;
+            long ageMs = Math.max(0L, ageRef - lastSeenMillis);
+
+            if (lastSeenMillis >= startOfToday || (ageMs < DAY_MS && lastSeenMillis > 0L && maxConfirmedServerMs > 0L && Math.abs(now - maxConfirmedServerMs) > DAY_MS)) {
                 stats.activeToday++;
             }
             if (ageMs < 30L * DAY_MS) {
@@ -331,6 +393,25 @@ public final class AppTelemetryManager {
         }
 
         return stats;
+    }
+
+    /**
+     * Pure liveness predicate used by {@link #computeStats}:
+     * - Requires {@code online == true}.
+     * - Pending local writes from this active device are immediately live.
+     * - Confirmed docs must have a valid server {@code lastSeenAt} within {@code liveWindowMs}
+     *   of the server-anchored reference clock (completely immune to local device clock skew).
+     */
+    public static boolean isDeviceLiveNow(boolean isOnlineFlag,
+                                          boolean hasPendingWrites,
+                                          long confirmedServerLastSeenMs,
+                                          long serverReferenceNowMs,
+                                          long liveWindowMs) {
+        if (!isOnlineFlag) return false;
+        if (hasPendingWrites) return true;
+        if (confirmedServerLastSeenMs <= 0L || serverReferenceNowMs <= 0L) return false;
+        long ageMs = serverReferenceNowMs - confirmedServerLastSeenMs;
+        return ageMs >= -30_000L && ageMs <= liveWindowMs;
     }
 
     private static long resolveLastSeenMillis(@NonNull DocumentSnapshot doc) {
