@@ -71,6 +71,12 @@ public class ForecastFragment extends Fragment {
         fallbackAdapter = new WeatherAdapters.SimpleCardAdapter();
         binding.rvForecastList.setLayoutManager(new LinearLayoutManager(requireContext()));
 
+        binding.swipeForecast.setOnChildScrollUpCallback((parent, child) -> {
+            if (binding == null) return false;
+            return selectedTab == 0
+                    ? binding.scrollForecastOverview.canScrollVertically(-1)
+                    : binding.rvForecastList.canScrollVertically(-1);
+        });
         binding.swipeForecast.setOnRefreshListener(() -> viewModel.refreshAll());
 
         binding.btnFcOpen48h.setOnClickListener(v -> binding.chipFcHourly48.setChecked(true));
@@ -82,6 +88,12 @@ public class ForecastFragment extends Fragment {
             else if (id == R.id.chip_fc_hourly48) selectedTab = 1;
             else if (id == R.id.chip_fc_history) selectedTab = 2;
             else selectedTab = 3;
+            View selectedChip = group.findViewById(id);
+            if (selectedChip != null) {
+                int targetX = Math.max(0, selectedChip.getLeft()
+                        - (binding.hsvForecastTabs.getWidth() - selectedChip.getWidth()) / 2);
+                binding.hsvForecastTabs.smoothScrollTo(targetX, 0);
+            }
             renderSelectedTab();
         });
 

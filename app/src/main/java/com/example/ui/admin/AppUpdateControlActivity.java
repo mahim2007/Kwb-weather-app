@@ -25,6 +25,7 @@ import com.example.data.prefs.PreferencesManager;
 import com.example.data.repository.WeatherRepository;
 import com.example.databinding.ActivityAppUpdateControlBinding;
 import com.example.databinding.DialogAppUpdateBinding;
+import com.example.ui.common.AppUpdateManager;
 import com.example.ui.common.UiInsetsHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -110,7 +111,10 @@ public class AppUpdateControlActivity extends AppCompatActivity {
 
         binding.tvVersionSectionTitle.setText(isBn ? "ভার্সন ও বাধ্যতামূলক নিয়ম" : "Version & Enforcement Policy");
         binding.tilLatestCode.setHint(isBn ? "নতুন ভার্সন কোড (যেমন 2)" : "Latest Version Code (e.g. 2)");
-        binding.tilLatestName.setHint(isBn ? "ভার্সন নাম (যেমন 2.0)" : "Version Name (e.g. 2.0)");
+        binding.tilLatestCode.setHelperText(isBn
+                ? "পুরোনো v1.0 (কোড 1) APK-এ পপআপ পাঠাতে কমপক্ষে 2 দিন।"
+                : "Set at least 2 so older v1.0 (code 1) APKs receive the update popup.");
+        binding.tilLatestName.setHint(isBn ? "ভার্সন নাম (যেমন 1.1)" : "Version Name (e.g. 1.1)");
         binding.tilMinCode.setHint(isBn ? "ন্যূনতম বাধ্যতামূলক ভার্সন কোড" : "Minimum Required Version Code");
         binding.tilMinCode.setHelperText(isBn
                 ? "যাদের ভার্সন কোড এর কম, তাদের অ্যাপ আপডেট না করা পর্যন্ত চলবে না।"
@@ -134,7 +138,7 @@ public class AppUpdateControlActivity extends AppCompatActivity {
     }
 
     private void loadCurrentConfig() {
-        firestore.fetchAppReleaseConfig(new FirestoreRepository.Callback<CloudModels.AppReleaseConfig>() {
+        firestore.fetchAppReleaseConfig(true, new FirestoreRepository.Callback<CloudModels.AppReleaseConfig>() {
             @Override
             public void onSuccess(@Nullable CloudModels.AppReleaseConfig cfg) {
                 if (isFinishing() || isDestroyed()) return;
@@ -247,8 +251,40 @@ public class AppUpdateControlActivity extends AppCompatActivity {
         CloudModels.AppReleaseConfig cfg = buildAndValidateConfig();
         if (cfg == null) return;
 
-        boolean willBlockCurrentDevice = (cfg.minRequiredVersionCode > BuildConfig.VERSION_CODE)
-                || (cfg.forceUpdate && cfg.latestVersionCode > BuildConfig.VERSION_CODE);
+        // Guardrail: Older v1.0 (versionCode = 1) APKs compare strictly by integer versionCode > 1.
+        // If Admin bumps version name (e.g. 1.1) or turns on Force Update while leaving code at 1,
+        // warn clearly and offer a 1-tap fix to set code = 2 so all old APKs immediately get the popup.
+        boolean versionNameIsNewerThanV1 = AppUpdateManager.compareVersionNames("1.0", cfg.latestVersionName) < 0;
+        if (cfg.latestVersionCode <= 1 && (cfg.forceUpdate || versionNameIsNewerThanV1)) {
+            int suggestedCode = Math.max(2, BuildConfig.VERSION_CODE);
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(isBn ? "ভার্সন কোড ১ থাকলে পুরোনো APK পপআপ পাবে না" : "Old APKs Won't Trigger on Code 1")
+                    .setMessage(isBn
+                            ? ("আগের ইনস্টল করা v1.0 অ্যাপগুলোর ভার্সন কোড ১। তাই 'নতুন ভার্সন কোড' ১ থাকলে পুরোনো ব্যবহারকারীরা আপডেট পপআপ পাবেন না।\n\n"
+                            + "কোড স্বয়ংক্রিয়ভাবে " + suggestedCode + " করে পাবলিশ করবেন?")
+                            : ("Already installed v1.0 APKs have versionCode 1 and only trigger the update dialog when Latest Version Code is greater than 1.\n\n"
+                            + "Auto-set version code to " + suggestedCode + " and publish?"))
+                    .setNegativeButton(isBn ? "নিজে এডিট করব" : "Edit Manually", null)
+                    .setPositiveButton(isBn
+                            ? ("কোড " + suggestedCode + " করে পাবলিশ করুন")
+                            : ("Set Code " + suggestedCode + " & Publish"), (d, w) -> {
+                        cfg.latestVersionCode = suggestedCode;
+                        if (cfg.forceUpdate && cfg.minRequiredVersionCode < suggestedCode) {
+                            cfg.minRequiredVersionCode = suggestedCode;
+                        }
+                        binding.etLatestCode.setText(String.valueOf(cfg.latestVersionCode));
+                        binding.etMinCode.setText(String.valueOf(cfg.minRequiredVersionCode));
+                        confirmAndPublish(cfg);
+                    })
+                    .show();
+            return;
+        }
+
+        confirmAndPublish(cfg);
+    }
+
+    private void confirmAndPublish(@NonNull CloudModels.AppReleaseConfig cfg) {
+        boolean willBlockCurrentDevice = AppUpdateManager.isMandatoryUpdate(cfg);
 
         if (willBlockCurrentDevice) {
             new MaterialAlertDialogBuilder(this)

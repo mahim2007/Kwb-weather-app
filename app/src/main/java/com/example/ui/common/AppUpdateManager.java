@@ -44,7 +44,8 @@ public final class AppUpdateManager {
     @Nullable
     private Dialog activeDialog;
     private boolean activeDialogMandatory = false;
-    private int activeDialogTargetVersion = -1;
+    @Nullable
+    private String activeDialogTargetKey = null;
 
     public void checkForUpdates(@NonNull AppCompatActivity activity) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
@@ -54,7 +55,7 @@ public final class AppUpdateManager {
         // 1. Instant offline enforcement from last known cloud policy
         CloudModels.AppReleaseConfig cached = readCachedConfig(prefs);
         if (cached != null) {
-            if (BuildConfig.VERSION_CODE >= cached.latestVersionCode
+            if (!isNewerRelease(cached, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME)
                     && BuildConfig.VERSION_CODE >= cached.minRequiredVersionCode) {
                 // User already upgraded — clear stale cache
                 prefs.setCachedAppReleaseConfigJson("");
@@ -79,8 +80,7 @@ public final class AppUpdateManager {
                 // Persist latest remote policy for offline tamper-resistance
                 prefs.setCachedAppReleaseConfigJson(GSON.toJson(config));
 
-                int currentCode = BuildConfig.VERSION_CODE;
-                boolean hasNewer = config.latestVersionCode > currentCode;
+                boolean hasNewer = isNewerRelease(config, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME);
                 boolean mandatory = isMandatoryUpdate(config);
 
                 if (mandatory) {
@@ -101,10 +101,58 @@ public final class AppUpdateManager {
         });
     }
 
+    /**
+     * Compares two semantic version names (e.g. "1.0" vs "1.1", "1.9" vs "1.10", "v2.0" vs "2.0").
+     * Returns negative if current < target, 0 if equal/unparseable, positive if current > target.
+     */
+    public static int compareVersionNames(@Nullable String current, @Nullable String target) {
+        if (current == null || target == null) return 0;
+        String cleanCurrent = current.trim().replaceFirst("^[vV]", "");
+        String cleanTarget = target.trim().replaceFirst("^[vV]", "");
+        if (cleanCurrent.isEmpty() || cleanTarget.isEmpty()) return 0;
+
+        String[] a = cleanCurrent.split("[^0-9]+");
+        String[] b = cleanTarget.split("[^0-9]+");
+        int maxLen = Math.max(a.length, b.length);
+        for (int i = 0; i < maxLen; i++) {
+            int va = parseSegment(a, i);
+            int vb = parseSegment(b, i);
+            if (va != vb) {
+                return Integer.compare(va, vb);
+            }
+        }
+        return 0;
+    }
+
+    private static int parseSegment(@NonNull String[] parts, int index) {
+        if (index >= parts.length || parts[index].isEmpty()) return 0;
+        try {
+            return Integer.parseInt(parts[index]);
+        } catch (NumberFormatException ignored) {
+            return 0;
+        }
+    }
+
+    public static boolean isNewerRelease(
+            @NonNull CloudModels.AppReleaseConfig config,
+            int currentCode,
+            @Nullable String currentName
+    ) {
+        return config.latestVersionCode > currentCode
+                || compareVersionNames(currentName, config.latestVersionName) < 0;
+    }
+
     public static boolean isMandatoryUpdate(@NonNull CloudModels.AppReleaseConfig config) {
-        int currentCode = BuildConfig.VERSION_CODE;
+        return isMandatoryUpdate(config, BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME);
+    }
+
+    public static boolean isMandatoryUpdate(
+            @NonNull CloudModels.AppReleaseConfig config,
+            int currentCode,
+            @Nullable String currentName
+    ) {
         boolean belowMin = config.minRequiredVersionCode > currentCode;
-        boolean forcedNewer = config.forceUpdate && config.latestVersionCode > currentCode;
+        boolean forcedNewer = config.forceUpdate && isNewerRelease(config, currentCode, currentName);
         return belowMin || forcedNewer;
     }
 
@@ -115,10 +163,11 @@ public final class AppUpdateManager {
     ) {
         if (activity.isFinishing() || activity.isDestroyed()) return;
 
+        String targetKey = config.latestVersionCode + ":" + safeTrim(config.latestVersionName);
         // Avoid flickering if the exact same dialog is already visible
         if (activeDialog != null && activeDialog.isShowing()
                 && activeDialogMandatory == mandatory
-                && activeDialogTargetVersion == config.latestVersionCode) {
+                && targetKey.equals(activeDialogTargetKey)) {
             return;
         }
         dismissActiveDialog();
@@ -225,7 +274,7 @@ public final class AppUpdateManager {
 
         activeDialog = dialog;
         activeDialogMandatory = mandatory;
-        activeDialogTargetVersion = config.latestVersionCode;
+        activeDialogTargetKey = targetKey;
         dialog.show();
     }
 
@@ -252,7 +301,7 @@ public final class AppUpdateManager {
             activeDialog = null;
         }
         activeDialogMandatory = false;
-        activeDialogTargetVersion = -1;
+        activeDialogTargetKey = null;
     }
 
     @Nullable

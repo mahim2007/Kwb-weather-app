@@ -15,6 +15,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.Source;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,7 +43,7 @@ public class FirestoreRepository {
     private static final long TTL_ALERTS_MS = 5 * 60_000L;
     private static final long TTL_FORECASTS_MS = 10 * 60_000L;
     private static final long TTL_REPORTS_MS = 5 * 60_000L;
-    private static final long TTL_RELEASE_CONFIG_MS = 15 * 60_000L;
+    private static final long TTL_RELEASE_CONFIG_MS = 60_000L;
     private static final long TTL_PROFILE_SYNC_MS = 5 * 60_000L;
 
     private static volatile List<CloudModels.WeatherAlertItem> cachedAlerts = null;
@@ -1665,30 +1666,46 @@ public class FirestoreRepository {
      * guest users on older APK versions immediately receive mandatory or optional update prompts.
      */
     public void fetchAppReleaseConfig(Callback<CloudModels.AppReleaseConfig> callback) {
+        fetchAppReleaseConfig(false, callback);
+    }
+
+    /**
+     * Reads /app_config/release directly from Firestore Server (with graceful default/cache fallback
+     * when offline) so newly published force-update policies take effect immediately without being
+     * masked by stale local Firestore cache.
+     */
+    public void fetchAppReleaseConfig(boolean forceFresh, Callback<CloudModels.AppReleaseConfig> callback) {
         long now = System.currentTimeMillis();
-        if (cachedReleaseConfigAt > 0L && (now - cachedReleaseConfigAt) < TTL_RELEASE_CONFIG_MS) {
+        if (!forceFresh && cachedReleaseConfigAt > 0L && (now - cachedReleaseConfigAt) < TTL_RELEASE_CONFIG_MS) {
             callback.onSuccess(cachedReleaseConfig);
             return;
         }
         String path = "app_config/release";
-        db.collection("app_config").document("release")
-                .get()
-                .addOnSuccessListener(snap -> {
-                    CloudModels.AppReleaseConfig cfg = null;
-                    if (snap != null && snap.exists()) {
-                        cfg = snap.toObject(
-                                CloudModels.AppReleaseConfig.class,
-                                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
-                        );
-                    }
-                    cachedReleaseConfig = cfg;
-                    cachedReleaseConfigAt = System.currentTimeMillis();
-                    callback.onSuccess(cfg);
-                })
-                .addOnFailureListener(e -> {
-                    FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
-                    callback.onError("Unable to check app update config.");
-                });
+        DocumentReference ref = db.collection("app_config").document("release");
+        ref.get(Source.SERVER)
+                .addOnSuccessListener(snap -> deliverReleaseConfig(snap, callback))
+                .addOnFailureListener(serverErr -> ref.get()
+                        .addOnSuccessListener(snap -> deliverReleaseConfig(snap, callback))
+                        .addOnFailureListener(e -> {
+                            FirestoreErrorHandler.handleFirestoreError(e, FirestoreErrorHandler.OperationType.GET, path);
+                            callback.onError("Unable to check app update config.");
+                        }));
+    }
+
+    private void deliverReleaseConfig(
+            DocumentSnapshot snap,
+            Callback<CloudModels.AppReleaseConfig> callback
+    ) {
+        CloudModels.AppReleaseConfig cfg = null;
+        if (snap != null && snap.exists()) {
+            cfg = snap.toObject(
+                    CloudModels.AppReleaseConfig.class,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            );
+        }
+        cachedReleaseConfig = cfg;
+        cachedReleaseConfigAt = System.currentTimeMillis();
+        callback.onSuccess(cfg);
     }
 
     /**
