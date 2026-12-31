@@ -187,7 +187,6 @@ public final class DeviceLocationHelper {
                                             boolean isBn,
                                             @NonNull Callback callback) {
         Context appCtx = context.getApplicationContext();
-        BangladeshAdminDataStore.initialize(appCtx);
 
         if (!hasLocationPermission(appCtx)) {
             MAIN_HANDLER.post(() -> callback.onError(

@@ -552,6 +552,7 @@ public class HomeFragment extends Fragment {
     }
 
     private void renderWeather(WeatherSnapshot s, PreferencesManager prefs) {
+        if (binding == null || !isAdded() || s == null || prefs == null) return;
         boolean isBn = prefs.isBengali();
         binding.tvTopLocation.setText(formatHeaderLocation(
                 s.locationName,

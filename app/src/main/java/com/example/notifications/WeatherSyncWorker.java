@@ -75,7 +75,7 @@ public class WeatherSyncWorker extends Worker {
 
         WorkManager.getInstance(context.getApplicationContext()).enqueueUniquePeriodicWork(
                 UNIQUE_HOURLY_QUICK_WORK,
-                ExistingPeriodicWorkPolicy.UPDATE,
+                ExistingPeriodicWorkPolicy.KEEP,
                 hourlyRequest
         );
     }

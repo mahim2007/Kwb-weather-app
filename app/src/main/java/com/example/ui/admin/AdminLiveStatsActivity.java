@@ -41,11 +41,12 @@ import java.util.Locale;
  */
 public class AdminLiveStatsActivity extends AppCompatActivity {
 
-    private static final long LIVE_SWEEP_INTERVAL_MS = 20_000L;
+    private static final long LIVE_SWEEP_INTERVAL_MS = 15_000L;
 
     private ActivityAdminLiveStatsBinding binding;
     private FirestoreRepository firestore;
     private ListenerRegistration statsRegistration;
+    private AppTelemetryManager.StatsListener activeStatsListener;
     private ObjectAnimator livePulseAnimator;
     private boolean isBn = true;
     private final Handler sweepHandler = new Handler(Looper.getMainLooper());
@@ -53,9 +54,8 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
         @Override
         public void run() {
             if (isFinishing() || isDestroyed()) return;
-            AppTelemetryManager.LiveStatsSnapshot recomputed = AppTelemetryManager.recomputeCachedStats();
-            if (recomputed != null) {
-                renderStats(recomputed);
+            if (activeStatsListener != null) {
+                AppTelemetryManager.recomputeCachedStatsAsync(activeStatsListener);
             }
             sweepHandler.postDelayed(this, LIVE_SWEEP_INTERVAL_MS);
         }
@@ -75,13 +75,13 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
         binding.btnRefresh.setOnClickListener(v -> {
             binding.btnRefresh.animate().rotationBy(360f).setDuration(420L)
                     .setInterpolator(new DecelerateInterpolator()).start();
-            restartListener();
+            refreshFromServer();
         });
         binding.swipeRefresh.setColorSchemeColors(
                 ContextCompat.getColor(this, R.color.md_primary),
                 ContextCompat.getColor(this, R.color.agri_green)
         );
-        binding.swipeRefresh.setOnRefreshListener(this::restartListener);
+        binding.swipeRefresh.setOnRefreshListener(this::refreshFromServer);
 
         startLiveDotPulse();
 
@@ -91,7 +91,6 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
         }
 
         binding.swipeRefresh.setRefreshing(true);
-        AppTelemetryManager.sendImmediateHeartbeat(this);
         firestore.fetchUserRole(new FirestoreRepository.Callback<String>() {
             @Override
             public void onSuccess(String role) {
@@ -121,34 +120,44 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
         livePulseAnimator.start();
     }
 
-    private void restartListener() {
+    private AppTelemetryManager.StatsListener getOrCreateStatsListener() {
+        if (activeStatsListener == null) {
+            activeStatsListener = new AppTelemetryManager.StatsListener() {
+                @Override
+                public void onStatsUpdated(@NonNull AppTelemetryManager.LiveStatsSnapshot stats) {
+                    if (isFinishing() || isDestroyed() || binding == null) return;
+                    if (!stats.fromCache || !com.example.util.NetworkStatusHelper.isOnline(AdminLiveStatsActivity.this)) {
+                        binding.swipeRefresh.setRefreshing(false);
+                    }
+                    renderStats(stats);
+                }
+
+                @Override
+                public void onError(@NonNull String message) {
+                    if (isFinishing() || isDestroyed() || binding == null) return;
+                    binding.swipeRefresh.setRefreshing(false);
+                    Toast.makeText(AdminLiveStatsActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            };
+        }
+        return activeStatsListener;
+    }
+
+    private void refreshFromServer() {
+        binding.swipeRefresh.setRefreshing(true);
+        AppTelemetryManager.fetchLiveStatsFromServer(this, getOrCreateStatsListener());
+        if (statsRegistration == null) {
+            statsRegistration = AppTelemetryManager.observeLiveStats(this, getOrCreateStatsListener());
+        }
+    }
+
+    private void startObservingStats() {
         if (statsRegistration != null) {
             statsRegistration.remove();
             statsRegistration = null;
         }
-        binding.swipeRefresh.setRefreshing(true);
-        AppTelemetryManager.sendImmediateHeartbeat(this);
-        startObservingStats();
-    }
-
-    private void startObservingStats() {
-        AppTelemetryManager.StatsListener listener = new AppTelemetryManager.StatsListener() {
-            @Override
-            public void onStatsUpdated(@NonNull AppTelemetryManager.LiveStatsSnapshot stats) {
-                if (isFinishing() || isDestroyed()) return;
-                binding.swipeRefresh.setRefreshing(false);
-                renderStats(stats);
-            }
-
-            @Override
-            public void onError(@NonNull String message) {
-                if (isFinishing() || isDestroyed()) return;
-                binding.swipeRefresh.setRefreshing(false);
-                Toast.makeText(AdminLiveStatsActivity.this, message, Toast.LENGTH_LONG).show();
-            }
-        };
-        AppTelemetryManager.fetchLiveStatsFromServer(this, listener);
-        statsRegistration = AppTelemetryManager.observeLiveStats(this, listener);
+        // Single real-time server-synced stream (no redundant double collection read)
+        statsRegistration = AppTelemetryManager.observeLiveStats(this, getOrCreateStatsListener());
     }
 
     private void renderStats(@NonNull AppTelemetryManager.LiveStatsSnapshot s) {
@@ -164,7 +173,11 @@ public class AdminLiveStatsActivity extends AppCompatActivity {
         binding.tvStatGuestSub.setText(guestLabel);
 
         String timeStr = new SimpleDateFormat("hh:mm a", Locale.US).format(new Date(s.computedAtMillis));
-        binding.tvLiveUpdatedTime.setText(isBn ? toBanglaDigits(timeStr) : timeStr);
+        String localizedTime = isBn ? toBanglaDigits(timeStr) : timeStr;
+        String statusPrefix = s.fromCache
+                ? (isBn ? "ক্যাশড • " : "Cached • ")
+                : (isBn ? "লাইভ • " : "Live • ");
+        binding.tvLiveUpdatedTime.setText(statusPrefix + localizedTime);
 
         int denom = Math.max(1, s.totalDownloads);
         bindInactiveRow(binding.tvStatInactive3d, binding.barInactive3d, s.inactive3Days, denom);

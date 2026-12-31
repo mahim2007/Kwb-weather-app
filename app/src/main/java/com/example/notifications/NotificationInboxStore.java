@@ -39,6 +39,17 @@ public final class NotificationInboxStore {
     public static final String CAT_COMMUNITY = "COMMUNITY";
     public static final String CAT_GENERAL = "GENERAL";
 
+    private static final java.util.concurrent.ExecutorService INBOX_IO_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "kaktarua-inbox-io");
+                t.setPriority(Thread.NORM_PRIORITY - 1);
+                return t;
+            });
+
+    private static boolean cacheLoaded = false;
+    private static List<NotificationEntry> cachedEntries = new ArrayList<>();
+    private static java.util.Set<String> cachedDismissedIds = new java.util.HashSet<>();
+
     private NotificationInboxStore() {}
 
     public static final class NotificationEntry {
@@ -55,6 +66,45 @@ public final class NotificationInboxStore {
 
     private static SharedPreferences getPrefs(@NonNull Context context) {
         return context.getApplicationContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+    }
+
+    private static void ensureCacheLoadedLocked(@NonNull Context context) {
+        if (cacheLoaded) return;
+        SharedPreferences prefs = getPrefs(context);
+        java.util.Set<String> dismissed = prefs.getStringSet(KEY_DISMISSED_IDS, null);
+        cachedDismissedIds = dismissed != null ? new java.util.HashSet<>(dismissed) : new java.util.HashSet<>();
+
+        List<NotificationEntry> result = new ArrayList<>();
+        String raw = prefs.getString(KEY_ITEMS_JSON, "[]");
+        if (raw != null && !raw.isEmpty()) {
+            try {
+                JSONArray arr = new JSONArray(raw);
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    NotificationEntry e = new NotificationEntry();
+                    e.id = o.optString("id", "");
+                    e.category = normalizeCategory(o.optString("category", CAT_GENERAL));
+                    e.severity = normalizeSeverity(o.optString("severity", "INFO"));
+                    e.title = o.optString("title", "");
+                    e.body = o.optString("body", "");
+                    e.location = o.optString("location", "");
+                    e.receivedAtMillis = o.optLong("receivedAtMillis", 0L);
+                    e.read = o.optBoolean("read", false);
+                    JSONObject alertObj = o.optJSONObject("linkedAlert");
+                    if (alertObj != null) {
+                        e.linkedAlert = alertFromJson(alertObj);
+                    }
+                    if (!e.id.isEmpty() && !e.title.isEmpty()) {
+                        result.add(e);
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        result.sort((a, b) -> Long.compare(b.receivedAtMillis, a.receivedAtMillis));
+        cachedEntries = result;
+        cacheLoaded = true;
     }
 
     /**
@@ -77,14 +127,12 @@ public final class NotificationInboxStore {
         String cleanBody = body.trim();
         if (cleanId.isEmpty() || cleanTitle.isEmpty()) return false;
 
-        SharedPreferences prefs = getPrefs(context);
-        java.util.Set<String> dismissed = prefs.getStringSet(KEY_DISMISSED_IDS, null);
-        if (dismissed != null && dismissed.contains(cleanId)) {
+        ensureCacheLoadedLocked(context);
+        if (cachedDismissedIds.contains(cleanId)) {
             return false;
         }
 
-        List<NotificationEntry> current = getAllNotifications(context);
-        for (NotificationEntry existing : current) {
+        for (NotificationEntry existing : cachedEntries) {
             if (cleanId.equals(existing.id)) {
                 return false; // Already recorded with its original arrival date & time
             }
@@ -101,52 +149,25 @@ public final class NotificationInboxStore {
         entry.read = false;
         entry.linkedAlert = linkedAlert;
 
-        current.add(0, entry);
-        if (current.size() > MAX_ITEMS) {
-            current = new ArrayList<>(current.subList(0, MAX_ITEMS));
+        cachedEntries.add(0, entry);
+        if (cachedEntries.size() > MAX_ITEMS) {
+            cachedEntries = new ArrayList<>(cachedEntries.subList(0, MAX_ITEMS));
         }
 
-        saveList(prefs, current);
+        persistListAsync(getPrefs(context), new ArrayList<>(cachedEntries));
         return true;
     }
 
     @NonNull
     public static synchronized List<NotificationEntry> getAllNotifications(@NonNull Context context) {
-        List<NotificationEntry> result = new ArrayList<>();
-        SharedPreferences prefs = getPrefs(context);
-        String raw = prefs.getString(KEY_ITEMS_JSON, "[]");
-        if (raw == null || raw.isEmpty()) return result;
-        try {
-            JSONArray arr = new JSONArray(raw);
-            for (int i = 0; i < arr.length(); i++) {
-                JSONObject o = arr.optJSONObject(i);
-                if (o == null) continue;
-                NotificationEntry e = new NotificationEntry();
-                e.id = o.optString("id", "");
-                e.category = normalizeCategory(o.optString("category", CAT_GENERAL));
-                e.severity = normalizeSeverity(o.optString("severity", "INFO"));
-                e.title = o.optString("title", "");
-                e.body = o.optString("body", "");
-                e.location = o.optString("location", "");
-                e.receivedAtMillis = o.optLong("receivedAtMillis", 0L);
-                e.read = o.optBoolean("read", false);
-                JSONObject alertObj = o.optJSONObject("linkedAlert");
-                if (alertObj != null) {
-                    e.linkedAlert = alertFromJson(alertObj);
-                }
-                if (!e.id.isEmpty() && !e.title.isEmpty()) {
-                    result.add(e);
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        result.sort((a, b) -> Long.compare(b.receivedAtMillis, a.receivedAtMillis));
-        return result;
+        ensureCacheLoadedLocked(context);
+        return new ArrayList<>(cachedEntries);
     }
 
     public static synchronized int getUnreadCount(@NonNull Context context) {
+        ensureCacheLoadedLocked(context);
         int count = 0;
-        for (NotificationEntry e : getAllNotifications(context)) {
+        for (NotificationEntry e : cachedEntries) {
             if (!e.read) count++;
         }
         return count;
@@ -154,95 +175,95 @@ public final class NotificationInboxStore {
 
     public static synchronized void markRead(@NonNull Context context, @NonNull String id) {
         if (id.trim().isEmpty()) return;
-        SharedPreferences prefs = getPrefs(context);
-        List<NotificationEntry> list = getAllNotifications(context);
+        ensureCacheLoadedLocked(context);
         boolean changed = false;
-        for (NotificationEntry e : list) {
+        for (NotificationEntry e : cachedEntries) {
             if (id.equals(e.id) && !e.read) {
                 e.read = true;
                 changed = true;
             }
         }
         if (changed) {
-            saveList(prefs, list);
+            persistListAsync(getPrefs(context), new ArrayList<>(cachedEntries));
         }
     }
 
     public static synchronized void markAllRead(@NonNull Context context) {
-        SharedPreferences prefs = getPrefs(context);
-        List<NotificationEntry> list = getAllNotifications(context);
+        ensureCacheLoadedLocked(context);
         boolean changed = false;
-        for (NotificationEntry e : list) {
+        for (NotificationEntry e : cachedEntries) {
             if (!e.read) {
                 e.read = true;
                 changed = true;
             }
         }
         if (changed) {
-            saveList(prefs, list);
+            persistListAsync(getPrefs(context), new ArrayList<>(cachedEntries));
         }
     }
 
     public static synchronized void deleteNotification(@NonNull Context context, @NonNull String id) {
         if (id.trim().isEmpty()) return;
-        SharedPreferences prefs = getPrefs(context);
-        List<NotificationEntry> list = getAllNotifications(context);
-        boolean removed = list.removeIf(e -> id.equals(e.id));
+        ensureCacheLoadedLocked(context);
+        boolean removed = cachedEntries.removeIf(e -> id.equals(e.id));
         if (removed) {
-            saveList(prefs, list);
-            rememberDismissedIds(prefs, java.util.Collections.singletonList(id));
+            SharedPreferences prefs = getPrefs(context);
+            persistListAsync(prefs, new ArrayList<>(cachedEntries));
+            rememberDismissedIdsLocked(prefs, java.util.Collections.singletonList(id));
         }
     }
 
     public static synchronized void clearAll(@NonNull Context context) {
+        ensureCacheLoadedLocked(context);
         SharedPreferences prefs = getPrefs(context);
-        List<NotificationEntry> list = getAllNotifications(context);
         List<String> ids = new ArrayList<>();
-        for (NotificationEntry e : list) {
+        for (NotificationEntry e : cachedEntries) {
             if (!e.id.isEmpty()) ids.add(e.id);
         }
-        rememberDismissedIds(prefs, ids);
-        prefs.edit().putString(KEY_ITEMS_JSON, "[]").apply();
+        cachedEntries.clear();
+        rememberDismissedIdsLocked(prefs, ids);
+        INBOX_IO_EXECUTOR.execute(() -> prefs.edit().putString(KEY_ITEMS_JSON, "[]").apply());
     }
 
-    private static void rememberDismissedIds(@NonNull SharedPreferences prefs, @NonNull List<String> ids) {
+    private static void rememberDismissedIdsLocked(@NonNull SharedPreferences prefs, @NonNull List<String> ids) {
         if (ids.isEmpty()) return;
-        java.util.Set<String> stored = prefs.getStringSet(KEY_DISMISSED_IDS, null);
-        java.util.Set<String> updated = stored != null ? new java.util.HashSet<>(stored) : new java.util.HashSet<>();
-        updated.addAll(ids);
-        if (updated.size() > 250) {
-            java.util.Iterator<String> it = updated.iterator();
-            int drop = updated.size() - 200;
+        cachedDismissedIds.addAll(ids);
+        if (cachedDismissedIds.size() > 250) {
+            java.util.Iterator<String> it = cachedDismissedIds.iterator();
+            int drop = cachedDismissedIds.size() - 200;
             while (it.hasNext() && drop > 0) {
                 it.next();
                 it.remove();
                 drop--;
             }
         }
-        prefs.edit().putStringSet(KEY_DISMISSED_IDS, updated).apply();
+        final java.util.Set<String> snapshot = new java.util.HashSet<>(cachedDismissedIds);
+        INBOX_IO_EXECUTOR.execute(() -> prefs.edit().putStringSet(KEY_DISMISSED_IDS, snapshot).apply());
     }
 
-    private static void saveList(@NonNull SharedPreferences prefs, @NonNull List<NotificationEntry> list) {
-        try {
-            JSONArray arr = new JSONArray();
-            for (NotificationEntry e : list) {
-                JSONObject o = new JSONObject();
-                o.put("id", e.id);
-                o.put("category", e.category);
-                o.put("severity", e.severity);
-                o.put("title", e.title);
-                o.put("body", e.body);
-                o.put("location", e.location);
-                o.put("receivedAtMillis", e.receivedAtMillis);
-                o.put("read", e.read);
-                if (e.linkedAlert != null) {
-                    o.put("linkedAlert", alertToJson(e.linkedAlert));
+    private static void persistListAsync(@NonNull SharedPreferences prefs, @NonNull List<NotificationEntry> snapshot) {
+        INBOX_IO_EXECUTOR.execute(() -> {
+            try {
+                JSONArray arr = new JSONArray();
+                for (NotificationEntry e : snapshot) {
+                    JSONObject o = new JSONObject();
+                    o.put("id", e.id);
+                    o.put("category", e.category);
+                    o.put("severity", e.severity);
+                    o.put("title", e.title);
+                    o.put("body", e.body);
+                    o.put("location", e.location);
+                    o.put("receivedAtMillis", e.receivedAtMillis);
+                    o.put("read", e.read);
+                    if (e.linkedAlert != null) {
+                        o.put("linkedAlert", alertToJson(e.linkedAlert));
+                    }
+                    arr.put(o);
                 }
-                arr.put(o);
+                prefs.edit().putString(KEY_ITEMS_JSON, arr.toString()).apply();
+            } catch (Exception ignored) {
             }
-            prefs.edit().putString(KEY_ITEMS_JSON, arr.toString()).apply();
-        } catch (Exception ignored) {
-        }
+        });
     }
 
     private static JSONObject alertToJson(@NonNull CloudModels.WeatherAlertItem a) {

@@ -95,7 +95,7 @@ public class MainActivity extends AppCompatActivity {
                 if (Boolean.TRUE.equals(granted) && viewModel != null) {
                     MainWeatherViewModel.WeatherUiState ws = viewModel.getWeatherState().getValue();
                     if (ws != null && ws.snapshot != null) {
-                        com.example.notifications.NotificationHelper.showHourlyQuickWeatherNotification(this, ws.snapshot);
+                        com.example.notifications.NotificationHelper.showHourlyQuickWeatherNotificationAsync(this, ws.snapshot);
                     } else {
                         com.example.notifications.WeatherSyncWorker.enqueueImmediateQuickUpdate(this);
                     }
@@ -137,6 +137,7 @@ public class MainActivity extends AppCompatActivity {
                     viewModel.refreshCloudDataIfSignedIn();
                     AiQuotaManager.syncFromCloud(this, null);
                     com.example.ui.common.RolePermissionManager.startObserving(this);
+                    com.example.ui.common.AppTelemetryManager.sendImmediateHeartbeat(this);
                 },
                 () -> {
                     if (isFinishing() || isDestroyed()) return;
@@ -228,8 +229,8 @@ public class MainActivity extends AppCompatActivity {
             if (state != null && state.snapshot != null && !state.loading
                     && state.snapshot.fetchedAtMillis != lastDispatchedSnapshotMillis) {
                 lastDispatchedSnapshotMillis = state.snapshot.fetchedAtMillis;
-                com.example.notifications.NotificationHelper.showHourlyQuickWeatherNotification(this, state.snapshot);
-                com.example.widget.KaktaruaWeatherWidgetProvider.updateAllWidgets(this, state.snapshot);
+                com.example.notifications.NotificationHelper.showHourlyQuickWeatherNotificationAsync(this, state.snapshot);
+                com.example.widget.KaktaruaWeatherWidgetProvider.updateAllWidgetsAsync(this, state.snapshot);
             }
         });
     }
@@ -311,7 +312,6 @@ public class MainActivity extends AppCompatActivity {
         if (weatherStartupLoaded) {
             viewModel.loadActiveLocationWeatherIfStale();
             updateAlertsNavBadge();
-            com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
             if (!locationPromptInFlight) {
                 scheduleFirstTimeFeatureTourIfNeeded();
             }
@@ -451,7 +451,6 @@ public class MainActivity extends AppCompatActivity {
             weatherStartupLoaded = true;
             viewModel.loadStartupWeather();
             updateAlertsNavBadge();
-            com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
         }
         if (promptExtrasNow && !locationPromptInFlight) {
             requestNotificationPermissionIfNeeded();
@@ -580,11 +579,13 @@ public class MainActivity extends AppCompatActivity {
     public void markUserSignedOutFromProfile() {
         userExplicitlySignedOut = true;
         checkingProfileGate = false;
+        com.example.ui.common.AppTelemetryManager.sendImmediateHeartbeat(this);
     }
 
     public void onUserSignedInFromProfile() {
         userExplicitlySignedOut = false;
         checkingProfileGate = false;
+        com.example.ui.common.AppTelemetryManager.sendImmediateHeartbeat(this);
         enforceMandatoryProfileGate(false);
     }
 

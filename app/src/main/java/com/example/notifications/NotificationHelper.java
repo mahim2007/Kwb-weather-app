@@ -49,12 +49,25 @@ public final class NotificationHelper {
 
     public static final int NOTIFICATION_ID_HOURLY_QUICK = 4001;
 
+    private static final java.util.concurrent.atomic.AtomicBoolean CHANNELS_CREATED =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static final java.util.concurrent.ExecutorService NOTIF_EXECUTOR =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "kaktarua-notif-worker");
+                t.setPriority(Thread.NORM_PRIORITY - 1);
+                return t;
+            });
+
     private NotificationHelper() {}
 
     public static void createChannels(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
-        NotificationManager nm = context.getSystemService(NotificationManager.class);
-        if (nm == null) return;
+        if (!CHANNELS_CREATED.compareAndSet(false, true)) return;
+        NotificationManager nm = context.getApplicationContext().getSystemService(NotificationManager.class);
+        if (nm == null) {
+            CHANNELS_CREATED.set(false);
+            return;
+        }
 
         NotificationChannel emergency = new NotificationChannel(
                 CHANNEL_EMERGENCY, "Emergency Weather Alerts", NotificationManager.IMPORTANCE_HIGH);
@@ -189,6 +202,21 @@ public final class NotificationHelper {
      * (hero temperature, city & condition, aligned 3-hour forecast + metric column, and
      * 1-tap Refresh & Forecast actions).
      */
+    /**
+     * Offloads RemoteViews + Bitmap rendering and NotificationManager IPC to a background worker
+     * so calling from MainActivity never stalls the UI thread.
+     */
+    public static void showHourlyQuickWeatherNotificationAsync(@NonNull Context context,
+                                                               @Nullable WeatherSnapshot snap) {
+        if (snap == null) return;
+        final Context appCtx = context.getApplicationContext();
+        NOTIF_EXECUTOR.execute(() -> {
+            try {
+                showHourlyQuickWeatherNotification(appCtx, snap);
+            } catch (Throwable ignored) {}
+        });
+    }
+
     public static void showHourlyQuickWeatherNotification(@NonNull Context context,
                                                           @Nullable WeatherSnapshot snap) {
         if (snap == null) return;

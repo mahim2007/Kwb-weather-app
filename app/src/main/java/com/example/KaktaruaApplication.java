@@ -14,9 +14,17 @@ import com.example.notifications.WeatherSyncWorker;
 
 import org.osmdroid.config.Configuration;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 public class KaktaruaApplication extends Application {
+
+    private static final ExecutorService STARTUP_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "kaktarua-startup-init");
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        return t;
+    });
 
     @Override
     public void onCreate() {
@@ -25,41 +33,51 @@ public class KaktaruaApplication extends Application {
         PreferencesManager.applyTheme(prefs.getThemeMode());
         prefs.syncOrApplySavedLanguage(this);
 
-        NotificationHelper.createChannels(this);
-
         // Track global live device presence across ALL screens via ProcessLifecycleOwner
+        // (must register on main thread; actual Firestore heartbeats run off the main thread)
         com.example.ui.common.AppTelemetryManager.attachProcessLifecycleObserver(this);
 
-        // Initialize self-updating Bangladesh administrative dataset & schedule invisible background sync
-        com.example.data.location.BangladeshAdminDataStore.initialize(this);
-        com.example.data.location.BangladeshAdminSyncWorker.schedulePeriodicSync(this);
-        com.example.data.location.BangladeshAdminDataStore.triggerSilentStartupSyncIfDue(this);
+        // Offload ALL cold-start disk I/O, JSON parsing, OSMDroid config, and WorkManager SQLite
+        // writes off the main thread so first launch after an APK update never triggers an ANR.
+        final boolean hourlyQuickEnabled = prefs.isNotifHourlyQuickEnabled();
+        final String userAgent = getPackageName() + "/" + BuildConfig.VERSION_NAME + " (Kaktarua WeatherBird)";
+        STARTUP_EXECUTOR.execute(() -> {
+            try {
+                NotificationHelper.createChannels(this);
+            } catch (Throwable ignored) {}
 
-        // Configure OSMDroid user-agent per OpenStreetMap tile usage policy
-        Configuration.getInstance().setUserAgentValue(getPackageName() + "/1.0 (Kaktarua WeatherBird)");
+            try {
+                com.example.data.location.BangladeshAdminDataStore.initialize(this);
+                com.example.data.location.BangladeshAdminSyncWorker.schedulePeriodicSync(this);
+                com.example.data.location.BangladeshAdminDataStore.triggerSilentStartupSyncIfDue(this);
+            } catch (Throwable ignored) {}
 
-        // Battery-efficient 3-hour background weather & severe alert refresh
-        Constraints constraints = new Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.CONNECTED)
-                .setRequiresBatteryNotLow(true)
-                .build();
+            try {
+                Configuration.getInstance().setUserAgentValue(userAgent);
+            } catch (Throwable ignored) {}
 
-        PeriodicWorkRequest syncWork = new PeriodicWorkRequest.Builder(
-                WeatherSyncWorker.class, 3, TimeUnit.HOURS
-        ).setConstraints(constraints).build();
+            try {
+                Constraints constraints = new Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresBatteryNotLow(true)
+                        .build();
 
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-                WeatherSyncWorker.UNIQUE_PERIODIC_ALERT_WORK,
-                ExistingPeriodicWorkPolicy.KEEP,
-                syncWork
-        );
+                PeriodicWorkRequest syncWork = new PeriodicWorkRequest.Builder(
+                        WeatherSyncWorker.class, 3, TimeUnit.HOURS
+                ).setConstraints(constraints).build();
 
-        // Google Weather-style 1-hour periodic Quick Weather Notification updates
-        if (prefs.isNotifHourlyQuickEnabled()) {
-            WeatherSyncWorker.scheduleHourlyQuickUpdates(this);
-        }
+                WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+                        WeatherSyncWorker.UNIQUE_PERIODIC_ALERT_WORK,
+                        ExistingPeriodicWorkPolicy.KEEP,
+                        syncWork
+                );
 
-        // Keep existing Android Home Screen Weather Widgets synchronized in real time
-        com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
+                if (hourlyQuickEnabled) {
+                    WeatherSyncWorker.scheduleHourlyQuickUpdates(this);
+                }
+
+                com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
+            } catch (Throwable ignored) {}
+        });
     }
 }

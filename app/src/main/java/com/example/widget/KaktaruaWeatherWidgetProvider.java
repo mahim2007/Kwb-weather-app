@@ -177,6 +177,19 @@ public class KaktaruaWeatherWidgetProvider extends AppWidgetProvider {
     }
 
     /**
+     * Offloads widget RemoteViews building & AppWidgetManager Binder IPC to a background thread.
+     */
+    public static void updateAllWidgetsAsync(@NonNull Context context, @Nullable WeatherSnapshot snapshot) {
+        if (snapshot == null) return;
+        final Context appCtx = context.getApplicationContext();
+        WIDGET_EXECUTOR.execute(() -> {
+            try {
+                updateAllWidgets(appCtx, snapshot);
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    /**
      * Immediately pushes a fresh WeatherSnapshot from MainActivity or WeatherSyncWorker
      * into all active Kaktarua home screen widgets.
      */
