@@ -292,6 +292,9 @@
     <string name="ai_card_enhance_btn">AI Smart Summary</string>
     <string name="ai_card_enhancing">Writing smart newsroom summary...</string>
     <string name="ai_thinking">Kaktarua AI is thinking...</string>
+    <string name="ai_uploading_photo">Uploading photo… %1$s</string>
+    <string name="ai_uploading_short">Uploading %1$s</string>
+    <string name="ai_analyzing_photo">Analyzing photo…</string>
     <string name="ai_send_desc">Send message</string>
     <string name="ai_attach_sky_desc">Upload sky photo</string>
     <string name="ai_quota_shield_desc">Protected by daily account quota</string>

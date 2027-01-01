@@ -38,6 +38,7 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
+import okio.BufferedSink;
 
 /**
  * Streaming SSE client for Kaktarua's Cloudflare Worker AI Proxy (cloudflare-worker/worker.js).
@@ -61,10 +62,10 @@ public final class CloudflareProxyAiClient {
     private static final String MODEL_FAST_FALLBACK = "gemini-3.5-flash-lite";
     private static final MediaType JSON_MEDIA = MediaType.get("application/json; charset=utf-8");
 
-    private static final int VISION_PRIMARY_MAX_DIM_PX = 640;
-    private static final int VISION_PRIMARY_MAX_BYTES = 85 * 1024;
-    private static final int VISION_RETRY_MAX_DIM_PX = 512;
-    private static final int VISION_RETRY_MAX_BYTES = 55 * 1024;
+    private static final int VISION_PRIMARY_MAX_DIM_PX = 576;
+    private static final int VISION_PRIMARY_MAX_BYTES = 55 * 1024;
+    private static final int VISION_RETRY_MAX_DIM_PX = 448;
+    private static final int VISION_RETRY_MAX_BYTES = 38 * 1024;
 
     private static final long CAPABILITY_TTL_MS = 15 * 60 * 1000L;
     private static final long SOCKET_WARMUP_INTERVAL_MS = 45_000L;
@@ -334,9 +335,18 @@ public final class CloudflareProxyAiClient {
             JSONObject payload = buildRequestPayload(
                     modelName, systemPrompt, priorTurns, userText, userImage, compactRetry);
 
+            byte[] payloadBytes = payload.toString().getBytes(StandardCharsets.UTF_8);
+            RequestBody requestBody;
+            if (hasImage) {
+                MAIN_HANDLER.post(() -> callback.onUploadProgress(5));
+                requestBody = new ProgressRequestBody(payloadBytes, JSON_MEDIA, callback);
+            } else {
+                requestBody = RequestBody.create(payloadBytes, JSON_MEDIA);
+            }
+
             Request.Builder reqBuilder = new Request.Builder()
                     .url(endpoint)
-                    .post(RequestBody.create(payload.toString(), JSON_MEDIA))
+                    .post(requestBody)
                     .header("Content-Type", "application/json; charset=utf-8")
                     .header("Accept", "text/event-stream")
                     .header("X-Meghdoot-App", BuildConfig.APPLICATION_ID);
@@ -675,5 +685,62 @@ public final class CloudflareProxyAiClient {
         } catch (Exception ignored) {}
         String cleaned = rawBody.trim();
         return cleaned.length() > 140 ? cleaned.substring(0, 140) + "..." : cleaned;
+    }
+
+    /**
+     * Streams UTF-8 JSON bytes in 4 KB chunks so photo uploads report smooth real-time byte
+     * upload progress (0-100%) to the UI and immediately signal onUploadComplete() once flushed.
+     */
+    private static final class ProgressRequestBody extends RequestBody {
+        private static final int CHUNK_SIZE = 4096;
+        private final byte[] content;
+        private final MediaType mediaType;
+        private final KaktaruaAiClient.StreamCallback callback;
+
+        ProgressRequestBody(@NonNull byte[] content,
+                            @NonNull MediaType mediaType,
+                            @NonNull KaktaruaAiClient.StreamCallback callback) {
+            this.content = content;
+            this.mediaType = mediaType;
+            this.callback = callback;
+        }
+
+        @Override
+        public MediaType contentType() {
+            return mediaType;
+        }
+
+        @Override
+        public long contentLength() {
+            return content.length;
+        }
+
+        @Override
+        public void writeTo(@NonNull BufferedSink sink) throws IOException {
+            int total = content.length;
+            if (total <= 0) {
+                MAIN_HANDLER.post(callback::onUploadComplete);
+                return;
+            }
+            int offset = 0;
+            int lastPostedPct = 0;
+            long lastPostMs = 0L;
+            while (offset < total) {
+                int count = Math.min(CHUNK_SIZE, total - offset);
+                sink.write(content, offset, count);
+                sink.flush();
+                offset += count;
+
+                int pct = Math.min(100, (int) ((offset * 100L) / total));
+                long now = System.currentTimeMillis();
+                if (pct == 100 || (pct - lastPostedPct >= 5 && now - lastPostMs >= 90L)) {
+                    lastPostedPct = pct;
+                    lastPostMs = now;
+                    final int deliveredPct = pct;
+                    MAIN_HANDLER.post(() -> callback.onUploadProgress(deliveredPct));
+                }
+            }
+            MAIN_HANDLER.post(callback::onUploadComplete);
+        }
     }
 }

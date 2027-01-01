@@ -140,6 +140,153 @@ public class FogAndSunshineAnalyzerTest {
         assertNull(SynopObservationClient.parseMetarVisibilityValueKm("invalid"));
     }
 
+    @Test
+    public void normalWinterDawnDewWithSunnyAfternoonDoesNotMakeWholeDayFoggy() {
+        WeatherSnapshot s = buildWinterMiddaySnapshot();
+        s.weatherCode = 0;
+        s.temperatureC = 23.0;
+        s.dewPointC = 14.0;
+        s.humidity = 55;
+        s.cloudCover = 10;
+        s.cloudCoverLow = 10;
+        s.directRadiationWm2 = 460.0;
+        s.shortwaveRadiationWm2 = 540.0;
+        s.visibilityKm = 12.0;
+        s.dayTime = true;
+
+        // Tomorrow (day 1): humid dawn 5-8 AM (dew on grass), then bright sunny 23°C afternoon
+        WeatherSnapshot.DailyPoint tomorrow = new WeatherSnapshot.DailyPoint();
+        tomorrow.isoDate = "2027-01-02";
+        tomorrow.maxTempC = 23.0;
+        tomorrow.minTempC = 13.0;
+        tomorrow.weatherCode = 1;
+        tomorrow.rainProbabilityMax = 0;
+        tomorrow.sunshineHours = 8.4;
+        tomorrow.sunshinePercent = 79;
+        s.daily.add(tomorrow);
+
+        for (int h = 5; h <= 16; h++) {
+            WeatherSnapshot.HourlyPoint hp = new WeatherSnapshot.HourlyPoint();
+            hp.isoTime = String.format("2027-01-02T%02d:00", h);
+            boolean isDawn = h <= 8;
+            hp.temperatureC = isDawn ? 13.5 : 22.5;
+            hp.dewPointC = isDawn ? 12.0 : 13.5;
+            hp.humidity = isDawn ? 90 : 55;
+            hp.windSpeedKmh = 7.0;
+            hp.cloudCover = isDawn ? 20 : 10;
+            hp.cloudCoverLow = isDawn ? 20 : 5;
+            hp.visibilityKm = isDawn ? 8.0 : 14.0;
+            hp.weatherCode = 1;
+            hp.sunshineMinutes = h >= 8 ? 55.0 : 0.0;
+            hp.directRadiationWm2 = h >= 9 ? 450.0 : 40.0;
+            hp.shortwaveRadiationWm2 = h >= 9 ? 530.0 : 80.0;
+            s.hourly.add(hp);
+        }
+
+        FogAndSunshineAnalyzer.analyzeAndRefine(s, null);
+
+        assertTrue("Sunny afternoon with dawn dew must show Clear/Mainly Clear, NOT fog",
+                tomorrow.weatherCode == 0 || tomorrow.weatherCode == 1);
+        assertEquals(FogAndSunshineAnalyzer.FOG_NONE, tomorrow.fogSeverity);
+    }
+
+    @Test
+    public void rainyAndThunderstormDaysAreNeverOverwrittenByFog() {
+        WeatherSnapshot s = buildWinterMiddaySnapshot();
+        s.weatherCode = 63; // Moderate rain
+        s.humidity = 96;
+        s.temperatureC = 21.0;
+        s.dewPointC = 20.5;
+        s.cloudCoverLow = 95;
+        s.visibilityKm = 2.0;
+
+        WeatherSnapshot.DailyPoint rainDay = new WeatherSnapshot.DailyPoint();
+        rainDay.isoDate = "2027-01-03";
+        rainDay.weatherCode = 63;
+        rainDay.rainProbabilityMax = 80;
+        rainDay.precipitationSumMm = 14.5;
+        rainDay.sunshinePercent = 15;
+        s.daily.add(rainDay);
+
+        WeatherSnapshot.DailyPoint stormDay = new WeatherSnapshot.DailyPoint();
+        stormDay.isoDate = "2027-01-04";
+        stormDay.weatherCode = 95;
+        stormDay.rainProbabilityMax = 90;
+        stormDay.precipitationSumMm = 28.0;
+        stormDay.sunshinePercent = 10;
+        s.daily.add(stormDay);
+
+        WeatherSnapshot.DailyPoint snowDay = new WeatherSnapshot.DailyPoint();
+        snowDay.isoDate = "2027-01-05";
+        snowDay.weatherCode = 73;
+        snowDay.rainProbabilityMax = 75;
+        snowDay.precipitationSumMm = 8.0;
+        snowDay.sunshinePercent = 12;
+        s.daily.add(snowDay);
+
+        FogAndSunshineAnalyzer.analyzeAndRefine(s, null);
+
+        assertEquals("Active rain code must be preserved", 63, s.weatherCode);
+        assertEquals("Daily rain forecast must be preserved", 63, rainDay.weatherCode);
+        assertEquals("Daily thunderstorm forecast must be preserved", 95, stormDay.weatherCode);
+        assertEquals("Daily snow forecast must be preserved", 73, snowDay.weatherCode);
+    }
+
+    @Test
+    public void openMeteoSingleHourDawnMistOnSunnyFutureDayIsNormalized() {
+        WeatherSnapshot s = buildWinterMiddaySnapshot();
+        WeatherSnapshot.DailyPoint sunnyWith5AmMist = new WeatherSnapshot.DailyPoint();
+        sunnyWith5AmMist.isoDate = "2027-01-06";
+        sunnyWith5AmMist.weatherCode = 45; // Open-Meteo max-code from 5 AM mist
+        sunnyWith5AmMist.rainProbabilityMax = 0;
+        sunnyWith5AmMist.sunshineHours = 8.8;
+        sunnyWith5AmMist.sunshinePercent = 83;
+        s.daily.add(sunnyWith5AmMist);
+
+        WeatherSnapshot.DailyPoint trulyFoggyDay = new WeatherSnapshot.DailyPoint();
+        trulyFoggyDay.isoDate = "2027-01-07";
+        trulyFoggyDay.weatherCode = 45;
+        trulyFoggyDay.rainProbabilityMax = 0;
+        trulyFoggyDay.sunshineHours = 2.5;
+        trulyFoggyDay.sunshinePercent = 24;
+        s.daily.add(trulyFoggyDay);
+
+        WeatherSnapshot.DailyPoint trulyOvercastDay = new WeatherSnapshot.DailyPoint();
+        trulyOvercastDay.isoDate = "2027-01-08";
+        trulyOvercastDay.weatherCode = 3;
+        trulyOvercastDay.rainProbabilityMax = 10;
+        trulyOvercastDay.sunshineHours = 2.0;
+        trulyOvercastDay.sunshinePercent = 19;
+        s.daily.add(trulyOvercastDay);
+
+        WeatherSnapshot.DailyPoint sunnyWithMidnightCloud = new WeatherSnapshot.DailyPoint();
+        sunnyWithMidnightCloud.isoDate = "2027-01-09";
+        sunnyWithMidnightCloud.weatherCode = 3; // Midnight overcast, sunny daytime
+        sunnyWithMidnightCloud.rainProbabilityMax = 0;
+        sunnyWithMidnightCloud.sunshineHours = 9.0;
+        sunnyWithMidnightCloud.sunshinePercent = 85;
+        s.daily.add(sunnyWithMidnightCloud);
+
+        FogAndSunshineAnalyzer.analyzeAndRefine(s, null);
+
+        assertEquals("Sunny future day (83% sun) should normalize from 45 to Clear (0)",
+                0, sunnyWith5AmMist.weatherCode);
+        assertEquals("Truly foggy future day (24% sun) must remain Foggy (45)",
+                45, trulyFoggyDay.weatherCode);
+        assertEquals("Truly overcast future day (19% sun) must remain Overcast (3)",
+                3, trulyOvercastDay.weatherCode);
+        assertEquals("Sunny day with midnight cloud (85% sun) should normalize to Clear (0)",
+                0, sunnyWithMidnightCloud.weatherCode);
+    }
+
+    @Test
+    public void ordinaryOvercastCloudsStayCloudyNotFog() {
+        int sev = FogAndSunshineAnalyzer.evaluateConditionFogSeverity(
+                3, 10.0, 22.0, 16.5, 72, 10.0, 90, 75, 160.0, 240.0, true, 160);
+        assertEquals("Ordinary overcast clouds must not be misclassified as fog",
+                FogAndSunshineAnalyzer.FOG_NONE, sev);
+    }
+
     private static WeatherSnapshot buildWinterMiddaySnapshot() {
         WeatherSnapshot s = new WeatherSnapshot();
         s.locationName = "Pirganj";

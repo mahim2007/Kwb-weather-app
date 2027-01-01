@@ -74,6 +74,9 @@ public final class WeatherFormatter {
             case 53:
             case 55:
                 return isBn ? "গুঁড়ি গুঁড়ি বৃষ্টি" : "Drizzle";
+            case 56:
+            case 57:
+                return isBn ? "হিমশীতল গুঁড়ি বৃষ্টি" : "Freezing Drizzle";
             case 61:
                 return isBn ? "হালকা বৃষ্টি" : "Light Rain";
             case 63:
@@ -81,6 +84,16 @@ public final class WeatherFormatter {
             case 65:
             case 82:
                 return isBn ? "ভারী বৃষ্টিপাত" : "Heavy Rain";
+            case 66:
+            case 67:
+                return isBn ? "হিমশীতল বৃষ্টি" : "Freezing Rain";
+            case 71:
+            case 73:
+            case 75:
+            case 77:
+            case 85:
+            case 86:
+                return isBn ? "তুষারপাত" : "Snow";
             case 80:
             case 81:
                 return isBn ? "দমকা বৃষ্টি" : "Rain Showers";

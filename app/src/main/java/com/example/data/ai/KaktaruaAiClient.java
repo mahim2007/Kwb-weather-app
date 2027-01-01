@@ -64,6 +64,8 @@ public final class KaktaruaAiClient {
     private static final int MAX_HISTORY_TURNS = 6;
 
     public interface StreamCallback {
+        default void onUploadProgress(int percent) {}
+        default void onUploadComplete() {}
         void onChunk(String partialFullText);
         void onComplete(String fullText);
         void onError(String userMessage);
@@ -127,7 +129,9 @@ public final class KaktaruaAiClient {
                         ? (isBn ? "আকাশের এই ছবিটি বিশ্লেষণ করুন।" : "Please analyze this sky photo.")
                         : cleanedMessage;
 
-                boolean preferFast = (userImage == null);
+                // Use low-latency multimodal model directly so photo & text chats begin streaming
+                // within a few seconds after upload without 20-35s hidden thinking delays.
+                boolean preferFast = true;
                 if (CloudflareProxyAiClient.isConfigured()) {
                     CloudflareProxyAiClient.streamRequest(
                             appCtx, systemPrompt, priorTurns, promptText, userImage,

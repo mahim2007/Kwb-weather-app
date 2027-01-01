@@ -292,6 +292,9 @@
     <string name="ai_card_enhance_btn">AI স্মার্ট সারসংক্ষেপ</string>
     <string name="ai_card_enhancing">AI দিয়ে স্মার্ট সারসংক্ষেপ তৈরি হচ্ছে...</string>
     <string name="ai_thinking">কাকতাড়ুয়া AI বিশ্লেষণ করছে...</string>
+    <string name="ai_uploading_photo">ছবি আপলোড হচ্ছে… %1$s</string>
+    <string name="ai_uploading_short">আপলোড %1$s</string>
+    <string name="ai_analyzing_photo">ছবি বিশ্লেষণ করছে…</string>
     <string name="ai_send_desc">বার্তা পাঠান</string>
     <string name="ai_attach_sky_desc">আকাশের ছবি যুক্ত করুন</string>
     <string name="ai_quota_shield_desc">দৈনিক অ্যাকাউন্ট লিমিট সুরক্ষা</string>

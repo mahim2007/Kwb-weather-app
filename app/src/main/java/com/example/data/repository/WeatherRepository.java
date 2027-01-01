@@ -301,18 +301,29 @@ public class WeatherRepository {
                 }
             }
 
-            // Direct visibility/sky calibration for nearby stations (<= 55 km)
+            // Direct live sky & present-weather calibration from nearby stations (all weather types, not just fog)
             if (match.distanceKm <= 55.0 && freshReading) {
                 if (obs.visibilityKm != null && obs.visibilityKm > 0.0
                         && (s.visibilityKm <= 0.0 || obs.visibilityKm < s.visibilityKm)) {
                     s.visibilityKm = obs.visibilityKm;
                 }
-                if (obs.cloudCoverPct != null && obs.cloudCoverPct > s.cloudCover) {
+                if (obs.cloudCoverPct != null && match.distanceKm <= 35.0) {
+                    s.cloudCover = obs.cloudCoverPct;
+                } else if (obs.cloudCoverPct != null && obs.cloudCoverPct > s.cloudCover) {
                     s.cloudCover = obs.cloudCoverPct;
                 }
-                if (obs.weatherCode != null && (obs.weatherCode == 45 || obs.weatherCode == 48)
-                        && s.weatherCode < 51) {
-                    s.weatherCode = obs.weatherCode;
+                if (obs.weatherCode != null) {
+                    boolean ultraFreshNearby = match.distanceKm <= 35.0 && obsAgeMs <= 90 * 60 * 1000L;
+                    if (obs.weatherCode >= 51 && ultraFreshNearby) {
+                        // Live nearby station reports active rain, showers, or thunderstorm right now
+                        s.weatherCode = obs.weatherCode;
+                    } else if ((obs.weatherCode == 45 || obs.weatherCode == 48) && s.weatherCode < 51) {
+                        // Live nearby station reports active fog right now
+                        s.weatherCode = obs.weatherCode;
+                    } else if (obs.weatherCode <= 3 && s.weatherCode <= 3 && ultraFreshNearby) {
+                        // Live nearby station confirms clear / partly cloudy / overcast sky right now
+                        s.weatherCode = obs.weatherCode;
+                    }
                 }
             }
 

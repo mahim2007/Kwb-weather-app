@@ -682,11 +682,20 @@ public class AiAgentActivity extends AppCompatActivity {
 
         // Append User bubble
         ChatUiMessage userMsg = new ChatUiMessage(true, displayPrompt, attachedImage);
+        boolean hasAttachedImage = attachedImage != null;
+        if (hasAttachedImage) {
+            userMsg.uploading = true;
+            userMsg.uploadPercent = 0;
+        }
+        int userIndex = messages.size();
         messages.add(userMsg);
-        chatAdapter.notifyItemInserted(messages.size() - 1);
+        chatAdapter.notifyItemInserted(userIndex);
 
         // Append Placeholder AI streaming bubble
-        ChatUiMessage aiMsg = new ChatUiMessage(false, getString(R.string.ai_thinking), null);
+        String initialAiText = hasAttachedImage
+                ? getString(R.string.ai_uploading_photo, formatPercentLabel(0, isBn))
+                : getString(R.string.ai_thinking);
+        ChatUiMessage aiMsg = new ChatUiMessage(false, initialAiText, null);
         aiMsg.streaming = true;
         int aiIndex = messages.size();
         messages.add(aiMsg);
@@ -710,17 +719,20 @@ public class AiAgentActivity extends AppCompatActivity {
                     new WeatherRepository.ResultCallback<WeatherSnapshot>() {
                         @Override
                         public void onSuccess(WeatherSnapshot extraSnap) {
-                            dispatchToAi(priorHistory, displayPrompt, attachedImage, extraSnap, aiMsg, aiIndex, isBn);
+                            dispatchToAi(priorHistory, displayPrompt, attachedImage, extraSnap,
+                                    userMsg, userIndex, aiMsg, aiIndex, isBn);
                         }
 
                         @Override
                         public void onError(String message) {
-                            dispatchToAi(priorHistory, displayPrompt, attachedImage, null, aiMsg, aiIndex, isBn);
+                            dispatchToAi(priorHistory, displayPrompt, attachedImage, null,
+                                    userMsg, userIndex, aiMsg, aiIndex, isBn);
                         }
                     }
             );
         } else {
-            dispatchToAi(priorHistory, displayPrompt, attachedImage, null, aiMsg, aiIndex, isBn);
+            dispatchToAi(priorHistory, displayPrompt, attachedImage, null,
+                    userMsg, userIndex, aiMsg, aiIndex, isBn);
         }
     }
 
@@ -728,6 +740,8 @@ public class AiAgentActivity extends AppCompatActivity {
                               String prompt,
                               @Nullable Bitmap image,
                               @Nullable WeatherSnapshot extraPlaceSnapshot,
+                              ChatUiMessage userBubble,
+                              int userIndex,
                               ChatUiMessage aiBubble,
                               int aiIndex,
                               boolean isBn) {
@@ -741,8 +755,41 @@ public class AiAgentActivity extends AppCompatActivity {
                 isBn,
                 new KaktaruaAiClient.StreamCallback() {
                     @Override
+                    public void onUploadProgress(int percent) {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (image != null) {
+                            userBubble.uploading = true;
+                            userBubble.uploadPercent = Math.max(0, Math.min(100, percent));
+                            chatAdapter.notifyItemChanged(userIndex, ChatAdapter.PAYLOAD_UPLOAD_PROGRESS);
+                            aiBubble.text = getString(R.string.ai_uploading_photo,
+                                    formatPercentLabel(userBubble.uploadPercent, isBn));
+                            chatAdapter.notifyItemChanged(aiIndex, ChatAdapter.PAYLOAD_STREAM_CHUNK);
+                        }
+                    }
+
+                    @Override
+                    public void onUploadComplete() {
+                        if (isFinishing() || isDestroyed()) return;
+                        if (userBubble.uploading) {
+                            userBubble.uploading = false;
+                            userBubble.uploadPercent = 100;
+                            chatAdapter.notifyItemChanged(userIndex, ChatAdapter.PAYLOAD_UPLOAD_PROGRESS);
+                        }
+                        if (aiBubble.streaming && !aiBubble.receivedChunk) {
+                            aiBubble.text = getString(image != null ? R.string.ai_analyzing_photo : R.string.ai_thinking);
+                            chatAdapter.notifyItemChanged(aiIndex, ChatAdapter.PAYLOAD_STREAM_CHUNK);
+                        }
+                    }
+
+                    @Override
                     public void onChunk(String partialFullText) {
                         if (isFinishing() || isDestroyed()) return;
+                        if (userBubble.uploading) {
+                            userBubble.uploading = false;
+                            userBubble.uploadPercent = 100;
+                            chatAdapter.notifyItemChanged(userIndex, ChatAdapter.PAYLOAD_UPLOAD_PROGRESS);
+                        }
+                        aiBubble.receivedChunk = true;
                         aiBubble.text = partialFullText;
                         aiBubble.streaming = true;
                         aiBubble.error = false;
@@ -753,6 +800,12 @@ public class AiAgentActivity extends AppCompatActivity {
                     @Override
                     public void onComplete(String fullText) {
                         if (isFinishing() || isDestroyed()) return;
+                        if (userBubble.uploading) {
+                            userBubble.uploading = false;
+                            userBubble.uploadPercent = 100;
+                            chatAdapter.notifyItemChanged(userIndex, ChatAdapter.PAYLOAD_UPLOAD_PROGRESS);
+                        }
+                        aiBubble.receivedChunk = true;
                         aiBubble.text = fullText;
                         aiBubble.streaming = false;
                         aiBubble.error = false;
@@ -774,6 +827,10 @@ public class AiAgentActivity extends AppCompatActivity {
                     @Override
                     public void onError(String userMessage) {
                         if (isFinishing() || isDestroyed()) return;
+                        if (userBubble.uploading) {
+                            userBubble.uploading = false;
+                            chatAdapter.notifyItemChanged(userIndex, ChatAdapter.PAYLOAD_UPLOAD_PROGRESS);
+                        }
                         aiBubble.text = userMessage;
                         aiBubble.streaming = false;
                         aiBubble.error = true;
@@ -785,6 +842,12 @@ public class AiAgentActivity extends AppCompatActivity {
                 }
         );
         refreshQuotaUi();
+    }
+
+    @NonNull
+    private static String formatPercentLabel(int percent, boolean isBn) {
+        String raw = percent + "%";
+        return isBn ? com.example.domain.CardSummaryGenerator.toBanglaDigits(raw) : raw;
     }
 
     private void retryLastPrompt() {
@@ -847,7 +910,10 @@ public class AiAgentActivity extends AppCompatActivity {
         String text;
         @Nullable final Bitmap image;
         boolean streaming;
+        boolean receivedChunk;
         boolean error;
+        boolean uploading;
+        int uploadPercent;
 
         ChatUiMessage(boolean fromUser, String text, @Nullable Bitmap image) {
             this.fromUser = fromUser;
@@ -866,6 +932,7 @@ public class AiAgentActivity extends AppCompatActivity {
 
     private static class ChatAdapter extends RecyclerView.Adapter<ChatAdapter.VH> {
         static final String PAYLOAD_STREAM_CHUNK = "stream_chunk";
+        static final String PAYLOAD_UPLOAD_PROGRESS = "upload_progress";
 
         private final List<ChatUiMessage> items;
         private final Runnable onRetry;
@@ -893,13 +960,31 @@ public class AiAgentActivity extends AppCompatActivity {
 
         @Override
         public void onBindViewHolder(@NonNull VH h, int position, @NonNull List<Object> payloads) {
-            if (!payloads.isEmpty() && payloads.contains(PAYLOAD_STREAM_CHUNK)) {
+            if (!payloads.isEmpty()) {
                 ChatUiMessage m = items.get(position);
-                h.tvAi.setText(MarkdownFormatter.format(m.text));
-                h.progress.setVisibility(m.streaming ? View.VISIBLE : View.GONE);
-                return;
+                if (payloads.contains(PAYLOAD_STREAM_CHUNK)) {
+                    h.tvAi.setText(MarkdownFormatter.format(m.text));
+                    h.progress.setVisibility(m.streaming ? View.VISIBLE : View.GONE);
+                    return;
+                }
+                if (payloads.contains(PAYLOAD_UPLOAD_PROGRESS)) {
+                    bindUploadOverlay(h, m);
+                    return;
+                }
             }
             super.onBindViewHolder(h, position, payloads);
+        }
+
+        private void bindUploadOverlay(@NonNull VH h, @NonNull ChatUiMessage m) {
+            if (m.image != null && m.uploading) {
+                h.layoutUploadOverlay.setVisibility(View.VISIBLE);
+                Context ctx = h.itemView.getContext();
+                boolean isBn = new PreferencesManager(ctx).isBengali();
+                h.tvUploadStatus.setText(ctx.getString(R.string.ai_uploading_short,
+                        formatPercentLabel(m.uploadPercent, isBn)));
+            } else {
+                h.layoutUploadOverlay.setVisibility(View.GONE);
+            }
         }
 
         @Override
@@ -912,9 +997,11 @@ public class AiAgentActivity extends AppCompatActivity {
                 if (m.image != null) {
                     h.cardUserAttachment.setVisibility(View.VISIBLE);
                     h.imgUser.setImageBitmap(m.image);
+                    bindUploadOverlay(h, m);
                 } else {
                     h.cardUserAttachment.setVisibility(View.GONE);
                     h.imgUser.setImageDrawable(null);
+                    h.layoutUploadOverlay.setVisibility(View.GONE);
                 }
             } else {
                 h.userLayout.setVisibility(View.GONE);
@@ -949,8 +1036,8 @@ public class AiAgentActivity extends AppCompatActivity {
         }
 
         static class VH extends RecyclerView.ViewHolder {
-            final View userLayout, aiLayout, cardUserAttachment, layoutActions;
-            final TextView tvUser, tvAi;
+            final View userLayout, aiLayout, cardUserAttachment, layoutActions, layoutUploadOverlay;
+            final TextView tvUser, tvAi, tvUploadStatus;
             final ImageView imgUser;
             final ProgressBar progress;
             final ImageButton btnSpeak, btnCopy;
@@ -962,8 +1049,10 @@ public class AiAgentActivity extends AppCompatActivity {
                 aiLayout = itemView.findViewById(R.id.layout_ai_bubble);
                 cardUserAttachment = itemView.findViewById(R.id.card_user_attachment);
                 layoutActions = itemView.findViewById(R.id.layout_ai_actions);
+                layoutUploadOverlay = itemView.findViewById(R.id.layout_user_upload_overlay);
                 tvUser = itemView.findViewById(R.id.tv_user_message);
                 tvAi = itemView.findViewById(R.id.tv_ai_message);
+                tvUploadStatus = itemView.findViewById(R.id.tv_user_upload_status);
                 imgUser = itemView.findViewById(R.id.img_user_attachment);
                 progress = itemView.findViewById(R.id.progress_ai_streaming);
                 btnSpeak = itemView.findViewById(R.id.btn_ai_speak);
