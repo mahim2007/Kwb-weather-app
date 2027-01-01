@@ -30,21 +30,27 @@ public final class CardSummaryGenerator {
                 if (hp.rainProbability > maxRainProb) maxRainProb = hp.rainProbability;
 
                 int hour = parseHour(hp.isoTime);
-                boolean foggyHour = hp.weatherCode == 45 || hp.weatherCode == 48
-                        || (hp.visibilityKm > 0 && hp.visibilityKm < 4.0)
-                        || (hour >= 4 && hour <= 14 && hp.humidity >= 88 && hp.windSpeedKmh <= 10.0 && hp.temperatureC <= 22.0);
-                if (foggyHour && hour >= 5 && hour <= 15) {
+                boolean foggyHour = hp.fogSeverity >= FogAndSunshineAnalyzer.FOG_MODERATE
+                        || hp.weatherCode == 45 || hp.weatherCode == 48
+                        || (hp.visibilityKm > 0 && hp.visibilityKm < 3.5)
+                        || (hour >= 4 && hour <= 15 && hp.humidity >= 85 && hp.windSpeedKmh <= 12.0 && hp.temperatureC <= 23.0);
+                if (foggyHour && hour >= 5 && hour <= 16) {
                     fogEndHour = Math.max(fogEndHour, hour);
                 }
 
                 if (hour >= 8 && hour <= 16) {
-                    dayCloudSum += hp.cloudCover;
+                    dayCloudSum += Math.max(hp.cloudCover, hp.cloudCoverLow);
                     dayCloudCount++;
                 }
             }
         }
 
-        int avgDayCloud = dayCloudCount > 0 ? (dayCloudSum / dayCloudCount) : s.cloudCover;
+        int avgDayCloud = dayCloudCount > 0 ? (dayCloudSum / dayCloudCount) : Math.max(s.cloudCover, s.cloudCoverLow);
+        boolean activeFog = s.fogSeverity >= FogAndSunshineAnalyzer.FOG_MODERATE
+                || s.weatherCode == 45 || s.weatherCode == 48
+                || (s.visibilityKm > 0 && s.visibilityKm < 3.0);
+        boolean lowSun = activeFog || fogEndHour >= 12 || avgDayCloud >= 68
+                || (s.todaySunshinePercent >= 0 && s.todaySunshinePercent < 40);
 
         List<String> parts = new ArrayList<>();
         if (isBn) {
@@ -58,17 +64,21 @@ public final class CardSummaryGenerator {
             }
 
             // 2. Fog status & duration
-            if (fogEndHour >= 6) {
+            if (s.fogClearHour >= 24 || (activeFog && fogEndHour >= 15)) {
+                parts.add("দিনের বড় অংশে ঘন কুয়াশা বিরাজ করতে পারে");
+            } else if (fogEndHour >= 6) {
                 parts.add(formatBanglaHourWindow(fogEndHour) + " পর্যন্ত কুয়াশা থাকতে পারে");
+            } else if (activeFog) {
+                parts.add("কুয়াশাচ্ছন্ন আবহাওয়া বিরাজ করছে");
             }
 
             // 3. Sunshine / cloudiness
-            if (avgDayCloud >= 70 || fogEndHour >= 12) {
-                parts.add("রোদের দেখা কম মিলতে পারে");
-            } else if (avgDayCloud >= 40) {
-                parts.add("রোদ ও মেঘের লুকোচুরি থাকতে পারে");
+            if (lowSun) {
+                parts.add("কুয়াশা ও মেঘের কারণে রোদের দেখা কম মিলতে পারে");
+            } else if (avgDayCloud >= 40 || s.fogSeverity == FogAndSunshineAnalyzer.FOG_MIST) {
+                parts.add("হালকা কুয়াশা বা মেঘের ফাঁকে ম্লান রোদ থাকতে পারে");
             } else {
-                parts.add("আকাশ পরিষ্কার ও উজ্জ্বল রোদ থাকতে পারে");
+                parts.add("আকাশ পরিষ্কার ও রোদ থাকার সম্ভাবনা রয়েছে");
             }
 
             // 4. Thermal comfort
@@ -87,16 +97,20 @@ public final class CardSummaryGenerator {
                 parts.add("High chance of rain or showers (" + maxRainProb + "%)");
             }
 
-            if (fogEndHour >= 6) {
+            if (s.fogClearHour >= 24 || (activeFog && fogEndHour >= 15)) {
+                parts.add("Dense fog likely across much of the day");
+            } else if (fogEndHour >= 6) {
                 parts.add("Fog may linger until " + formatEnglishHour(fogEndHour));
+            } else if (activeFog) {
+                parts.add("Foggy conditions active");
             }
 
-            if (avgDayCloud >= 70 || fogEndHour >= 12) {
-                parts.add("limited sunshine expected");
-            } else if (avgDayCloud >= 40) {
-                parts.add("partly sunny intervals");
+            if (lowSun) {
+                parts.add("limited sunshine expected due to fog or low cloud");
+            } else if (avgDayCloud >= 40 || s.fogSeverity == FogAndSunshineAnalyzer.FOG_MIST) {
+                parts.add("hazy or intermittent sunny intervals");
             } else {
-                parts.add("mostly bright and sunny");
+                parts.add("mostly bright with good sunshine");
             }
 
             if (s.todayMaxC >= 36.0) {

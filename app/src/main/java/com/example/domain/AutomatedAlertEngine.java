@@ -32,7 +32,8 @@ public final class AutomatedAlertEngine {
         double maxWind12h = Math.max(s.windSpeedKmh, s.windGustKmh);
         double maxUvToday = s.uvIndex;
         boolean stormAhead = s.weatherCode >= 95;
-        boolean fogCodeAhead = (s.weatherCode == 45 || s.weatherCode == 48);
+        boolean fogCodeAhead = (s.weatherCode == 45 || s.weatherCode == 48 || s.fogSeverity >= FogAndSunshineAnalyzer.FOG_MODERATE);
+        int maxFogSeverity12h = s.fogSeverity;
 
         if (s.hourly != null) {
             int limit = Math.min(s.hourly.size(), 18);
@@ -53,7 +54,10 @@ public final class AutomatedAlertEngine {
                 if (i < 12 && hp.weatherCode >= 95) {
                     stormAhead = true;
                 }
-                if (i < 12 && (hp.weatherCode == 45 || hp.weatherCode == 48)) {
+                if (i < 12 && hp.fogSeverity > maxFogSeverity12h) {
+                    maxFogSeverity12h = hp.fogSeverity;
+                }
+                if (i < 12 && (hp.weatherCode == 45 || hp.weatherCode == 48 || hp.fogSeverity >= FogAndSunshineAnalyzer.FOG_MODERATE)) {
                     fogCodeAhead = true;
                 }
             }
@@ -219,24 +223,25 @@ public final class AutomatedAlertEngine {
         }
 
         // 6. Dense Fog / Mist & Low Visibility (Current or next 12h)
-        if (minVis12h <= 1.5 || fogCodeAhead) {
+        if (minVis12h <= 1.8 || fogCodeAhead || maxFogSeverity12h >= FogAndSunshineAnalyzer.FOG_MODERATE) {
             String visStr = String.format(Locale.US, "%.1f", minVis12h);
+            boolean dense = minVis12h <= 1.2 || maxFogSeverity12h >= FogAndSunshineAnalyzer.FOG_DENSE;
             alerts.add(build(
                     "auto_fog_" + loc,
-                    isBn ? "ঘন কুয়াশা ও কম দৃষ্টিসীমা (" + visStr + " কিমি)"
-                            : "Dense Fog & Low Visibility (" + visStr + " km)",
+                    isBn ? (dense ? "ঘন কুয়াশা ও কম দৃষ্টিসীমা (" : "কুয়াশা ও কম দৃষ্টিসীমা (") + visStr + " কিমি)"
+                            : (dense ? "Dense Fog & Low Visibility (" : "Fog & Reduced Visibility (") + visStr + " km)",
                     "DENSE_FOG",
-                    minVis12h <= 1.0 ? "WARNING" : "ADVISORY",
+                    dense ? "WARNING" : "ADVISORY",
                     s, isBn,
-                    isBn ? loc + "-এ ঘন কুয়াশার কারণে দৃষ্টিসীমা কমে " + visStr + " কিমি-তে নামতে পারে।"
-                            : "Fog reducing visibility down to " + visStr + " km in " + loc + ".",
-                    isBn ? "মহাসড়ক, ফেরিঘাট ও ভোরের রেলপথে ধীরগতি ও দুর্ঘটনার ঝুঁকি।"
-                            : "Potential delays on highways, river ferries, and early morning trains.",
+                    isBn ? loc + "-এ কুয়াশার কারণে দৃষ্টিসীমা কমে " + visStr + " কিমি-তে নামতে পারে এবং সরাসরি রোদ আড়াল থাকতে পারে।"
+                            : "Fog reducing visibility down to " + visStr + " km in " + loc + " with muted sunshine.",
+                    isBn ? "মহাসড়ক, ফেরিঘাট ও রেলপথে ধীরগতি ও দুর্ঘটনার ঝুঁকি।"
+                            : "Potential delays on highways, river ferries, and trains.",
                     isBn ? "• যানবাহনে ফগ লাইট ব্যবহার করুন এবং ধীরগতিতে চালান।\n• অতিরিক্ত সময় হাতে নিয়ে যাত্রা শুরু করুন।"
                             : "• Drive slowly using fog lights and keep extra distance.\n• Allow extra travel time.",
                     now
             ));
-        } else if (minVis12h <= 5.0) {
+        } else if (minVis12h <= 5.0 || maxFogSeverity12h >= FogAndSunshineAnalyzer.FOG_MIST) {
             String visStr = String.format(Locale.US, "%.1f", minVis12h);
             alerts.add(build(
                     "auto_fog_" + loc,

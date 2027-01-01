@@ -37,7 +37,20 @@ public class WeatherSnapshot implements Serializable {
     public double uvIndex;
     public double dewPointC;
     public int cloudCover;
+    public int cloudCoverLow;
+    public double shortwaveRadiationWm2;
+    public double directRadiationWm2;
     public double precipitationMm;
+
+    // Physical fog, visibility & sunshine analysis
+    public int fogSeverity; // 0=none, 1=mist/haze, 2=moderate fog, 3=dense fog
+    public int fogClearHour = -1; // -1=none, 0..23=expected clearing hour, 24=persists all day
+    public double todaySunshineHours;
+    public double todayDaylightHours;
+    public int todaySunshinePercent = -1; // 0..100, -1 if unavailable
+    public String sunshineOutlookEn;
+    public String sunshineOutlookBn;
+    public String regionalFogEvidence;
 
     // Astronomy
     public String sunrise;
@@ -63,6 +76,9 @@ public class WeatherSnapshot implements Serializable {
     public Double recordedMaxTempC;
     public Double recordedMinTempC;
     public Double recordedRainfall24hMm;
+    public Double recordedVisibilityKm;
+    public Integer recordedWeatherCode;
+    public Integer recordedCloudCoverPct;
     public long recordedObsAtMillis;
     public long recordedMaxAtMillis;
     public long recordedMinAtMillis;
@@ -73,6 +89,7 @@ public class WeatherSnapshot implements Serializable {
     public static class HourlyPoint implements Serializable {
         public String isoTime;
         public double temperatureC;
+        public double dewPointC;
         public int rainProbability;
         public double precipitationMm;
         public double windSpeedKmh;
@@ -80,8 +97,13 @@ public class WeatherSnapshot implements Serializable {
         public int humidity;
         public double uvIndex;
         public int cloudCover;
+        public int cloudCoverLow;
+        public double shortwaveRadiationWm2;
+        public double directRadiationWm2;
+        public double sunshineMinutes;
         public int weatherCode;
         public double visibilityKm;
+        public int fogSeverity; // 0..3
     }
 
     public static class DailyPoint implements Serializable {
@@ -94,6 +116,9 @@ public class WeatherSnapshot implements Serializable {
         public double windSpeedMaxKmh;
         public double uvIndexMax;
         public int avgHumidity;
+        public double sunshineHours;
+        public int sunshinePercent = -1;
+        public int fogSeverity; // 0..3
         public String sunrise;
         public String sunset;
         public boolean extendedUncertain;

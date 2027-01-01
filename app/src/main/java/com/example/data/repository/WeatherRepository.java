@@ -163,8 +163,8 @@ public class WeatherRepository {
                 SynopObservationClient.StationDataset preloadedStations = null;
                 if (stationFuture != null) {
                     try {
-                        // Keep refresh super snappy: wait at most 1.2s for station calibration
-                        preloadedStations = stationFuture.get(1200L, java.util.concurrent.TimeUnit.MILLISECONDS);
+                        // Allow enough time for parallel 95-station SYNOP + METAR fog/temp calibration
+                        preloadedStations = stationFuture.get(2400L, java.util.concurrent.TimeUnit.MILLISECONDS);
                     } catch (Exception ignored) {
                         stationFuture.cancel(true);
                     }
@@ -252,6 +252,9 @@ public class WeatherRepository {
             s.recordedMaxTempC = obs.recordedMaxC;
             s.recordedMinTempC = obs.recordedMinC;
             s.recordedRainfall24hMm = obs.rainfall24hMm;
+            s.recordedVisibilityKm = obs.visibilityKm;
+            s.recordedWeatherCode = obs.weatherCode;
+            s.recordedCloudCoverPct = obs.cloudCoverPct;
             s.recordedObsAtMillis = obs.latestObsUtcMillis;
             s.recordedMaxAtMillis = obs.recordedMaxUtcMillis;
             s.recordedMinAtMillis = obs.recordedMinUtcMillis;
@@ -272,10 +275,12 @@ public class WeatherRepository {
                 }
             }
 
-            // Calibrate live metrics when station is very close (<= 25 km) and reading is fresh
+            // Calibrate live metrics when station is nearby and reading is fresh
             long obsAgeMs = System.currentTimeMillis() - obs.latestObsUtcMillis;
-            if (match.distanceKm <= 25.0 && obs.latestObsUtcMillis > 0L
-                    && obsAgeMs >= 0L && obsAgeMs <= FRESH_OBS_CALIBRATION_WINDOW_MS) {
+            boolean freshReading = obs.latestObsUtcMillis > 0L
+                    && obsAgeMs >= -15 * 60 * 1000L
+                    && obsAgeMs <= FRESH_OBS_CALIBRATION_WINDOW_MS;
+            if (match.distanceKm <= 30.0 && freshReading) {
                 if (obs.latestTempC != null) {
                     // Use 75% station weight for ultra-fresh (<75 min, e.g. live airport readings),
                     // 70% weight for standard 3-hourly readings to preserve smooth diurnal progression
@@ -295,6 +300,26 @@ public class WeatherRepository {
                     s.humidity = obs.humidityPct;
                 }
             }
+
+            // Direct visibility/sky calibration for nearby stations (<= 55 km)
+            if (match.distanceKm <= 55.0 && freshReading) {
+                if (obs.visibilityKm != null && obs.visibilityKm > 0.0
+                        && (s.visibilityKm <= 0.0 || obs.visibilityKm < s.visibilityKm)) {
+                    s.visibilityKm = obs.visibilityKm;
+                }
+                if (obs.cloudCoverPct != null && obs.cloudCoverPct > s.cloudCover) {
+                    s.cloudCover = obs.cloudCoverPct;
+                }
+                if (obs.weatherCode != null && (obs.weatherCode == 45 || obs.weatherCode == 48)
+                        && s.weatherCode < 51) {
+                    s.weatherCode = obs.weatherCode;
+                }
+            }
+
+            // Fuse regional multi-station fog, visibility & sunshine analysis (90 km radius, 3.5h window)
+            SynopObservationClient.RegionalFogObservation regionalFog =
+                    dataset.assessRegionalFog(s.latitude, s.longitude, 90.0, 210 * 60 * 1000L);
+            com.example.domain.FogAndSunshineAnalyzer.analyzeAndRefine(s, regionalFog);
 
             // Guarantee min <= current <= max consistency
             if (s.todayMaxC < s.temperatureC) s.todayMaxC = s.temperatureC;

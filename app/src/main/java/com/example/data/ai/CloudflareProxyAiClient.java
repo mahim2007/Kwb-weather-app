@@ -17,12 +17,21 @@ import org.json.JSONObject;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.EOFException;
+import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.InterruptedIOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
+import okhttp3.Dns;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -38,6 +47,8 @@ import okhttp3.ResponseBody;
  *       client-side & server-side failover to gemini-3.5-flash-lite (ThinkingLevel.MINIMAL).
  *     * Legacy v1 worker (pre-redeploy): automatically selects gemini-3.5-flash-lite so chat
  *       continues streaming in ~1s without timeouts until worker.js is redeployed.
+ * - Uses IPv4-first DNS ordering, HTTP/2 keepalive pings, bounded callTimeouts, and adaptive
+ *   multimodal image compression so image analysis succeeds quickly even on low-bandwidth 4G.
  * - Configured via AI Studio Secrets panel: MEGHDOOT_PROXY_URL and optional MEGHDOOT_PROXY_TOKEN.
  */
 public final class CloudflareProxyAiClient {
@@ -50,6 +61,11 @@ public final class CloudflareProxyAiClient {
     private static final String MODEL_FAST_FALLBACK = "gemini-3.5-flash-lite";
     private static final MediaType JSON_MEDIA = MediaType.get("application/json; charset=utf-8");
 
+    private static final int VISION_PRIMARY_MAX_DIM_PX = 640;
+    private static final int VISION_PRIMARY_MAX_BYTES = 85 * 1024;
+    private static final int VISION_RETRY_MAX_DIM_PX = 512;
+    private static final int VISION_RETRY_MAX_BYTES = 55 * 1024;
+
     private static final long CAPABILITY_TTL_MS = 15 * 60 * 1000L;
     private static final long SOCKET_WARMUP_INTERVAL_MS = 45_000L;
     private static volatile long capabilityCheckedAt = 0L;
@@ -58,18 +74,52 @@ public final class CloudflareProxyAiClient {
     private static volatile boolean workerSupportsSynopEdge = false;
 
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
-    private static final OkHttpClient HTTP_CLIENT = new OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .retryOnConnectionFailure(true)
+
+    /**
+     * Prioritizes IPv4 addresses ahead of IPv6 to prevent multi-minute dual-stack connection
+     * stalls commonly seen on mobile 4G carriers connecting to Cloudflare edge IPs.
+     */
+    private static final Dns IPV4_FIRST_DNS = hostname -> {
+        List<InetAddress> all = Dns.SYSTEM.lookup(hostname);
+        List<InetAddress> ordered = new ArrayList<>(all.size());
+        for (InetAddress addr : all) {
+            if (addr instanceof Inet4Address) {
+                ordered.add(addr);
+            }
+        }
+        for (InetAddress addr : all) {
+            if (!(addr instanceof Inet4Address)) {
+                ordered.add(addr);
+            }
+        }
+        return ordered;
+    };
+
+    // Shared base client with IPv4-first DNS, HTTP/2 ping keepalive, and explicit retry control
+    // so stale mobile NAT sockets never stall silently for 3-5 minutes.
+    private static final OkHttpClient TEXT_HTTP_CLIENT = new OkHttpClient.Builder()
+            .dns(IPV4_FIRST_DNS)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(28, TimeUnit.SECONDS)
+            .callTimeout(38, TimeUnit.SECONDS)
+            .pingInterval(15, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(false)
             .build();
 
-    // Shares HTTP_CLIENT's exact ConnectionPool & Dispatcher so warmUpAsync() genuinely
-    // pre-opens the HTTP/2 TLS socket reused by POST /v1/stream!
-    private static final OkHttpClient DISCOVERY_CLIENT = HTTP_CLIENT.newBuilder()
+    // Shares TEXT_HTTP_CLIENT's exact ConnectionPool & Dispatcher for warm socket reuse,
+    // with a slightly wider upload/read budget tailored for multimodal photo analysis.
+    private static final OkHttpClient VISION_HTTP_CLIENT = TEXT_HTTP_CLIENT.newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .writeTimeout(25, TimeUnit.SECONDS)
+            .readTimeout(35, TimeUnit.SECONDS)
+            .callTimeout(48, TimeUnit.SECONDS)
+            .build();
+
+    private static final OkHttpClient DISCOVERY_CLIENT = TEXT_HTTP_CLIENT.newBuilder()
             .connectTimeout(6, TimeUnit.SECONDS)
             .readTimeout(6, TimeUnit.SECONDS)
+            .callTimeout(8, TimeUnit.SECONDS)
             .build();
 
     private CloudflareProxyAiClient() {}
@@ -233,45 +283,56 @@ public final class CloudflareProxyAiClient {
         String targetModel = (!preferFastModel && workerSupportsGemini4)
                 ? MODEL_LATEST_PRIMARY
                 : MODEL_FAST_FALLBACK;
-        String fallbackModel = MODEL_FAST_FALLBACK.equals(targetModel)
-                ? (workerSupportsGemini4 ? MODEL_LATEST_PRIMARY : null)
-                : MODEL_FAST_FALLBACK;
+        String fallbackModel = MODEL_FAST_FALLBACK;
 
-        boolean ok = executeSingleStreamAttempt(
+        boolean hasImage = userImage != null;
+        AttemptOutcome firstOutcome = executeSingleStreamAttempt(
                 endpoint, targetModel, systemPrompt, priorTurns, userText, userImage,
-                isBn, callback, fallbackModel != null);
+                false, isBn, callback, true);
 
-        if (!ok && fallbackModel != null) {
-            Log.w(TAG, "Primary model " + targetModel + " failed transiently; falling back to " + fallbackModel);
-            boolean fallbackOk = executeSingleStreamAttempt(
+        if (firstOutcome == AttemptOutcome.RETRYABLE_FAILURE) {
+            // Evict potentially stale NAT/HTTP2 sockets before retrying with fast model + tighter image compression
+            TEXT_HTTP_CLIENT.connectionPool().evictAll();
+            Log.w(TAG, "Primary attempt (" + targetModel + ", hasImage=" + hasImage
+                    + ") failed transiently; retrying on fresh socket with " + fallbackModel);
+            AttemptOutcome retryOutcome = executeSingleStreamAttempt(
                     endpoint, fallbackModel, systemPrompt, priorTurns, userText, userImage,
-                    isBn, callback, false);
-            if (!fallbackOk && refundOnFailure) {
+                    true, isBn, callback, false);
+            if (retryOutcome != AttemptOutcome.SUCCESS && refundOnFailure) {
                 AiQuotaManager.refundCredit(appCtx);
             }
-        } else if (!ok && refundOnFailure) {
+        } else if (firstOutcome == AttemptOutcome.TERMINAL_FAILURE && refundOnFailure) {
             AiQuotaManager.refundCredit(appCtx);
         }
     }
 
+    private enum AttemptOutcome {
+        SUCCESS,
+        RETRYABLE_FAILURE,
+        TERMINAL_FAILURE
+    }
+
     /**
-     * Returns true if streaming completed successfully, false if an error occurred.
+     * Executes a single streaming attempt.
      * When silentTransientFailure is true and a transient failure happens before any text chunk,
-     * suppresses callback.onError so the caller can seamlessly retry with the fast fallback model.
+     * suppresses callback.onError and returns RETRYABLE_FAILURE so the caller can seamlessly retry
+     * on a fresh socket with the fast fallback model.
      */
-    private static boolean executeSingleStreamAttempt(@NonNull String endpoint,
-                                                      @NonNull String modelName,
-                                                      @NonNull String systemPrompt,
-                                                      @Nullable List<KaktaruaAiClient.ChatTurn> priorTurns,
-                                                      @NonNull String userText,
-                                                      @Nullable Bitmap userImage,
-                                                      boolean isBn,
-                                                      @NonNull KaktaruaAiClient.StreamCallback callback,
-                                                      boolean silentTransientFailure) {
+    private static AttemptOutcome executeSingleStreamAttempt(@NonNull String endpoint,
+                                                             @NonNull String modelName,
+                                                             @NonNull String systemPrompt,
+                                                             @Nullable List<KaktaruaAiClient.ChatTurn> priorTurns,
+                                                             @NonNull String userText,
+                                                             @Nullable Bitmap userImage,
+                                                             boolean compactRetry,
+                                                             boolean isBn,
+                                                             @NonNull KaktaruaAiClient.StreamCallback callback,
+                                                             boolean silentTransientFailure) {
         boolean receivedAnyChunk = false;
+        boolean hasImage = userImage != null;
         try {
             JSONObject payload = buildRequestPayload(
-                    modelName, systemPrompt, priorTurns, userText, userImage);
+                    modelName, systemPrompt, priorTurns, userText, userImage, compactRetry);
 
             Request.Builder reqBuilder = new Request.Builder()
                     .url(endpoint)
@@ -285,7 +346,8 @@ public final class CloudflareProxyAiClient {
                 reqBuilder.header("X-Meghdoot-Token", token);
             }
 
-            try (Response response = HTTP_CLIENT.newCall(reqBuilder.build()).execute()) {
+            OkHttpClient activeClient = hasImage ? VISION_HTTP_CLIENT : TEXT_HTTP_CLIENT;
+            try (Response response = activeClient.newCall(reqBuilder.build()).execute()) {
                 int code = response.code();
                 ResponseBody body = response.body();
 
@@ -293,11 +355,11 @@ public final class CloudflareProxyAiClient {
                     String errBody = body != null ? body.string() : "";
                     Log.e(TAG, "Proxy HTTP " + code + " (" + modelName + "): " + errBody);
                     if (silentTransientFailure && isTransientStatus(code)) {
-                        return false;
+                        return AttemptOutcome.RETRYABLE_FAILURE;
                     }
                     String userMsg = formatHttpError(code, errBody, isBn);
                     MAIN_HANDLER.post(() -> callback.onError(userMsg));
-                    return false;
+                    return AttemptOutcome.TERMINAL_FAILURE;
                 }
 
                 StringBuilder fullText = new StringBuilder();
@@ -332,7 +394,7 @@ public final class CloudflareProxyAiClient {
                     if (!partial.isEmpty()) {
                         String cleanedPartial = sanitizeTruncatedEnding(partial);
                         MAIN_HANDLER.post(() -> callback.onComplete(cleanedPartial));
-                        return true;
+                        return AttemptOutcome.SUCCESS;
                     }
                     throw streamErr;
                 }
@@ -340,13 +402,13 @@ public final class CloudflareProxyAiClient {
                 String finalResult = fullText.toString().trim();
                 if (finalResult.isEmpty()) {
                     if (silentTransientFailure) {
-                        return false;
+                        return AttemptOutcome.RETRYABLE_FAILURE;
                     }
                     String emptyMsg = isBn
                             ? "AI থেকে কোনো উত্তর পাওয়া যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
                             : "AI returned an empty response. Please try again.";
                     MAIN_HANDLER.post(() -> callback.onError(emptyMsg));
-                    return false;
+                    return AttemptOutcome.TERMINAL_FAILURE;
                 }
                 if ("MAX_TOKENS".equalsIgnoreCase(lastFinishReason)) {
                     Log.w(TAG, "AI reply hit MAX_TOKENS on " + modelName + "; cleaning trailing fragment.");
@@ -354,17 +416,22 @@ public final class CloudflareProxyAiClient {
                 }
                 final String delivered = finalResult;
                 MAIN_HANDLER.post(() -> callback.onComplete(delivered));
-                return true;
+                return AttemptOutcome.SUCCESS;
             }
         } catch (Exception e) {
-            Log.e(TAG, "Cloudflare Proxy AI request failed (" + modelName + ")", e);
-            if (silentTransientFailure && !receivedAnyChunk) {
-                return false;
+            Log.e(TAG, "Cloudflare Proxy AI request failed (" + modelName + ", hasImage=" + hasImage + ")", e);
+            if (silentTransientFailure && !receivedAnyChunk && isRetryableNetworkFailure(e)) {
+                return AttemptOutcome.RETRYABLE_FAILURE;
             }
-            String errMsg = formatNetworkError(e, isBn);
+            String errMsg = formatNetworkError(e, isBn, hasImage);
             MAIN_HANDLER.post(() -> callback.onError(errMsg));
-            return false;
+            return AttemptOutcome.TERMINAL_FAILURE;
         }
+    }
+
+    private static boolean isRetryableNetworkFailure(@NonNull Exception e) {
+        // Don't waste time retrying when the device has no DNS / offline
+        return !(e instanceof UnknownHostException);
     }
 
     private static boolean isTransientStatus(int code) {
@@ -375,7 +442,8 @@ public final class CloudflareProxyAiClient {
                                                   @NonNull String systemPrompt,
                                                   @Nullable List<KaktaruaAiClient.ChatTurn> priorTurns,
                                                   @NonNull String userText,
-                                                  @Nullable Bitmap userImage) throws Exception {
+                                                  @Nullable Bitmap userImage,
+                                                  boolean compactRetry) throws Exception {
         JSONObject root = new JSONObject();
         root.put("model", modelName);
 
@@ -387,11 +455,17 @@ public final class CloudflareProxyAiClient {
 
         JSONArray contents = new JSONArray();
         if (priorTurns != null) {
-            int startIdx = Math.max(0, priorTurns.size() - 6);
+            int maxHistory = userImage != null ? 2 : 6;
+            int maxTurnChars = userImage != null ? 600 : 1800;
+            int startIdx = Math.max(0, priorTurns.size() - maxHistory);
             for (int i = startIdx; i < priorTurns.size(); i++) {
                 KaktaruaAiClient.ChatTurn turn = priorTurns.get(i);
                 if (turn.text == null || turn.text.trim().isEmpty()) continue;
-                JSONArray parts = new JSONArray().put(new JSONObject().put("text", turn.text));
+                String turnText = turn.text.trim();
+                if (turnText.length() > maxTurnChars) {
+                    turnText = turnText.substring(0, maxTurnChars) + "...";
+                }
+                JSONArray parts = new JSONArray().put(new JSONObject().put("text", turnText));
                 contents.put(new JSONObject()
                         .put("role", "model".equals(turn.role) ? "model" : "user")
                         .put("parts", parts));
@@ -400,10 +474,9 @@ public final class CloudflareProxyAiClient {
 
         JSONArray latestParts = new JSONArray();
         if (userImage != null) {
-            Bitmap prepared = KaktaruaAiClient.prepareBitmap(userImage);
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            prepared.compress(Bitmap.CompressFormat.JPEG, 78, baos);
-            String base64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+            int maxDim = compactRetry ? VISION_RETRY_MAX_DIM_PX : VISION_PRIMARY_MAX_DIM_PX;
+            int maxBytes = compactRetry ? VISION_RETRY_MAX_BYTES : VISION_PRIMARY_MAX_BYTES;
+            String base64 = compressVisionBitmapToBase64(userImage, maxDim, maxBytes);
             JSONObject inlineData = new JSONObject()
                     .put("mimeType", "image/jpeg")
                     .put("data", base64);
@@ -425,6 +498,34 @@ public final class CloudflareProxyAiClient {
         root.put("generationConfig", genConfig);
 
         return root;
+    }
+
+    /**
+     * Adaptively scales and JPEG-compresses a user photo so Base64 upload payloads remain under
+     * ~75-115 KB—preserving clear visual fidelity for fog/cloud/radar inspection while uploading
+     * reliably in 2-4 seconds even on slow 24 KB/s rural 4G links.
+     */
+    @NonNull
+    private static String compressVisionBitmapToBase64(@NonNull Bitmap src, int maxDimPx, int maxRawBytes) {
+        Bitmap prepared = KaktaruaAiClient.prepareBitmap(src, maxDimPx);
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            int[] qualities = {72, 58, 46, 36};
+            byte[] jpegBytes = null;
+            for (int q : qualities) {
+                baos.reset();
+                prepared.compress(Bitmap.CompressFormat.JPEG, q, baos);
+                jpegBytes = baos.toByteArray();
+                if (jpegBytes.length <= maxRawBytes) {
+                    break;
+                }
+            }
+            return Base64.encodeToString(jpegBytes != null ? jpegBytes : new byte[0], Base64.NO_WRAP);
+        } finally {
+            if (prepared != src && !prepared.isRecycled()) {
+                prepared.recycle();
+            }
+        }
     }
 
     @Nullable
@@ -521,18 +622,42 @@ public final class CloudflareProxyAiClient {
         return (isBn ? "AI Proxy সংযোগ সমস্যা: " : "AI Proxy error: ") + suffix;
     }
 
-    private static String formatNetworkError(@NonNull Exception e, boolean isBn) {
+    private static String formatNetworkError(@NonNull Exception e, boolean isBn, boolean hasImage) {
         String raw = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
         String lower = raw.toLowerCase(Locale.ROOT);
-        if (lower.contains("timeout") || lower.contains("timed out")) {
+        if (e instanceof SocketTimeoutException
+                || e instanceof InterruptedIOException
+                || lower.contains("timeout")
+                || lower.contains("timed out")
+                || lower.contains("canceled")) {
+            if (hasImage) {
+                return isBn
+                        ? "ছবি বিশ্লেষণ করতে সার্ভার থেকে উত্তর আসতে সময় বেশি লাগছে। নেটওয়ার্ক স্থিতিশীল থাকলে আবার চেষ্টা করুন।"
+                        : "Image analysis timed out while waiting for the server. Please try again on a steady connection.";
+            }
             return isBn
                     ? "AI সার্ভার থেকে উত্তর আসতে সময় বেশি লাগছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
                     : "AI response timed out. Please try again.";
         }
-        if (lower.contains("unable to resolve host") || lower.contains("failed to connect") || lower.contains("network")) {
+        if (e instanceof UnknownHostException || lower.contains("unable to resolve host")) {
             return isBn
                     ? "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
                     : "No internet connection. Please check your network and try again.";
+        }
+        if (e instanceof EOFException
+                || e instanceof IOException
+                || lower.contains("reset")
+                || lower.contains("broken pipe")
+                || lower.contains("failed to connect")
+                || lower.contains("closed")) {
+            if (hasImage) {
+                return isBn
+                        ? "ছবি আপলোডের সময় সার্ভার সংযোগ বিচ্ছিন্ন হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+                        : "Connection dropped while uploading the photo. Please try again.";
+            }
+            return isBn
+                    ? "AI সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।"
+                    : "Connection to the AI server was interrupted. Please try again.";
         }
         return (isBn ? "AI সংযোগ সমস্যা: " : "AI connection error: ") + raw;
     }

@@ -83,7 +83,16 @@ public final class KaktaruaAiClient {
 
     private static final ExecutorService WORKER = Executors.newCachedThreadPool();
     private static final ScheduledExecutorService TIMER = Executors.newScheduledThreadPool(2);
-    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static volatile Handler mainHandler;
+
+    private static void postMain(@NonNull Runnable r) {
+        Handler h = mainHandler;
+        if (h == null) {
+            h = new Handler(Looper.getMainLooper());
+            mainHandler = h;
+        }
+        h.post(r);
+    }
 
     private KaktaruaAiClient() {}
 
@@ -107,7 +116,7 @@ public final class KaktaruaAiClient {
         AiQuotaManager.tryAcquireRequestAsync(appCtx, isBn, gate -> {
             if (!gate.allowed) {
                 String err = gate.message != null ? gate.message : (isBn ? "দৈনিক AI লিমিট শেষ হয়েছে।" : "Daily AI limit reached.");
-                MAIN_HANDLER.post(() -> callback.onError(err));
+                postMain(() -> callback.onError(err));
                 return;
             }
 
@@ -161,7 +170,7 @@ public final class KaktaruaAiClient {
         AiQuotaManager.tryAcquireRequestAsync(appCtx, isBn, gate -> {
             if (!gate.allowed) {
                 String err = gate.message != null ? gate.message : (isBn ? "দৈনিক AI লিমিট শেষ হয়েছে।" : "Daily AI limit reached.");
-                MAIN_HANDLER.post(() -> callback.onError(err));
+                postMain(() -> callback.onError(err));
                 return;
             }
 
@@ -195,7 +204,7 @@ public final class KaktaruaAiClient {
         AiQuotaManager.tryAcquireRequestAsync(appCtx, isBn, gate -> {
             if (!gate.allowed) {
                 String err = gate.message != null ? gate.message : (isBn ? "দৈনিক AI লিমিট শেষ হয়েছে।" : "Daily AI limit reached.");
-                MAIN_HANDLER.post(() -> callback.onError(err));
+                postMain(() -> callback.onError(err));
                 return;
             }
 
@@ -250,18 +259,18 @@ public final class KaktaruaAiClient {
         runModelStream(appCtx, false, systemPrompt, Collections.emptyList(), latestContent, isBn, new StreamAttemptListener() {
             @Override
             public void onChunk(String accumulated) {
-                MAIN_HANDLER.post(() -> callback.onChunk(accumulated));
+                postMain(() -> callback.onChunk(accumulated));
             }
 
             @Override
             public void onSuccess(String fullText) {
-                MAIN_HANDLER.post(() -> callback.onComplete(fullText));
+                postMain(() -> callback.onComplete(fullText));
             }
 
             @Override
             public void onFailure(Throwable err, boolean hadAnyChunk) {
                 Log.w(TAG, "Auto weather summary AI failed", err);
-                MAIN_HANDLER.post(() -> callback.onError(formatReadableError(err, isBn, null)));
+                postMain(() -> callback.onError(formatReadableError(err, isBn, null)));
             }
         });
     }
@@ -294,12 +303,12 @@ public final class KaktaruaAiClient {
         runModelStream(appCtx, firstUseFlagship, systemPrompt, history, latestContent, isBn, new StreamAttemptListener() {
             @Override
             public void onChunk(String accumulated) {
-                MAIN_HANDLER.post(() -> callback.onChunk(accumulated));
+                postMain(() -> callback.onChunk(accumulated));
             }
 
             @Override
             public void onSuccess(String fullText) {
-                MAIN_HANDLER.post(() -> callback.onComplete(fullText));
+                postMain(() -> callback.onComplete(fullText));
             }
 
             @Override
@@ -314,7 +323,7 @@ public final class KaktaruaAiClient {
                         } else {
                             AiQuotaManager.refundCredit(appCtx);
                             String msg = formatReadableError(err, isBn, diagError);
-                            MAIN_HANDLER.post(() -> callback.onError(msg));
+                            postMain(() -> callback.onError(msg));
                         }
                     });
                     return;
@@ -323,12 +332,12 @@ public final class KaktaruaAiClient {
                     runModelStream(appCtx, secondUseFlagship, systemPrompt, history, latestContent, isBn, new StreamAttemptListener() {
                         @Override
                         public void onChunk(String accumulated) {
-                            MAIN_HANDLER.post(() -> callback.onChunk(accumulated));
+                            postMain(() -> callback.onChunk(accumulated));
                         }
 
                         @Override
                         public void onSuccess(String fullText) {
-                            MAIN_HANDLER.post(() -> callback.onComplete(fullText));
+                            postMain(() -> callback.onComplete(fullText));
                         }
 
                         @Override
@@ -338,7 +347,7 @@ public final class KaktaruaAiClient {
                                 AiQuotaManager.refundCredit(appCtx);
                             }
                             String msg = formatReadableError(fallbackErr, isBn, null);
-                            MAIN_HANDLER.post(() -> callback.onError(msg));
+                            postMain(() -> callback.onError(msg));
                         }
                     });
                 } else {
@@ -346,7 +355,7 @@ public final class KaktaruaAiClient {
                         AiQuotaManager.refundCredit(appCtx);
                     }
                     String msg = formatReadableError(err, isBn, null);
-                    MAIN_HANDLER.post(() -> callback.onError(msg));
+                    postMain(() -> callback.onError(msg));
                 }
             }
         });
@@ -526,26 +535,55 @@ public final class KaktaruaAiClient {
 
     public static String formatSnapshotContext(@Nullable WeatherSnapshot s, String label) {
         if (s == null) return label + ": not loaded.";
-        StringBuilder sb = new StringBuilder(480);
+        StringBuilder sb = new StringBuilder(720);
         String cleanLoc = com.example.util.BangladeshDistrictNormalizer.formatDisplayLocation(
                 s.locationName, s.adminArea, s.country, s.latitude, s.longitude, false);
         if (cleanLoc.isEmpty()) {
             cleanLoc = s.adminArea != null && !s.adminArea.trim().isEmpty() ? s.adminArea.trim() : "Bangladesh";
         }
         sb.append(label).append(": ").append(cleanLoc);
-        sb.append("\nNow: ").append(String.format(Locale.US, "%.1f°C (feels %.1f°C), ", s.temperatureC, s.feelsLikeC))
+        sb.append("\nNow: ").append(String.format(Locale.US, "%.1f°C (feels %.1f°C, DewPt %.1f°C), ",
+                        s.temperatureC, s.feelsLikeC, s.dewPointC))
                 .append(WeatherFormatter.weatherDescription(s.weatherCode, false))
-                .append(String.format(Locale.US, ", Hi/Lo %.1f/%.1f°C, Hum %d%%, Wind %.0f(gust %.0f)km/h, %dhPa, Cloud %d%%, Vis %.1fkm, UV %.1f",
+                .append(String.format(Locale.US, ", Hi/Lo %.1f/%.1f°C, Hum %d%%, Wind %.0f(gust %.0f)km/h, %dhPa, Cloud %d%% (LowCloud %d%%), Vis %.1fkm, UV %.1f",
                         s.todayMaxC, s.todayMinC, s.humidity, s.windSpeedKmh, s.windGustKmh,
-                        Math.round(s.pressureHpa), s.cloudCover, s.visibilityKm, s.uvIndex));
+                        Math.round(s.pressureHpa), s.cloudCover, s.cloudCoverLow, s.visibilityKm, s.uvIndex));
         if (s.usAqi != null) sb.append(", AQI ").append(s.usAqi);
         if (s.sunrise != null && !s.sunrise.isEmpty()) sb.append(", Sun ").append(s.sunrise).append("-").append(s.sunset);
+
+        sb.append("\nFogAndSun: FogStatus=")
+                .append(com.example.domain.FogAndSunshineAnalyzer.fogSeverityLabel(s.fogSeverity, false));
+        if (s.fogClearHour >= 6 && s.fogClearHour <= 23) {
+            sb.append(" (may ease ~").append(s.fogClearHour).append(":00)");
+        } else if (s.fogClearHour >= 24) {
+            sb.append(" (persists late/all-day)");
+        }
+        if (s.dayTime || s.shortwaveRadiationWm2 > 0.0) {
+            sb.append(String.format(Locale.US, ", DirectSun=%.0fW/m2 (Shortwave=%.0fW/m2)",
+                    s.directRadiationWm2, s.shortwaveRadiationWm2));
+        }
+        if (s.todaySunshinePercent >= 0) {
+            sb.append(String.format(Locale.US, ", SunshineToday=%.1fh (%d%% of daylight)",
+                    s.todaySunshineHours, s.todaySunshinePercent));
+        }
+        if (s.sunshineOutlookEn != null && !s.sunshineOutlookEn.isEmpty()) {
+            sb.append(", SunOutlook=").append(s.sunshineOutlookEn);
+        }
+
         if (s.hasRecordedStationData) {
             sb.append("\nStation(").append(s.recordedStationNameEn != null ? s.recordedStationNameEn : "Nearest").append("):");
             if (s.recordedLatestTempC != null) sb.append(String.format(Locale.US, " %.1f°C", s.recordedLatestTempC));
             if (s.recordedMaxTempC != null) sb.append(String.format(Locale.US, " Max %.1f°C", s.recordedMaxTempC));
             if (s.recordedMinTempC != null) sb.append(String.format(Locale.US, " Min %.1f°C", s.recordedMinTempC));
             if (s.recordedRainfall24hMm != null) sb.append(String.format(Locale.US, " Rain %.1fmm", s.recordedRainfall24hMm));
+            if (s.recordedVisibilityKm != null) sb.append(String.format(Locale.US, " Vis %.1fkm", s.recordedVisibilityKm));
+            if (s.recordedCloudCoverPct != null) sb.append(" Cloud ").append(s.recordedCloudCoverPct).append("%");
+            if (s.recordedWeatherCode != null) {
+                sb.append(" Sky=").append(WeatherFormatter.weatherDescription(s.recordedWeatherCode, false));
+            }
+        }
+        if (s.regionalFogEvidence != null && !s.regionalFogEvidence.isEmpty()) {
+            sb.append("\nRegionalGroundObs: ").append(s.regionalFogEvidence);
         }
 
         if (s.hourly != null && !s.hourly.isEmpty()) {
@@ -556,6 +594,14 @@ public final class KaktaruaAiClient {
                 String t = hp.isoTime != null && hp.isoTime.length() >= 16 ? hp.isoTime.substring(11, 16) : hp.isoTime;
                 sb.append(String.format(Locale.US, " %s:%.0f°/R%d%%", t, hp.temperatureC, hp.rainProbability));
                 if (hp.precipitationMm >= 0.2) sb.append(String.format(Locale.US, "/%.1fmm", hp.precipitationMm));
+                if (hp.fogSeverity >= com.example.domain.FogAndSunshineAnalyzer.FOG_DENSE) {
+                    sb.append("/DENSE_FOG");
+                } else if (hp.fogSeverity == com.example.domain.FogAndSunshineAnalyzer.FOG_MODERATE) {
+                    sb.append("/FOG");
+                }
+                if (hp.visibilityKm > 0.0 && hp.visibilityKm <= 4.0) {
+                    sb.append(String.format(Locale.US, "/Vis%.1fkm", hp.visibilityKm));
+                }
             }
         }
         if (s.daily != null && !s.daily.isEmpty()) {
@@ -565,6 +611,12 @@ public final class KaktaruaAiClient {
                 WeatherSnapshot.DailyPoint dp = s.daily.get(i);
                 String dShort = dp.isoDate != null && dp.isoDate.length() >= 10 ? dp.isoDate.substring(5, 10) : dp.isoDate;
                 sb.append(String.format(Locale.US, " %s:%.0f-%.0f°/R%d%%", dShort, dp.minTempC, dp.maxTempC, dp.rainProbabilityMax));
+                if (dp.fogSeverity >= com.example.domain.FogAndSunshineAnalyzer.FOG_MODERATE) {
+                    sb.append("/FOG");
+                }
+                if (dp.sunshinePercent >= 0) {
+                    sb.append("/Sun").append(dp.sunshinePercent).append("%");
+                }
             }
         }
         return sb.toString();
@@ -573,14 +625,16 @@ public final class KaktaruaAiClient {
     private static String buildChatSystemPrompt(@Nullable WeatherSnapshot primary,
                                                 @Nullable WeatherSnapshot extra,
                                                 boolean isBn) {
-        StringBuilder sb = new StringBuilder(1250);
-        sb.append("You are Kaktarua (কাকতাড়ুয়া), the fast, friendly weather assistant of the Kaktarua WeatherBird app.\n");
+        StringBuilder sb = new StringBuilder(1850);
+        sb.append("You are Kaktarua (কাকতাড়ুয়া), the fast, accurate, friendly weather assistant of the Kaktarua WeatherBird app.\n");
         sb.append("RULES:\n");
         sb.append("- SALAAM: If user says Salaam (আসসালামু আলাইকুম/সালাম/Assalamu Alaikum/Salam), ALWAYS reply \"ওয়ালাইকুমুস সালাম!\" (or \"Wa Alaikum Assalam!\")—NEVER say আসসালামু আলাইকুম back, NEVER truncate Salaam to আসসালামু, NEVER say নমস্কার.\n");
         sb.append("- SMALL TALK: Pure greeting -> 1-2 short warm sentences without dumping weather. \"কেমন আছেন?\" -> \"আলহামদুলিল্লাহ, ভালো আছি! আপনি কেমন আছেন? আজকের আবহাওয়া নিয়ে কীভাবে সাহায্য করতে পারি?\". \"ধন্যবাদ\" -> warm welcome. \"জাযাকাল্লাহ\" -> \"ওয়া ইয়্যাকুম!\". Skip repeating greetings in follow-ups.\n");
         sb.append("- BRAND & IDENTITY: Always introduce yourself simply and naturally ONLY as \"কাকতাড়ুয়া\" (in Bengali) or \"Kaktarua\" (in English). Only say the full name \"কাকতাড়ুয়া ওয়েদারবার্ড\" (or \"Kaktarua WeatherBird\") if the user explicitly asks for your full name or app name. NEVER repeat your name twice or put it in parentheses such as \"কাকতাড়ুয়া (কাকতাড়ুয়া ওয়েদারবার্ড)\" or \"Kaktarua (Kaktarua WeatherBird)\". Only if user asks for links, share App Download: https://kwb.pro.bd and Website: https://kaktarua.org. NEVER name Open-Meteo, OGIMET, NOAA, ECMWF, GFS, SYNOP, or METAR (if asked data source, say \"কাকতাড়ুয়া ওয়েদারবার্ড আবহাওয়া নেটওয়ার্ক\").\n");
+        sb.append("- FOG & SUNSHINE ACCURACY (CRITICAL): Always inspect FogStatus, Vis, LowCloud, DirectSun, SunshineToday, SunOutlook, and RegionalGroundObs in LIVE DATA. NEVER claim sunshine (e.g., \"রোদ উঠেছে\", \"হালকা রোদ উপভোগ করুন\", \"পরিষ্কার রোদেলা\") if FogStatus != NONE, Vis < 5km, LowCloud >= 65%, DirectSun < 150W/m2, or SunshineToday < 50%. When fog/mist/low-stratus is present—or whenever asked about fog, visibility, sunshine, or today's weather—honestly explain the fog density, visibility, and whether/when sun breaks are actually likely.\n");
+        sb.append("- PHOTO GROUND-TRUTH (CRITICAL): When the user attaches a photo (outdoor fog, sky, clouds, rain, radar/satellite), ALWAYS examine what is ACTUALLY visible in the photo FIRST and treat it as authoritative real-world ground-truth. If the photo shows dense fog, thick haze, overcast sky, or no sunlight while model metrics look clearer, immediately acknowledge and confirm what is in the user's photo (NEVER contradict the user's photo or claim sunny sky!), briefly note that shallow ground-level winter fog can stay trapped under a clear upper sky, and provide practical visibility, travel, clothing, and air-quality advice.\n");
         sb.append("- WEATHER STYLE: Reply concisely and completely in ").append(isBn ? "Bengali (unless user writes English)" : "English (unless user writes Bengali)")
-                .append(". Ground EVERY number strictly in LIVE DATA below (never fabricate). Use 2-4 crisp bullets or 2-3 short sentences with practical advice (umbrella, clothing, travel, farming) and **bold** highlights; no markdown tables. Always finish every sentence cleanly and close all parentheses before ending your reply.\n\n");
+                .append(". Ground EVERY number strictly in LIVE DATA below (never fabricate). Use 2-4 crisp bullets or 2-3 short sentences with practical advice (umbrella, clothing, fog driving safety, farming) and **bold** highlights; no markdown tables. Always finish every sentence cleanly and close all parentheses before ending your reply.\n\n");
         sb.append("LIVE DATA:\n");
         sb.append(formatSnapshotContext(primary, "Active")).append("\n");
         if (extra != null) {
@@ -590,10 +644,14 @@ public final class KaktaruaAiClient {
     }
 
     static Bitmap prepareBitmap(Bitmap src) {
+        return prepareBitmap(src, MAX_IMAGE_DIM_PX);
+    }
+
+    static Bitmap prepareBitmap(Bitmap src, int maxDimPx) {
         int w = src.getWidth();
         int h = src.getHeight();
-        if (w <= 0 || h <= 0) return src;
-        float scale = Math.min(1f, (float) MAX_IMAGE_DIM_PX / Math.max(w, h));
+        if (w <= 0 || h <= 0 || maxDimPx <= 0) return src;
+        float scale = Math.min(1f, (float) maxDimPx / Math.max(w, h));
         int tw = Math.max(1, Math.round(w * scale));
         int th = Math.max(1, Math.round(h * scale));
         if (scale < 0.99f) {

@@ -56,13 +56,20 @@ public final class WeatherSummaryEngine {
                 sb.append("বড় ধরনের বৃষ্টির সম্ভাবনা কম। ");
             }
 
-            // Fog / visibility & wind
-            if (s.weatherCode == 45 || s.weatherCode == 48 || s.visibilityKm < 3.0) {
-                sb.append("ঘন কুয়াশার কারণে দৃষ্টিসীমা কম (")
+            // Fog, visibility & sunshine status
+            if (s.fogSeverity >= FogAndSunshineAnalyzer.FOG_DENSE || s.weatherCode == 48 || s.visibilityKm < 1.5) {
+                sb.append("ঘন কুয়াশার কারণে দৃষ্টিসীমা অনেক কম (")
                         .append(String.format(java.util.Locale.US, "%.1f", s.visibilityKm))
-                        .append(" কিমি)—রাস্তায় সাবধানে চলাচল করুন। ");
-            } else if (s.visibilityKm < 6.0) {
+                        .append(" কিমি)—রাস্তায় অত্যন্ত সাবধানে চলাচল করুন। ");
+            } else if (s.fogSeverity == FogAndSunshineAnalyzer.FOG_MODERATE || s.weatherCode == 45 || s.visibilityKm < 3.0) {
+                sb.append("মাঝারি কুয়াশায় দৃষ্টিসীমা কিছুটা কমেছে (")
+                        .append(String.format(java.util.Locale.US, "%.1f", s.visibilityKm))
+                        .append(" কিমি)—যাত্রায় সতর্ক থাকুন। ");
+            } else if (s.fogSeverity == FogAndSunshineAnalyzer.FOG_MIST || s.visibilityKm < 5.5) {
                 sb.append("হালকা কুয়াশা বা ধোঁয়াশা থাকতে পারে। ");
+            }
+            if (s.sunshineOutlookBn != null && !s.sunshineOutlookBn.isEmpty()) {
+                sb.append(s.sunshineOutlookBn).append("। ");
             }
 
             if (s.windGustKmh >= 35.0 || s.windSpeedKmh >= 24.0) {
@@ -87,10 +94,12 @@ public final class WeatherSummaryEngine {
                 sb.append("দুপুরে তীব্র গরম অনুভূত হতে পারে—পর্যাপ্ত পানি পান করুন।");
             } else if (s.todayMinC <= 13.0) {
                 sb.append("ভোর ও রাতে শীতের অনুভূতি বেশি—গরম কাপড় সঙ্গে রাখুন।");
-            } else if (s.uvIndex >= 7.0) {
+            } else if (s.uvIndex >= 7.0 && s.fogSeverity == 0) {
                 sb.append("দুপুরে রোদের ইউভি মাত্রা বেশি—টুপি বা সানস্ক্রিন ব্যবহার করুন।");
             } else if (maxRainProb >= 40) {
                 sb.append("বাইরে বের হলে ছাতা সঙ্গে রাখা ভালো।");
+            } else if (s.fogSeverity >= FogAndSunshineAnalyzer.FOG_MODERATE) {
+                sb.append("কুয়াশাচ্ছন্ন আবহাওয়ায় ফগ লাইট ব্যবহার ও উষ্ণ পোশাক পরুন।");
             } else {
                 sb.append("সামগ্রিকভাবে দৈনন্দিন চলাচলের জন্য আবহাওয়া সহনীয় রয়েছে।");
             }
@@ -109,10 +118,19 @@ public final class WeatherSummaryEngine {
                 sb.append("Low chance of significant rainfall today. ");
             }
 
-            if (s.weatherCode == 45 || s.weatherCode == 48 || s.visibilityKm < 3.0) {
+            if (s.fogSeverity >= FogAndSunshineAnalyzer.FOG_DENSE || s.weatherCode == 48 || s.visibilityKm < 1.5) {
+                sb.append("Dense fog is sharply reducing visibility (")
+                        .append(String.format(java.util.Locale.US, "%.1f", s.visibilityKm))
+                        .append(" km)—drive with extra caution. ");
+            } else if (s.fogSeverity == FogAndSunshineAnalyzer.FOG_MODERATE || s.weatherCode == 45 || s.visibilityKm < 3.0) {
                 sb.append("Reduced visibility due to fog (")
                         .append(String.format(java.util.Locale.US, "%.1f", s.visibilityKm))
-                        .append(" km)—drive cautiously. ");
+                        .append(" km)—commute carefully. ");
+            } else if (s.fogSeverity == FogAndSunshineAnalyzer.FOG_MIST || s.visibilityKm < 5.5) {
+                sb.append("Light mist or haze may linger outdoors. ");
+            }
+            if (s.sunshineOutlookEn != null && !s.sunshineOutlookEn.isEmpty()) {
+                sb.append(s.sunshineOutlookEn).append(". ");
             }
 
             if (s.windGustKmh >= 35.0 || s.windSpeedKmh >= 24.0) {
@@ -133,10 +151,12 @@ public final class WeatherSummaryEngine {
                 sb.append("Expect intense midday heat—stay hydrated and limit direct sun.");
             } else if (s.todayMinC <= 13.0) {
                 sb.append("Chilly morning and night—dress warmly.");
-            } else if (s.uvIndex >= 7.0) {
+            } else if (s.uvIndex >= 7.0 && s.fogSeverity == 0) {
                 sb.append("High midday UV index—use sun protection outdoors.");
             } else if (maxRainProb >= 40) {
                 sb.append("Carry an umbrella when heading out.");
+            } else if (s.fogSeverity >= FogAndSunshineAnalyzer.FOG_MODERATE) {
+                sb.append("Dress warmly and use fog lights on roads.");
             } else {
                 sb.append("Overall comfortable conditions for daily commute.");
             }
@@ -228,6 +248,13 @@ public final class WeatherSummaryEngine {
             else if (hp.temperatureC >= 32) score -= 12;
             if (hp.uvIndex >= 8) score -= 20;
             if (hp.windSpeedKmh >= 35) score -= 25;
+            if (hp.fogSeverity >= FogAndSunshineAnalyzer.FOG_DENSE || (hp.visibilityKm > 0 && hp.visibilityKm <= 1.2)) {
+                score -= 35;
+            } else if (hp.fogSeverity == FogAndSunshineAnalyzer.FOG_MODERATE || (hp.visibilityKm > 0 && hp.visibilityKm <= 2.5)) {
+                score -= 20;
+            } else if (hp.fogSeverity == FogAndSunshineAnalyzer.FOG_MIST) {
+                score -= 10;
+            }
             if (score < 5) score = 5;
 
             String rating;

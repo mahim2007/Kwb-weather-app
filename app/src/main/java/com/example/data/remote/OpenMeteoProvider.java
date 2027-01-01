@@ -31,15 +31,18 @@ public class OpenMeteoProvider implements WeatherProvider {
     public static final String RAINVIEWER_BASE_URL = "https://api.rainviewer.com/";
 
     private static final String CURRENT_PARAMS =
-            "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation," +
-            "weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
+            "temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,is_day,precipitation," +
+            "weather_code,cloud_cover,cloud_cover_low,shortwave_radiation,direct_radiation," +
+            "pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
 
     private static final String HOURLY_PARAMS =
             "temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability," +
-            "precipitation,weather_code,visibility,wind_speed_10m,wind_direction_10m,uv_index,cloud_cover";
+            "precipitation,weather_code,visibility,wind_speed_10m,wind_direction_10m,uv_index," +
+            "cloud_cover,cloud_cover_low,shortwave_radiation,direct_radiation,sunshine_duration";
 
     private static final String DAILY_PARAMS =
-            "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max," +
+            "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset," +
+            "daylight_duration,sunshine_duration,uv_index_max," +
             "precipitation_sum,precipitation_probability_max,wind_speed_10m_max";
 
     private static final String AQI_PARAMS = "us_aqi,european_aqi,pm2_5,pm10,ozone,nitrogen_dioxide";
@@ -178,9 +181,12 @@ public class OpenMeteoProvider implements WeatherProvider {
         s.windGustKmh = c.windGusts10m;
         s.pressureHpa = c.pressureMsl;
         s.cloudCover = c.cloudCover;
+        s.cloudCoverLow = c.cloudCoverLow != null ? c.cloudCoverLow : 0;
+        s.shortwaveRadiationWm2 = c.shortwaveRadiation != null ? c.shortwaveRadiation : 0.0;
+        s.directRadiationWm2 = c.directRadiation != null ? c.directRadiation : 0.0;
         s.precipitationMm = c.precipitation;
 
-        // Current hourly index match for visibility, dew point, UV index
+        // Current hourly index match for visibility, dew point, low cloud, radiation, UV index
         int currentHourIdx = 0;
         if (body.hourly != null && body.hourly.time != null && c.time != null) {
             String prefix = c.time.length() >= 13 ? c.time.substring(0, 13) : c.time;
@@ -191,14 +197,26 @@ public class OpenMeteoProvider implements WeatherProvider {
                 }
             }
             s.visibilityKm = safeDouble(body.hourly.visibility, currentHourIdx, 10000.0) / 1000.0;
-            s.dewPointC = safeDouble(body.hourly.dewPoint2m, currentHourIdx, s.temperatureC - 4.0);
+            s.dewPointC = c.dewPoint2m != null
+                    ? c.dewPoint2m
+                    : safeDouble(body.hourly.dewPoint2m, currentHourIdx, s.temperatureC - 4.0);
             s.uvIndex = safeDouble(body.hourly.uvIndex, currentHourIdx, 0.0);
+            if (c.cloudCoverLow == null) {
+                s.cloudCoverLow = safeInt(body.hourly.cloudCoverLow, currentHourIdx, 0);
+            }
+            if (c.shortwaveRadiation == null) {
+                s.shortwaveRadiationWm2 = safeDouble(body.hourly.shortwaveRadiation, currentHourIdx, 0.0);
+            }
+            if (c.directRadiation == null) {
+                s.directRadiationWm2 = safeDouble(body.hourly.directRadiation, currentHourIdx, 0.0);
+            }
 
             int maxHours = Math.min(body.hourly.time.size(), currentHourIdx + 48);
             for (int i = currentHourIdx; i < maxHours; i++) {
                 WeatherSnapshot.HourlyPoint hp = new WeatherSnapshot.HourlyPoint();
                 hp.isoTime = body.hourly.time.get(i);
                 hp.temperatureC = safeDouble(body.hourly.temperature2m, i, s.temperatureC);
+                hp.dewPointC = safeDouble(body.hourly.dewPoint2m, i, hp.temperatureC - 4.0);
                 hp.rainProbability = safeInt(body.hourly.precipitationProbability, i, 0);
                 hp.precipitationMm = safeDouble(body.hourly.precipitation, i, 0.0);
                 hp.windSpeedKmh = safeDouble(body.hourly.windSpeed10m, i, 0.0);
@@ -206,6 +224,10 @@ public class OpenMeteoProvider implements WeatherProvider {
                 hp.humidity = safeInt(body.hourly.relativeHumidity2m, i, s.humidity);
                 hp.uvIndex = safeDouble(body.hourly.uvIndex, i, 0.0);
                 hp.cloudCover = safeInt(body.hourly.cloudCover, i, 0);
+                hp.cloudCoverLow = safeInt(body.hourly.cloudCoverLow, i, 0);
+                hp.shortwaveRadiationWm2 = safeDouble(body.hourly.shortwaveRadiation, i, 0.0);
+                hp.directRadiationWm2 = safeDouble(body.hourly.directRadiation, i, 0.0);
+                hp.sunshineMinutes = safeDouble(body.hourly.sunshineDuration, i, 0.0) / 60.0;
                 hp.weatherCode = safeInt(body.hourly.weatherCode, i, 0);
                 hp.visibilityKm = safeDouble(body.hourly.visibility, i, 10000.0) / 1000.0;
                 s.hourly.add(hp);
@@ -217,6 +239,14 @@ public class OpenMeteoProvider implements WeatherProvider {
             s.todayMinC = safeDouble(body.daily.temperature2mMin, 0, s.temperatureC - 3);
             s.sunrise = safeString(body.daily.sunrise, 0, "--:--");
             s.sunset = safeString(body.daily.sunset, 0, "--:--");
+            double daylightSec0 = safeDouble(body.daily.daylightDuration, 0, 38520.0);
+            double sunshineSec0 = safeDouble(body.daily.sunshineDuration, 0, -1.0);
+            s.todayDaylightHours = Math.round((daylightSec0 / 3600.0) * 10.0) / 10.0;
+            if (sunshineSec0 >= 0.0) {
+                s.todaySunshineHours = Math.round((sunshineSec0 / 3600.0) * 10.0) / 10.0;
+                s.todaySunshinePercent = (int) Math.round((sunshineSec0 / Math.max(1.0, daylightSec0)) * 100.0);
+                s.todaySunshinePercent = Math.max(0, Math.min(100, s.todaySunshinePercent));
+            }
 
             for (int i = 0; i < body.daily.time.size(); i++) {
                 WeatherSnapshot.DailyPoint dp = new WeatherSnapshot.DailyPoint();
@@ -229,6 +259,13 @@ public class OpenMeteoProvider implements WeatherProvider {
                 dp.windSpeedMaxKmh = safeDouble(body.daily.windSpeed10mMax, i, 0.0);
                 dp.uvIndexMax = safeDouble(body.daily.uvIndexMax, i, 0.0);
                 dp.avgHumidity = computeDailyAvgHumidity(body.hourly, dp.isoDate, s.humidity);
+                double dDaySec = safeDouble(body.daily.daylightDuration, i, 38520.0);
+                double dSunSec = safeDouble(body.daily.sunshineDuration, i, -1.0);
+                if (dSunSec >= 0.0) {
+                    dp.sunshineHours = Math.round((dSunSec / 3600.0) * 10.0) / 10.0;
+                    dp.sunshinePercent = Math.max(0, Math.min(100,
+                            (int) Math.round((dSunSec / Math.max(1.0, dDaySec)) * 100.0)));
+                }
                 dp.sunrise = safeString(body.daily.sunrise, i, "--:--");
                 dp.sunset = safeString(body.daily.sunset, i, "--:--");
                 dp.extendedUncertain = i >= 7;
@@ -250,6 +287,9 @@ public class OpenMeteoProvider implements WeatherProvider {
             s.ozone = aqiResp.current.ozone;
             s.no2 = aqiResp.current.nitrogenDioxide;
         }
+
+        // Physical boundary-layer fog, visibility & sunshine analysis (before station fusion)
+        com.example.domain.FogAndSunshineAnalyzer.analyzeAndRefine(s, null);
         return s;
     }
 

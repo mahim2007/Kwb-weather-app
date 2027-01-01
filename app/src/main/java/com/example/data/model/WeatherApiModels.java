@@ -24,11 +24,15 @@ public final class WeatherApiModels {
         @SerializedName("time") public String time;
         @SerializedName("temperature_2m") public double temperature2m;
         @SerializedName("relative_humidity_2m") public int relativeHumidity2m;
+        @SerializedName("dew_point_2m") public Double dewPoint2m;
         @SerializedName("apparent_temperature") public double apparentTemperature;
         @SerializedName("is_day") public int isDay;
         @SerializedName("precipitation") public double precipitation;
         @SerializedName("weather_code") public int weatherCode;
         @SerializedName("cloud_cover") public int cloudCover;
+        @SerializedName("cloud_cover_low") public Integer cloudCoverLow;
+        @SerializedName("shortwave_radiation") public Double shortwaveRadiation;
+        @SerializedName("direct_radiation") public Double directRadiation;
         @SerializedName("pressure_msl") public double pressureMsl;
         @SerializedName("wind_speed_10m") public double windSpeed10m;
         @SerializedName("wind_direction_10m") public int windDirection10m;
@@ -48,6 +52,10 @@ public final class WeatherApiModels {
         @SerializedName("wind_direction_10m") public List<Integer> windDirection10m;
         @SerializedName("uv_index") public List<Double> uvIndex;
         @SerializedName("cloud_cover") public List<Integer> cloudCover;
+        @SerializedName("cloud_cover_low") public List<Integer> cloudCoverLow;
+        @SerializedName("shortwave_radiation") public List<Double> shortwaveRadiation;
+        @SerializedName("direct_radiation") public List<Double> directRadiation;
+        @SerializedName("sunshine_duration") public List<Double> sunshineDuration;
     }
 
     public static class DailyData {
@@ -57,6 +65,8 @@ public final class WeatherApiModels {
         @SerializedName("temperature_2m_min") public List<Double> temperature2mMin;
         @SerializedName("sunrise") public List<String> sunrise;
         @SerializedName("sunset") public List<String> sunset;
+        @SerializedName("daylight_duration") public List<Double> daylightDuration;
+        @SerializedName("sunshine_duration") public List<Double> sunshineDuration;
         @SerializedName("uv_index_max") public List<Double> uvIndexMax;
         @SerializedName("precipitation_sum") public List<Double> precipitationSum;
         @SerializedName("precipitation_probability_max") public List<Integer> precipitationProbabilityMax;

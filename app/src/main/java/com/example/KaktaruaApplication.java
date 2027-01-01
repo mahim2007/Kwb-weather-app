@@ -78,6 +78,12 @@ public class KaktaruaApplication extends Application {
 
                 com.example.widget.KaktaruaWeatherWidgetProvider.ensureRealtimeSyncScheduled(this);
             } catch (Throwable ignored) {}
+
+            // Silently pre-warm AI edge socket & 95-station fog/visibility network off the main thread
+            try {
+                com.example.data.ai.CloudflareProxyAiClient.warmUpAsync();
+                com.example.data.remote.SynopObservationClient.fetchLatestBlocking(false);
+            } catch (Throwable ignored) {}
         });
     }
 }

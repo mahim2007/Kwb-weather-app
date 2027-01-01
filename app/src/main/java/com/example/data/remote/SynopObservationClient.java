@@ -126,6 +126,48 @@ public final class SynopObservationClient {
         }
     }
 
+    /**
+     * Spatial regional fog & sky-obscuration summary aggregated from all fresh nearby
+     * synoptic and airport METAR stations within a given radius (~85-95 km).
+     */
+    public static final class RegionalFogObservation {
+        public final int stationsEvaluated;
+        public final int stationsReportingFog;
+        public final int stationsReportingMist;
+        public final boolean strongRegionalFog;
+        public final boolean denseRegionalFog;
+        public final boolean moderateMistDetected;
+        @Nullable public final Double effectiveVisibilityKm;
+        @Nullable public final Integer effectiveCloudCoverPct;
+        public final double nearestStationDistanceKm;
+        @Nullable public final Integer nearestStationCloudCoverPct;
+        @NonNull public final String summaryText;
+
+        public RegionalFogObservation(int stationsEvaluated,
+                                      int stationsReportingFog,
+                                      int stationsReportingMist,
+                                      boolean strongRegionalFog,
+                                      boolean denseRegionalFog,
+                                      boolean moderateMistDetected,
+                                      @Nullable Double effectiveVisibilityKm,
+                                      @Nullable Integer effectiveCloudCoverPct,
+                                      double nearestStationDistanceKm,
+                                      @Nullable Integer nearestStationCloudCoverPct,
+                                      @NonNull String summaryText) {
+            this.stationsEvaluated = stationsEvaluated;
+            this.stationsReportingFog = stationsReportingFog;
+            this.stationsReportingMist = stationsReportingMist;
+            this.strongRegionalFog = strongRegionalFog;
+            this.denseRegionalFog = denseRegionalFog;
+            this.moderateMistDetected = moderateMistDetected;
+            this.effectiveVisibilityKm = effectiveVisibilityKm;
+            this.effectiveCloudCoverPct = effectiveCloudCoverPct;
+            this.nearestStationDistanceKm = nearestStationDistanceKm;
+            this.nearestStationCloudCoverPct = nearestStationCloudCoverPct;
+            this.summaryText = summaryText;
+        }
+    }
+
     public static final class StationDataset {
         public final Map<String, StationObservation> byStationId;
         public final List<StationObservation> allObservations;
@@ -262,6 +304,132 @@ public final class SynopObservationClient {
 
             // 3. Border district spatial calibration fallback (may include nearby border stations)
             return findNearestInternal(lat, lon, maxFallbackKm, false);
+        }
+
+        /**
+         * Aggregates real-time ground-truth fog, visibility, and low-sky obscuration reports across
+         * all fresh nearby stations (SYNOP + airport METAR) around a coordinate.
+         * Radiation/advection fog decks over the Indo-Gangetic / Bangladesh plains span 60-200 km,
+         * so fusing surrounding stations catches widespread fog even for upazilas 35-85 km from
+         * the nearest synoptic/airport site.
+         */
+        @Nullable
+        public RegionalFogObservation assessRegionalFog(double lat, double lon,
+                                                        double radiusKm, long maxAgeMs) {
+            long now = System.currentTimeMillis();
+            int evaluated = 0;
+            int fogCount = 0;
+            int denseCount = 0;
+            int mistCount = 0;
+            double nearestDist = Double.MAX_VALUE;
+            Integer nearestCloud = null;
+            boolean nearestReportedFog = false;
+            boolean nearestReportedDense = false;
+
+            double visWeightSum = 0.0;
+            double visWeightedVal = 0.0;
+            double cloudWeightSum = 0.0;
+            double cloudWeightedVal = 0.0;
+            double minFogVis = Double.MAX_VALUE;
+            StringBuilder evidence = new StringBuilder();
+            int evidenceEntries = 0;
+
+            for (StationObservation obs : allObservations) {
+                if (obs.latestObsUtcMillis <= 0L) continue;
+                long age = now - obs.latestObsUtcMillis;
+                if (age < -15 * 60 * 1000L || age > maxAgeMs) continue;
+
+                double d = BangladeshStationRegistry.distanceKm(lat, lon, obs.station.lat, obs.station.lon);
+                if (d > radiusKm) continue;
+
+                boolean hasSkyOrVis = obs.visibilityKm != null || obs.weatherCode != null || obs.cloudCoverPct != null;
+                if (!hasSkyOrVis) continue;
+
+                evaluated++;
+                double weight = 1.0 / Math.max(8.0, d);
+                if (obs.station.isMetar) weight *= 1.35; // 30-60 min fresher airport reading
+
+                boolean isDense = (obs.weatherCode != null && obs.weatherCode == 48)
+                        || (obs.visibilityKm != null && obs.visibilityKm <= 1.0);
+                boolean isFog = isDense
+                        || (obs.weatherCode != null && obs.weatherCode == 45)
+                        || (obs.visibilityKm != null && obs.visibilityKm <= 2.2);
+                boolean isMist = !isFog && obs.visibilityKm != null && obs.visibilityKm <= 4.2;
+
+                if (d < nearestDist) {
+                    nearestDist = d;
+                    nearestCloud = obs.cloudCoverPct;
+                    nearestReportedFog = isFog;
+                    nearestReportedDense = isDense;
+                }
+
+                if (isFog) {
+                    fogCount++;
+                    if (isDense) denseCount++;
+                    if (obs.visibilityKm != null && obs.visibilityKm > 0.0 && obs.visibilityKm < minFogVis) {
+                        minFogVis = obs.visibilityKm;
+                    }
+                    if (evidenceEntries < 3) {
+                        if (evidenceEntries > 0) evidence.append("; ");
+                        String label = obs.station.inBangladesh ? obs.station.nameEn : "Regional station";
+                        evidence.append(label);
+                        if (obs.visibilityKm != null) {
+                            evidence.append(String.format(Locale.US, " vis %.1fkm", obs.visibilityKm));
+                        }
+                        evidence.append(isDense ? " dense fog" : " fog");
+                        evidenceEntries++;
+                    }
+                } else if (isMist) {
+                    mistCount++;
+                }
+
+                if (obs.visibilityKm != null && obs.visibilityKm > 0.0) {
+                    visWeightSum += weight;
+                    visWeightedVal += obs.visibilityKm * weight;
+                }
+                if (obs.cloudCoverPct != null) {
+                    cloudWeightSum += weight;
+                    cloudWeightedVal += obs.cloudCoverPct * weight;
+                }
+            }
+
+            if (evaluated == 0) return null;
+
+            Double effVis = visWeightSum > 0.0
+                    ? Math.round((visWeightedVal / visWeightSum) * 10.0) / 10.0
+                    : null;
+            if (minFogVis < Double.MAX_VALUE && (effVis == null || minFogVis < effVis)) {
+                // Blend minimum regional fog visibility with distance-weighted mean so one clear distant
+                // station does not erase active dense fog right over the user's area.
+                effVis = effVis != null
+                        ? Math.round(((minFogVis * 0.65) + (effVis * 0.35)) * 10.0) / 10.0
+                        : minFogVis;
+            }
+            Integer effCloud = cloudWeightSum > 0.0
+                    ? (int) Math.round(cloudWeightedVal / cloudWeightSum)
+                    : null;
+
+            boolean strongFog = (nearestReportedFog && nearestDist <= 65.0)
+                    || fogCount >= 2
+                    || (fogCount == 1 && evaluated == 1 && nearestDist <= 90.0);
+            boolean denseFog = (nearestReportedDense && nearestDist <= 65.0)
+                    || denseCount >= 2
+                    || (strongFog && effVis != null && effVis <= 1.1);
+            boolean modMist = !strongFog && ((mistCount >= 1 && nearestDist <= 60.0) || mistCount >= 2);
+
+            return new RegionalFogObservation(
+                    evaluated,
+                    fogCount,
+                    mistCount,
+                    strongFog,
+                    denseFog,
+                    modMist,
+                    effVis,
+                    effCloud,
+                    nearestDist,
+                    nearestCloud,
+                    evidence.toString()
+            );
         }
     }
 
@@ -783,7 +951,7 @@ public final class SynopObservationClient {
                     if (cloudPct != null) acc.cloudCoverPct = cloudPct;
 
                     String wxStr = optJsonString(obj, "wxString");
-                    Integer wmo = mapMetarWxToWmo(wxStr, cloudPct);
+                    Integer wmo = mapMetarWxToWmo(wxStr, cloudPct, visKm);
                     if (wmo != null) acc.weatherCode = wmo;
                 }
             }
@@ -809,15 +977,58 @@ public final class SynopObservationClient {
         return 0L;
     }
 
+    /**
+     * Parses METAR visibility from aviationweather.gov JSON into km.
+     * Supports integers ("6", "10+"), decimals ("0.5", "1.5"), fractions ("1/4", "1/2", "3/4"),
+     * mixed fractions ("1 1/2"), and meter values (>100).
+     */
+    @Nullable
+    public static Double parseMetarVisibilityValueKm(@Nullable String rawInput) {
+        if (rawInput == null) return null;
+        String raw = rawInput.trim().replace("+", "").replace("SM", "").trim();
+        if (raw.isEmpty()) return null;
+        try {
+            double value;
+            if (raw.contains("/")) {
+                String[] parts = raw.split("\\s+");
+                if (parts.length == 2 && parts[1].contains("/")) {
+                    double whole = Double.parseDouble(parts[0]);
+                    double frac = parseSimpleFraction(parts[1]);
+                    if (frac < 0.0) return null;
+                    value = whole + frac;
+                } else {
+                    value = parseSimpleFraction(raw);
+                    if (value < 0.0) return null;
+                }
+            } else {
+                value = Double.parseDouble(raw);
+            }
+            if (value < 0.0) return null;
+            if (value > 100.0) {
+                // Value reported in meters (e.g. 400m -> 0.4 km)
+                if (value > 50000.0) return null;
+                return Math.round((value / 1000.0) * 10.0) / 10.0;
+            }
+            return Math.round(value * 1.60934 * 10.0) / 10.0;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static double parseSimpleFraction(@NonNull String frac) {
+        String[] ab = frac.split("/");
+        if (ab.length != 2) return -1.0;
+        double num = Double.parseDouble(ab[0].trim());
+        double den = Double.parseDouble(ab[1].trim());
+        if (den <= 0.0) return -1.0;
+        return num / den;
+    }
+
     @Nullable
     private static Double parseMetarVisibilityKm(@NonNull JsonObject obj) {
         if (!obj.has("visib") || obj.get("visib").isJsonNull()) return null;
         try {
-            String raw = obj.get("visib").getAsString().trim().replace("+", "");
-            if (raw.isEmpty()) return null;
-            double miles = Double.parseDouble(raw);
-            if (miles < 0.0 || miles > 100.0) return null;
-            return Math.round(miles * 1.60934 * 10.0) / 10.0;
+            return parseMetarVisibilityValueKm(obj.get("visib").getAsString());
         } catch (Exception e) {
             return null;
         }
@@ -865,7 +1076,9 @@ public final class SynopObservationClient {
     }
 
     @Nullable
-    private static Integer mapMetarWxToWmo(@Nullable String wxString, @Nullable Integer cloudPct) {
+    private static Integer mapMetarWxToWmo(@Nullable String wxString,
+                                           @Nullable Integer cloudPct,
+                                           @Nullable Double visKm) {
         if (wxString != null && !wxString.trim().isEmpty()) {
             String wx = wxString.toUpperCase(Locale.US);
             if (wx.contains("TS")) return 95;
@@ -874,8 +1087,15 @@ public final class SynopObservationClient {
             if (wx.contains("SHRA")) return 80;
             if (wx.contains("RA")) return 63;
             if (wx.contains("DZ")) return 51;
-            if (wx.contains("FG") || wx.contains("BR")) return 45;
-            if (wx.contains("HZ") || wx.contains("FU")) return 2;
+            if (wx.contains("FG")) return (visKm != null && visKm <= 0.8) ? 48 : 45;
+            if (wx.contains("BR")) return (visKm != null && visKm <= 1.0) ? 48 : 45;
+            if (wx.contains("HZ") || wx.contains("FU")) {
+                if (visKm != null && visKm <= 2.5) return 45;
+                return 2;
+            }
+        }
+        if (visKm != null && visKm > 0.0 && visKm <= 1.2) {
+            return visKm <= 0.7 ? 48 : 45;
         }
         if (cloudPct != null) {
             if (cloudPct >= 85) return 3;
@@ -1059,7 +1279,8 @@ public final class SynopObservationClient {
         if (ww >= 62 && ww <= 63) return 63; // Moderate rain
         if (ww >= 60 && ww <= 61) return 61; // Light rain
         if (ww >= 50 && ww <= 59) return 51; // Drizzle
-        if ((ww >= 40 && ww <= 49) || ww == 10 || ww == 11 || ww == 12) return 45; // Fog / Mist
+        if (ww == 48 || ww == 49) return 48; // Dense fog
+        if ((ww >= 40 && ww <= 47) || ww == 10 || ww == 11 || ww == 12 || ww == 28) return 45; // Fog / Mist
         if (ww == 5) return 2; // Haze -> partly cloudy
         if (ww <= 3) return ww;
         return null;

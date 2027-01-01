@@ -67,8 +67,9 @@ public final class WeatherFormatter {
             case 3:
                 return isBn ? "ঘন মেঘলা" : "Overcast";
             case 45:
-            case 48:
                 return isBn ? "কুয়াশাচ্ছন্ন" : "Foggy";
+            case 48:
+                return isBn ? "ঘন কুয়াশা" : "Dense Fog";
             case 51:
             case 53:
             case 55:

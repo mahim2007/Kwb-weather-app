@@ -42,7 +42,7 @@ import java.util.Map;
 public final class AiWeatherSummaryManager {
 
     private static final String PREFS_NAME = "kaktarua_ai_summary_cache";
-    private static final String CACHE_VERSION_PREFIX = "v3_complete|";
+    private static final String CACHE_VERSION_PREFIX = "v4_fogsun|";
     private static final long SAME_FINGERPRINT_TTL_MS = 4L * 60L * 60L * 1000L; // 4 hours
     private static final long COOLDOWN_MS = 15L * 60L * 1000L; // 15 minutes
     private static final long SUMMARY_WATCHDOG_MS = 26_000L;
@@ -321,7 +321,10 @@ public final class AiWeatherSummaryManager {
         double effWind = Math.max(s.windSpeedKmh, s.windGustKmh * 0.75);
         int windBand = effWind >= 40 ? 3 : (effWind >= 25 ? 2 : (effWind >= 12 ? 1 : 0));
 
-        int visBand = s.visibilityKm < 2.0 ? 0 : (s.visibilityKm < 5.0 ? 1 : 2);
+        int visBand = s.visibilityKm < 1.5 ? 0 : (s.visibilityKm < 4.5 ? 1 : 2);
+        int fogBand = Math.max(0, Math.min(3, s.fogSeverity));
+        int sunBand = s.todaySunshinePercent < 0 ? -1
+                : (s.todaySunshinePercent < 30 ? 0 : (s.todaySunshinePercent < 65 ? 1 : 2));
 
         int aqiBand = -1;
         if (s.usAqi != null) {
@@ -339,8 +342,8 @@ public final class AiWeatherSummaryManager {
         else if (hour >= 16 && hour < 19) dayPart = "EVENING";
         else dayPart = "NIGHT";
 
-        String coreKey = cat + "|R" + rainBand + "|V" + visBand + "|A" + aqiBand;
-        String fullKey = CACHE_VERSION_PREFIX + (isBn ? "bn" : "en") + "|T" + tempBucket + "|F" + feelsBucket
+        String coreKey = cat + "|R" + rainBand + "|F" + fogBand + "|S" + sunBand + "|V" + visBand + "|A" + aqiBand;
+        String fullKey = CACHE_VERSION_PREFIX + (isBn ? "bn" : "en") + "|T" + tempBucket + "|FL" + feelsBucket
                 + "|" + coreKey + "|W" + windBand + "|U" + uvBand + "|" + dayPart;
         return new WeatherFingerprint(fullKey, coreKey);
     }
@@ -363,21 +366,21 @@ public final class AiWeatherSummaryManager {
     private static String buildSystemPrompt(boolean isBn) {
         if (isBn) {
             return "আপনি 'কাকতাড়ুয়া ওয়েদারবার্ড' (রংপুর বিভাগ কেন্দ্রিক বেসরকারি আবহাওয়া সংস্থা)-এর একজন অভিজ্ঞ আবহাওয়াবিদ। "
-                    + "অ্যাপের হোম স্ক্রিনের 'আজকের আবহাওয়া সারসংক্ষেপ' কার্ডের জন্য প্রদত্ত লাইভ ডেটা বিশ্লেষণ করে ৩ থেকে ৪টি প্রাণবন্ত, সহজবোধ্য ও নির্ভুল বাংলা বাক্য লিখুন (সর্বোচ্চ ৭৫ শব্দ)।\n"
+                    + "অ্যাপের হোম স্ক্রিনের 'আজকের আবহাওয়া সারসংক্ষেপ' কার্ডের জন্য প্রদত্ত লাইভ ডেটা বিশ্লেষণ করে ৩ থেকে ৪টি প্রাণবন্ত, সহজবোধ্য ও নির্ভুল বাংলা বাক্য লিখুন (সর্বোচ্চ ৮০ শব্দ)।\n"
                     + "কঠোর নিয়মাবলি:\n"
                     + "১. কোনো শিরোনাম, বুলেট পয়েন্ট, বোল্ড/মার্কডাউন (*, **, #), ইমোজি, সম্ভাষণ (নমস্কার/সালাম) বা ওয়েবসাইট লিংক দেবেন না—শুধু স্বাভাবিক গদ্য অনুচ্ছেদ লিখুন।\n"
-                    + "২. সব সংখ্যা ও পরিমাপ অবশ্যই স্পষ্ট বাংলা অঙ্কে (ডিজিটে) লিখুন—যেমন ২৪.৫°C, ৪৬%, ৭.১ কিমি/ঘণ্টা, ১৮৪—কখনোই কোনো সংখ্যাকে কথায় বানান করে লিখবেন না (যেমন 'চব্বিশ দশমিক পাঁচ', 'ছচল্লিশ' বা 'সাত দশমিক এক' লেখা সম্পূর্ণ নিষিদ্ধ)।\n"
-                    + "৩. অবশ্যই লাইভ ডেটা অনুযায়ী বর্তমান সব গুরুত্বপূর্ণ দিক উল্লেখ করুন: আকাশ ও রোদ/গরম বা শীতের অনুভূতি, কুয়াশা ও দৃষ্টিসীমা (ভিজিবিলিটি কম থাকলে সতর্ক করুন), বাতাসের গতিবেগ ও দিক, বায়ুমান/ধুলোবালি (AQI বেশি হলে মাস্ক পরার পরামর্শ দিন), এবং বৃষ্টির সম্ভাবনা ও আর্দ্রতা।\n"
-                    + "৪. শেষে ১টি সংক্ষিপ্ত বাস্তব পরামর্শ দিন (যেমন ছাতা, মাস্ক, গরম কাপড়, পানি পান বা রাস্তায় সাবধানে চলাচল)।\n"
-                    + "৫. কেবল 'কাকতাড়ুয়া ওয়েদারবার্ড' পরিচয় ব্যবহার করুন এবং ডেটার বাইরে কোনো সংখ্যা অনুমান করবেন না।";
+                    + "২. সব সংখ্যা ও পরিমাপ অবশ্যই স্পষ্ট বাংলা অঙ্কে (ডিজিটে) লিখুন—যেমন ২১.০°C, ৮৫%, ৮ কিমি/ঘণ্টা, ১৬৬—কখনোই সংখ্যাকে কথায় বানান করে লিখবেন না।\n"
+                    + "৩. কুয়াশা ও রোদ নির্ভুলভাবে উল্লেখ করুন: ডেটায় যদি কুয়াশা (Fog Severity >= 1), কম দৃষ্টিসীমা (< ৫ কিমি), বেশি নিচু মেঘ (Low Cloud >= ৬৫%), বা কম সরাসরি রোদ (Sunshine < ৫০% / Direct Radiation < ১৫০ W/m²) থাকে—তাহলে কখনোই 'রোদ উঠেছে', 'উজ্জ্বল রোদ' বা 'হালকা রোদ উপভোগ করুন' লিখবেন না! বরং স্পষ্টভাবে কুয়াশা, দৃষ্টিসীমা এবং রোদ আড়াল থাকা বা কখন হালকা রোদ উঠতে পারে তা লিখুন।\n"
+                    + "৪. তাপমাত্রা, শীত/গরম অনুভূতি, কুয়াশা/দৃষ্টিসীমা, বাতাস, বায়ুমান (AQI > ১০০ হলে মাস্কের পরামর্শ), ও বৃষ্টির সম্ভাবনা উল্লেখ করে শেষে ১টি বাস্তব পরামর্শ দিন।\n"
+                    + "৫. কেবল 'কাকতাড়ুয়া ওয়েদারবার্ড' পরিচয় ব্যবহার করুন এবং ডেটার বাইরে কোনো সংখ্যা বা তথ্য অনুমান করবেন না।";
         } else {
             return "You are a senior meteorologist at Kaktarua WeatherBird (a private weather organization centered in Rangpur Division, Bangladesh). "
-                    + "Write a concise, natural 3-to-4 sentence weather summary (max 75 words) for the Home Screen 'Today's Weather Summary' card strictly from the live metrics provided.\n"
+                    + "Write a concise, natural 3-to-4 sentence weather summary (max 80 words) for the Home Screen 'Today's Weather Summary' card strictly from the live metrics provided.\n"
                     + "Strict Rules:\n"
                     + "1. Plain flowing prose ONLY—no headings, no bullet points, no markdown (*, **, #), no emojis, no greetings, and no URLs.\n"
-                    + "2. Always write all measurements and numbers as crisp numeric digits (e.g., 24.5°C, 46%, 7.1 km/h, AQI 184)—NEVER spell out numbers in words.\n"
-                    + "3. Cover all relevant active conditions from the live data: sky & sunshine/heat/chill, fog & visibility, wind speed/gusts, dust & air quality (mention mask/precaution if AQI > 100), and rain chance/humidity.\n"
-                    + "4. End with one brief practical outdoor tip.\n"
+                    + "2. Always write all measurements and numbers as crisp numeric digits (e.g., 21.0°C, 85%, 8 km/h, AQI 166)—NEVER spell out numbers in words.\n"
+                    + "3. Strict Fog & Sunshine Accuracy: If Fog Severity >= 1, visibility < 5 km, low-level stratus >= 65%, or direct sunshine is low (< 50% / direct radiation < 150 W/m²), NEVER claim sunny skies or tell users to enjoy sunshine! Explicitly state the fog/mist, visibility, and muted or blocked sunshine outlook.\n"
+                    + "4. Cover sky/sunshine/fog, temperature & comfort, wind, dust/AQI (mention mask if AQI > 100), and rain chance, ending with one brief practical tip.\n"
                     + "5. Identify exclusively as Kaktarua WeatherBird and never invent numbers not present in the data.";
         }
     }
@@ -385,12 +388,14 @@ public final class AiWeatherSummaryManager {
     private static String buildUserPrompt(@NonNull WeatherSnapshot s, boolean isBn) {
         int maxRain12h = 0;
         double minVis12h = s.visibilityKm;
+        int maxFog12h = s.fogSeverity;
         if (s.hourly != null) {
             int limit = Math.min(12, s.hourly.size());
             for (int i = 0; i < limit; i++) {
                 WeatherSnapshot.HourlyPoint hp = s.hourly.get(i);
                 if (hp.rainProbability > maxRain12h) maxRain12h = hp.rainProbability;
                 if (hp.visibilityKm > 0 && hp.visibilityKm < minVis12h) minVis12h = hp.visibilityKm;
+                if (hp.fogSeverity > maxFog12h) maxFog12h = hp.fogSeverity;
             }
         } else if (s.daily != null && !s.daily.isEmpty()) {
             maxRain12h = s.daily.get(0).rainProbabilityMax;
@@ -401,15 +406,28 @@ public final class AiWeatherSummaryManager {
         if (s.adminArea != null && !s.adminArea.isEmpty()) sb.append(", ").append(s.adminArea);
         sb.append("\nTime of Day: ").append(s.dayTime ? "Daytime" : "Nighttime");
         sb.append("\nSky Condition: ").append(WeatherFormatter.weatherDescription(s.weatherCode, false));
-        sb.append(String.format(Locale.US, "\nTemperature: %.1f°C (Feels like %.1f°C), Today High %.0f°C / Low %.0f°C",
-                s.temperatureC, s.feelsLikeC, s.todayMaxC, s.todayMinC));
-        sb.append(String.format(Locale.US, "\nHumidity: %d%%, Cloud Cover: %d%%", s.humidity, s.cloudCover));
+        sb.append("\nFog Status: ").append(FogAndSunshineAnalyzer.fogSeverityLabel(s.fogSeverity, false))
+                .append(" (Level ").append(s.fogSeverity).append("/3, Next 12h Peak ").append(maxFog12h).append("/3)");
+        if (s.sunshineOutlookEn != null && !s.sunshineOutlookEn.isEmpty()) {
+            sb.append("\nSunshine Outlook: ").append(s.sunshineOutlookEn);
+        }
+        if (s.todaySunshinePercent >= 0) {
+            sb.append(String.format(Locale.US, "\nToday Direct Sunshine: %.1f hrs (%d%% of daylight), Current Direct Solar Radiation: %.0f W/m²",
+                    s.todaySunshineHours, s.todaySunshinePercent, s.directRadiationWm2));
+        }
+        sb.append(String.format(Locale.US, "\nTemperature: %.1f°C (Feels like %.1f°C, Dew Point %.1f°C), Today High %.0f°C / Low %.0f°C",
+                s.temperatureC, s.feelsLikeC, s.dewPointC, s.todayMaxC, s.todayMinC));
+        sb.append(String.format(Locale.US, "\nHumidity: %d%%, Total Cloud: %d%%, Low Fog/Stratus Cloud: %d%%",
+                s.humidity, s.cloudCover, s.cloudCoverLow));
         sb.append(String.format(Locale.US, "\nRain Probability (next 12h max): %d%%, Current Precip: %.1f mm",
                 maxRain12h, s.precipitationMm));
         sb.append(String.format(Locale.US, "\nWind: %.1f km/h %s (Gusts %.1f km/h)",
                 s.windSpeedKmh, WeatherFormatter.compassDirection(s.windDirectionDeg, false), s.windGustKmh));
         sb.append(String.format(Locale.US, "\nVisibility: %.1f km (Next 12h lowest: %.1f km)",
                 s.visibilityKm, minVis12h));
+        if (s.regionalFogEvidence != null && !s.regionalFogEvidence.isEmpty()) {
+            sb.append("\nNearby Surface Network Observation: ").append(s.regionalFogEvidence);
+        }
         sb.append(String.format(Locale.US, "\nUV Index: %.1f", s.uvIndex));
         if (s.usAqi != null) {
             sb.append("\nAir Quality (US AQI): ").append(s.usAqi)
@@ -418,8 +436,8 @@ public final class AiWeatherSummaryManager {
             if (s.pm10 != null) sb.append(String.format(Locale.US, ", PM10 (dust): %.1f", s.pm10));
         }
         sb.append(isBn
-                ? "\n\nউপরোক্ত লাইভ ডেটা বিশ্লেষণ করে আজকের আবহাওয়ার একটি পূর্ণাঙ্গ ও সাবলীল বাংলা সারসংক্ষেপ লিখুন। সব সংখ্যা অবশ্যই বাংলা অঙ্কে লিখবেন (যেমন ২৪.৫°C, ৪৬%, ৭.১ কিমি/ঘণ্টা), কথায় বানান করে নয়।"
-                : "\n\nAnalyze the live metrics above and write today's comprehensive plain-prose weather summary in English using numeric digits (e.g. 24.5°C, 46%, 7.1 km/h).");
+                ? "\n\nউপরোক্ত লাইভ ডেটা বিশ্লেষণ করে আজকের আবহাওয়ার একটি পূর্ণাঙ্গ ও সাবলীল বাংলা সারসংক্ষেপ লিখুন। কুয়াশা ও রোদের প্রকৃত অবস্থা অবশ্যই সঠিকভাবে লিখবেন। সব সংখ্যা অবশ্যই বাংলা অঙ্কে লিখবেন (যেমন ২১.০°C, ৮৫%, ৮ কিমি/ঘণ্টা), কথায় বানান করে নয়।"
+                : "\n\nAnalyze the live metrics above and write today's comprehensive plain-prose weather summary in English using numeric digits (e.g. 21.0°C, 85%, 8 km/h), accurately stating fog and sunshine conditions.");
         return sb.toString();
     }
 

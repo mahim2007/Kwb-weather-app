@@ -6,11 +6,11 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.ImageDecoder;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -55,9 +55,12 @@ import com.example.util.WeatherVoiceHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseUser;
 
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Minimal, Modern Kaktarua AI Agent Screen:
@@ -84,6 +87,7 @@ public class AiAgentActivity extends AppCompatActivity {
     private ChatAdapter chatAdapter;
     private WeatherVoiceHelper voiceHelper;
     private int speakingPosition = RecyclerView.NO_POSITION;
+    private final ExecutorService imageDecodeExecutor = Executors.newSingleThreadExecutor();
 
     private final ActivityResultLauncher<PickVisualMediaRequest> skyPhotoPicker =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
@@ -370,6 +374,7 @@ public class AiAgentActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        imageDecodeExecutor.shutdownNow();
         if (voiceHelper != null) {
             voiceHelper.shutdown();
         }
@@ -497,27 +502,66 @@ public class AiAgentActivity extends AppCompatActivity {
     }
 
     private void loadBitmapFromUri(Uri uri) {
+        imageDecodeExecutor.execute(() -> {
+            Bitmap decoded = decodeDownsampledBitmap(uri, 1024);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || binding == null) return;
+                if (decoded != null) {
+                    pendingSkyBitmap = decoded;
+                    binding.imgPendingSky.setImageBitmap(decoded);
+                    binding.layoutImagePreview.setVisibility(View.VISIBLE);
+                    if (binding.etPrompt.getText() == null || binding.etPrompt.getText().toString().trim().isEmpty()) {
+                        binding.etPrompt.setText(prefs.isBengali()
+                                ? "এই ছবিটি বিশ্লেষণ করে বর্তমান আবহাওয়া, কুয়াশা বা মেঘের ধরন ও সতর্কতা বলুন।"
+                                : "Analyze this photo for current weather, fog or cloud conditions, and practical advice.");
+                    }
+                    updateSendButtonState();
+                } else {
+                    Toast.makeText(this,
+                            prefs.isBengali() ? "ছবিটি লোড করা যায়নি।" : "Could not load selected image.",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+
+    @Nullable
+    private Bitmap decodeDownsampledBitmap(@NonNull Uri uri, int maxDimPx) {
         try {
-            Bitmap bmp;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 ImageDecoder.Source src = ImageDecoder.createSource(getContentResolver(), uri);
-                bmp = ImageDecoder.decodeBitmap(src, (decoder, info, source) -> decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE));
-            } else {
-                bmp = MediaStore.Images.Media.getBitmap(getContentResolver(), uri);
+                return ImageDecoder.decodeBitmap(src, (decoder, info, source) -> {
+                    decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    int w = info.getSize().getWidth();
+                    int h = info.getSize().getHeight();
+                    int maxSide = Math.max(w, h);
+                    if (maxSide > maxDimPx && maxSide > 0) {
+                        float scale = (float) maxDimPx / maxSide;
+                        decoder.setTargetSize(
+                                Math.max(1, Math.round(w * scale)),
+                                Math.max(1, Math.round(h * scale)));
+                    }
+                });
             }
-            if (bmp != null) {
-                pendingSkyBitmap = bmp;
-                binding.imgPendingSky.setImageBitmap(bmp);
-                binding.layoutImagePreview.setVisibility(View.VISIBLE);
-                if (binding.etPrompt.getText() == null || binding.etPrompt.getText().toString().trim().isEmpty()) {
-                    binding.etPrompt.setText(prefs.isBengali()
-                            ? "এই আকাশের ছবিটি বিশ্লেষণ করে মেঘের ধরন ও বৃষ্টি বা ঝড়ের ঝুঁকি বলুন।"
-                            : "Analyze this sky photo for cloud types and immediate rain or storm risk.");
-                }
-                updateSendButtonState();
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream is = getContentResolver().openInputStream(uri)) {
+                if (is == null) return null;
+                BitmapFactory.decodeStream(is, null, bounds);
+            }
+            int sample = 1;
+            int maxSide = Math.max(bounds.outWidth, bounds.outHeight);
+            while (maxSide / (sample * 2) >= maxDimPx) {
+                sample *= 2;
+            }
+            BitmapFactory.Options opts = new BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            try (InputStream is = getContentResolver().openInputStream(uri)) {
+                if (is == null) return null;
+                return BitmapFactory.decodeStream(is, null, opts);
             }
         } catch (Exception e) {
-            Toast.makeText(this, "Could not load selected image.", Toast.LENGTH_SHORT).show();
+            return null;
         }
     }
 
@@ -579,10 +623,19 @@ public class AiAgentActivity extends AppCompatActivity {
                 activeSnapshot.latitude,
                 activeSnapshot.longitude,
                 isBn);
+        String tail;
+        if (activeSnapshot.fogSeverity >= com.example.domain.FogAndSunshineAnalyzer.FOG_MODERATE && rainProb < 20) {
+            String visStr = String.format(Locale.US, "%.1f", Math.max(0.1, activeSnapshot.visibilityKm));
+            tail = isBn
+                    ? ("দৃষ্টিসীমা " + com.example.domain.CardSummaryGenerator.toBanglaDigits(visStr) + " কিমি")
+                    : ("Vis " + visStr + " km");
+        } else {
+            tail = (isBn ? "বৃষ্টি " : "Rain ") + rainProb + "%";
+        }
         String txt = cleanLoc + " • "
                 + WeatherFormatter.formatTemp(activeSnapshot.temperatureC, prefs) + " • "
                 + WeatherFormatter.weatherDescription(activeSnapshot.weatherCode, isBn) + " • "
-                + (isBn ? "বৃষ্টি " : "Rain ") + rainProb + "%";
+                + tail;
         binding.tvLiveContext.setText(txt);
     }
 
